@@ -6,8 +6,13 @@ import { CommonModule } from '@angular/common';
 let nextId = 0;
 
 /**
- * Multi-photo picker with drag & drop, thumbnails, remove, reorder and a
- * "main photo" marker (the first file is the main one).
+ * Multi-photo picker: a large main photo (the first file) above a strip of
+ * the other photos, with remove, make-main and reorder.
+ *
+ * Two ways in, picked by CSS media queries (`hover: none` + `pointer: coarse`):
+ * - touch devices: "Take photo" opens the rear camera directly
+ *   (`capture="environment"`), "Gallery" opens the photo library (multiple);
+ * - pointer devices: drag & drop anywhere on the uploader, or click to browse.
  *
  * Stateless about files: the parent owns the `File[]` and gets a new array
  * through `filesChange` on every change (`[(files)]` works). The component
@@ -29,7 +34,10 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
   @Input() required = false;
   @Input() hint = 'The first photo is the main one. Drag to reorder.';
 
-  @ViewChild('fileInput') fileInput: ElementRef<HTMLInputElement>;
+  /** Library / file browser (multiple). Used by desktop click and the "Gallery" action. */
+  @ViewChild('galleryInput') galleryInput: ElementRef<HTMLInputElement>;
+  /** Camera (single shot, rear camera). Used by the "Take photo" action on touch devices. */
+  @ViewChild('cameraInput') cameraInput: ElementRef<HTMLInputElement>;
 
   readonly id = `photo-uploader-${nextId++}`;
 
@@ -78,8 +86,14 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
     return url;
   }
 
+  /** Opens the file browser / photo library. */
   openPicker(): void {
-    if (this.remaining > 0) this.fileInput?.nativeElement.click();
+    if (this.remaining > 0) this.galleryInput?.nativeElement.click();
+  }
+
+  /** Opens the camera on phones (falls back to the picker where capture is unsupported). */
+  openCamera(): void {
+    if (this.remaining > 0) this.cameraInput?.nativeElement.click();
   }
 
   onInputChange(event: Event): void {
