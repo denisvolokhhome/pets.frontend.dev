@@ -15,6 +15,8 @@ export class ModalComponent implements OnInit, OnDestroy {
   @Input() pet_id: string;
   @Input() modalId: string = 'default';
   @Input() hideHeader: boolean = false;
+  /** Opt-in: on phones, drop the outer gutters so a long form gets the full width (8px side gutter). */
+  @HostBinding('class.modal--compact-mobile') @Input() compactMobile = false;
 
   @HostBinding('class.visible') isVisible = false;
 

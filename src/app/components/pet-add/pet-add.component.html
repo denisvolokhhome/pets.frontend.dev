@@ -3,248 +3,228 @@
   enctype="multipart/form-data"
   [formGroup]="form"
   (ngSubmit)="submit()"
-  class="modern-pet-form"
+  class="ui-form-modal pet-add-form"
+  aria-labelledby="pet-add-title"
 >
-  <div class="modal-body">
-    <!-- Header -->
-    <div class="pet-form-header">
-      <div class="header-content">
-        <h2 class="pet-form-title">Add New Pet</h2>
-        <button type="button" class="ui-icon-btn" (click)="modalClose()" aria-label="Close">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </div>
-    </div>
+  <header class="ui-form-modal__header">
+    <h2 id="pet-add-title" class="ui-form-modal__title">Add New Pet</h2>
+    <button type="button" class="ui-icon-btn" (click)="modalClose()" aria-label="Close">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
 
-    <!-- 3-Column Grid -->
-    <div class="pet-form-columns">
+  <div class="ui-form-modal__body">
+    <div class="pet-add-layout">
 
-      <!-- Column 1: Identity -->
-      <div class="form-column">
-        <div class="column-heading">
-          <i class="bi bi-tag"></i>
-          <span>Identity</span>
-        </div>
+      <!-- ── Left: who the pet is ─────────────────────────────── -->
+      <section class="ui-form-section pet-add-main" aria-labelledby="pet-add-basics">
+        <h3 id="pet-add-basics" class="ui-form-section__title">
+          <i class="bi bi-tag" aria-hidden="true"></i>Basics
+        </h3>
 
-        <div class="form-group-modern">
-          <label class="form-label-modern">Select Pet Type *</label>
-          <div class="pet-type-grid">
-            <label
-              *ngFor="let type of petTypes"
-              class="pet-type-tile"
-              [class.selected]="selectedPetType === type.value"
-              (click)="selectPetType(type.value)"
-            >
-              <span class="pet-type-icon" [ngClass]="type.iconClass" aria-hidden="true"></span>
-              <span class="pet-type-label">{{ type.label }}</span>
-            </label>
+        <div class="ui-form-grid ui-form-grid--2">
+          <div class="ui-field" role="radiogroup" aria-labelledby="pet-type-label">
+            <span id="pet-type-label" class="ui-label">
+              <span>Pet type<span class="ui-req" aria-hidden="true">*</span></span>
+            </span>
+            <div class="ui-segmented">
+              <label
+                *ngFor="let type of petTypes"
+                class="ui-segmented__option"
+                [class.is-selected]="selectedPetType === type.value"
+              >
+                <input
+                  type="radio"
+                  name="petType"
+                  [value]="type.value"
+                  [checked]="selectedPetType === type.value"
+                  (change)="selectPetType(type.value)"
+                />
+                <span [ngClass]="type.iconClass" aria-hidden="true"></span>
+                {{ type.label }}
+              </label>
+            </div>
           </div>
-        </div>
 
-        <div class="form-group-modern">
-          <label for="petName" class="form-label-modern">Pet Name *</label>
-          <input
-            type="text"
-            id="petName"
-            class="form-control-modern"
-            placeholder="Enter your pet's name"
-            formControlName="name"
-            appFocus
-          />
-        </div>
+          <div class="ui-field" role="radiogroup" aria-labelledby="pet-gender-label">
+            <span id="pet-gender-label" class="ui-label">
+              <span>Gender<span class="ui-req" aria-hidden="true">*</span></span>
+            </span>
+            <div class="ui-segmented">
+              <label class="ui-segmented__option" [class.is-selected]="gender.value === 'Male'">
+                <input type="radio" formControlName="gender" value="Male" />
+                <i class="bi bi-gender-male" aria-hidden="true"></i>Male
+              </label>
+              <label class="ui-segmented__option" [class.is-selected]="gender.value === 'Female'">
+                <input type="radio" formControlName="gender" value="Female" />
+                <i class="bi bi-gender-female" aria-hidden="true"></i>Female
+              </label>
+            </div>
+          </div>
 
-        <div class="form-group-modern">
-          <label for="breed" class="form-label-modern">Breed *</label>
-          <div class="autocomplete-wrapper">
+          <div class="ui-field ui-field--full pet-add-name">
+            <label for="petName" class="ui-label">
+              <span>Pet name<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
             <input
               type="text"
-              id="breed"
-              class="form-control-modern"
-              placeholder="Start typing to search breeds…"
-              [formControl]="breed_name"
-              (input)="filterBreeds($event)"
-              (focus)="showBreedDropdown = true"
-              (blur)="onBreedBlur()"
+              id="petName"
+              class="ui-input"
+              placeholder="e.g., Luna"
+              formControlName="name"
               autocomplete="off"
-              role="combobox"
-              [attr.aria-expanded]="showBreedDropdown"
-              aria-autocomplete="list"
-              aria-haspopup="listbox"
+              appFocus
             />
-            <i class="bi bi-search autocomplete-icon"></i>
-            <div class="autocomplete-dropdown" role="listbox" *ngIf="showBreedDropdown && filteredBreeds.length > 0">
-              <div
-                *ngFor="let breed of filteredBreeds"
-                class="autocomplete-item"
-                role="option"
-                (mousedown)="selectBreed(breed.name)"
-              >
-                {{ breed.name }}
+          </div>
+
+          <div class="ui-field ui-field--full pet-add-breed">
+            <label for="breed" class="ui-label">
+              <span>Breed<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <div class="autocomplete-wrapper">
+              <input
+                type="text"
+                id="breed"
+                class="ui-input"
+                placeholder="Start typing to search…"
+                [formControl]="breed_name"
+                (input)="filterBreeds($event)"
+                (focus)="showBreedDropdown = true"
+                (blur)="onBreedBlur()"
+                autocomplete="off"
+                role="combobox"
+                [attr.aria-expanded]="showBreedDropdown"
+                aria-autocomplete="list"
+                aria-haspopup="listbox"
+              />
+              <i class="bi bi-search autocomplete-icon" aria-hidden="true"></i>
+              <div class="autocomplete-dropdown" role="listbox" *ngIf="showBreedDropdown && filteredBreeds.length > 0">
+                <div
+                  *ngFor="let breed of filteredBreeds"
+                  class="autocomplete-item"
+                  role="option"
+                  (mousedown)="selectBreed(breed.name)"
+                >
+                  {{ breed.name }}
+                </div>
+              </div>
+              <div class="autocomplete-dropdown" *ngIf="showBreedDropdown && filteredBreeds.length === 0 && breed_name.value">
+                <div class="autocomplete-item no-results">No breeds found</div>
               </div>
             </div>
-            <div class="autocomplete-dropdown" *ngIf="showBreedDropdown && filteredBreeds.length === 0 && breed_name.value">
-              <div class="autocomplete-item no-results">No breeds found</div>
+          </div>
+
+          <div class="ui-field pet-add-dob">
+            <label for="dob" class="ui-label">
+              <span>Date of birth<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <input
+              type="date"
+              id="dob"
+              class="ui-input"
+              formControlName="pet_dob"
+              [max]="maxDate | date:'yyyy-MM-dd'"
+            />
+          </div>
+
+          <div class="ui-field pet-add-weight">
+            <label for="weight" class="ui-label">
+              <span>Weight<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <div class="ui-input-wrap">
+              <input
+                type="text"
+                id="weight"
+                class="ui-input"
+                placeholder="25.5"
+                inputmode="decimal"
+                formControlName="weight"
+                aria-describedby="weight-unit"
+              />
+              <span id="weight-unit" class="ui-input-wrap__suffix">kg</span>
             </div>
           </div>
-        </div>
 
-        <div class="form-group-modern">
-          <label for="dob" class="form-label-modern">Date of Birth *</label>
-          <input
-            type="date"
-            id="dob"
-            class="form-control-modern"
-            formControlName="pet_dob"
-            [max]="maxDate | date:'yyyy-MM-dd'"
-          />
-        </div>
-      </div>
-
-      <div class="column-separator"></div>
-
-      <!-- Column 2: Physical Stats & Location -->
-      <div class="form-column">
-        <div class="column-heading column-heading--orange">
-          <i class="bi bi-info-circle"></i>
-          <span>Physical Stats &amp; Location</span>
-        </div>
-
-        <div class="form-group-modern">
-          <label class="form-label-modern">Gender *</label>
-          <div class="gender-selector">
-            <label class="gender-option" [class.selected]="gender.value === 'Male'">
-              <input type="radio" formControlName="gender" value="Male" class="sr-only" />
-              <i class="bi bi-gender-male"></i>
-              <span>Male</span>
+          <div class="ui-field ui-field--full pet-add-location">
+            <label for="location" class="ui-label">
+              <span>Location<span class="ui-req" aria-hidden="true">*</span></span>
             </label>
-            <label class="gender-option" [class.selected]="gender.value === 'Female'">
-              <input type="radio" formControlName="gender" value="Female" class="sr-only" />
-              <i class="bi bi-gender-female"></i>
-              <span>Female</span>
-            </label>
+            <select id="location" class="ui-input" [formControl]="location_name">
+              <option value="">Select a location</option>
+              <option *ngFor="let location of locations" [value]="location.name">
+                {{ location.name }}
+              </option>
+            </select>
           </div>
         </div>
+      </section>
 
-        <div class="form-group-modern">
-          <label for="weight" class="form-label-modern">Weight (kg) *</label>
-          <input
-            type="text"
-            id="weight"
-            class="form-control-modern"
-            placeholder="e.g., 25.5"
-            formControlName="weight"
-          />
-        </div>
+      <!-- ── Right: photos, story, records ─────────────────────── -->
+      <div class="pet-add-side">
+        <section class="ui-form-section" aria-label="Photos">
+          <app-photo-uploader
+            [files]="imageFiles"
+            (filesChange)="imageFiles = $event"
+            [max]="MAX_PHOTOS"
+            label="Photos"
+          ></app-photo-uploader>
+        </section>
 
-        <div class="form-group-modern">
-          <label for="location" class="form-label-modern">Location *</label>
-          <select
-            id="location"
-            class="form-control-modern form-select-modern"
-            [formControl]="location_name"
-          >
-            <option value="">Select a location</option>
-            <option *ngFor="let location of locations" [value]="location.name">
-              {{ location.name }}
-            </option>
-          </select>
-        </div>
-      </div>
+        <section class="ui-form-section" aria-labelledby="pet-add-about">
+          <h3 id="pet-add-about" class="ui-form-section__title">
+            <i class="bi bi-heart-pulse" aria-hidden="true"></i>About &amp; health
+          </h3>
 
-      <div class="column-separator"></div>
-
-      <!-- Column 3: Media & Records -->
-      <div class="form-column">
-        <div class="column-heading column-heading--red">
-          <i class="bi bi-heart-pulse"></i>
-          <span>Media &amp; Records</span>
-        </div>
-
-        <div class="form-group-modern">
-          <label class="form-label-modern">Photos (Up to 5) *</label>
-          <div class="photo-grid">
-            <div
-              class="photo-upload-tile"
-              (click)="selectImages.click()"
-              *ngIf="imagePreviews.length < 5"
-              tabindex="0"
-              role="button"
-              aria-label="Upload photo"
-              (keydown.enter)="selectImages.click()"
-              (keydown.space)="selectImages.click(); $event.preventDefault()"
-            >
-              <i class="bi bi-plus-lg"></i>
-              <span>Upload</span>
+          <div class="ui-form-grid">
+            <div class="ui-field">
+              <label for="description" class="ui-label">
+                <span>Description</span>
+                <span class="ui-label__aside" aria-live="polite">{{ form.value.pet_desc?.length || 0 }}/200</span>
+              </label>
+              <textarea
+                id="description"
+                class="ui-input"
+                rows="3"
+                placeholder="Personality, temperament, what makes them special…"
+                formControlName="pet_desc"
+                maxlength="200"
+              ></textarea>
             </div>
-            <div
-              class="photo-preview-tile"
-              *ngFor="let preview of imagePreviews; let i = index"
-            >
-              <img [src]="preview" alt="Pet photo {{ i + 1 }}" />
-              <button type="button" class="photo-remove-btn" (click)="removeImage(i)" [attr.aria-label]="'Remove photo ' + (i + 1)">
-                <i class="bi bi-x"></i>
-              </button>
-            </div>
-          </div>
-          <input
-            type="file"
-            class="hidden"
-            multiple
-            accept="image/*"
-            (change)="readURLMultiple($event)"
-            formControlName="image"
-            #selectImages
-          />
-        </div>
 
-        <div class="form-group-modern">
-          <label for="description" class="form-label-modern">Description</label>
-          <textarea
-            id="description"
-            class="form-control-modern"
-            rows="3"
-            placeholder="Tell us about your pet's personality…"
-            formControlName="pet_desc"
-            maxlength="200"
-          ></textarea>
-          <small class="char-count">{{ form.value.pet_desc?.length || 0 }}/200</small>
-        </div>
-
-        <div class="form-group-modern">
-          <div class="column-heading column-heading--red" style="margin-bottom: 0.5rem;">
-            <i class="bi bi-heart-pulse"></i>
-            <span>Health Records</span>
+            <fieldset class="ui-field pet-add-health">
+              <legend class="ui-label">Health records</legend>
+              <div class="ui-check-grid">
+                <label class="ui-check-chip">
+                  <input type="checkbox" formControlName="has_vaccination" />
+                  <span class="ui-check-chip__box" aria-hidden="true"></span>
+                  Vaccinated
+                </label>
+                <label class="ui-check-chip">
+                  <input type="checkbox" formControlName="has_dewormed" />
+                  <span class="ui-check-chip__box" aria-hidden="true"></span>
+                  Dewormed
+                </label>
+                <label class="ui-check-chip">
+                  <input type="checkbox" formControlName="has_birthcertificate" />
+                  <span class="ui-check-chip__box" aria-hidden="true"></span>
+                  Birth certificate
+                </label>
+                <label class="ui-check-chip">
+                  <input type="checkbox" formControlName="has_healthcertificate" />
+                  <span class="ui-check-chip__box" aria-hidden="true"></span>
+                  Health certificate
+                </label>
+              </div>
+            </fieldset>
           </div>
-          <div class="health-checkboxes">
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_vaccination" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Vaccinated</span>
-            </label>
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_birthcertificate" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Birth Certificate</span>
-            </label>
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_healthcertificate" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Health Certificate</span>
-            </label>
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_dewormed" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Dewormed</span>
-            </label>
-          </div>
-        </div>
+        </section>
       </div>
 
     </div>
   </div>
 
-  <div class="modal-footer-modern">
+  <footer class="ui-form-modal__footer">
     <button type="button" class="ui-btn ui-btn--secondary" (click)="modalClose()">Cancel</button>
     <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving">{{ isSaving ? 'Saving…' : 'Save' }}</button>
-  </div>
+  </footer>
 </form>

@@ -9,7 +9,8 @@
 |---|--------|-----------------|------|
 | 1 | Open **Pets**. | Empty state. A **+ Add Pet** primary button (with a ▾ menu) in the header. | |
 | 2 | Click **Add Pet**. | "Add New Pet" dialog. **Location** is preselected to *Sunny Meadow Farm*. **Save** is disabled. | |
-| 3 | Fill: type **Dog** (the tile gets a coral border), name `Maple`, breed: type `Golden` and pick **Golden Retriever**, birth date `04/12/2021`, gender **Female**, weight `29.5`, photos `pet-maple-1.jpg` + `pet-maple-2.png`, description `Sweet, calm and great with kids.`, tick **Vaccinated** and **Health Certificate**. | Two photo thumbnails appear. **Save** becomes enabled. | |
+| 3 | Fill: type **Dog** (the segment gets a coral outline), name `Maple`, breed: type `Golden` and pick **Golden Retriever**, birth date `04/12/2021`, gender **Female**, weight `29.5`, click **Add photos** (or drag files onto it) and pick `pet-maple-1.jpg` + `pet-maple-2.png`, description `Sweet, calm and great with kids.`, tick **Vaccinated** and **Health Certificate**. | Two thumbnails appear, the first labelled **Main**, counter **2/5**. **Save** becomes enabled. | |
+| 3a | Click the ☆ on the second photo, then × on it, then **Add** and pick it again. | ☆ makes it **Main** (moves first); × removes it (counter 1/5); it comes back last. Selecting 6+ images keeps 5 and says how many were skipped; the **Add** tile disappears at 5/5. | |
 | 4 | Click **Save**. | Dialog closes **without the page reloading**. Toast "Maple was added to your pets". Maple's card appears with her photo. | |
 | 5 | Repeat for **Cooper** (Golden Retriever, Male, `09/03/2020`, `34`, photos `pet-cooper-1.jpg` + `pet-cooper-2.png`, Vaccinated + Dewormed + Birth Certificate). | Same as step 4. In the new dialog the location is preselected again. | |
 | 6 | Repeat for **Hazel** (Labrador Retriever, Female, `01/20/2022`, `27`, photo `pet-hazel-1.jpg`, Vaccinated). | Same as step 4. | |
