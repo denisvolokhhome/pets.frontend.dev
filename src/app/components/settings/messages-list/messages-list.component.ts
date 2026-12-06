@@ -29,8 +29,7 @@ export class MessagesListComponent implements OnInit {
   
   headerConfig: PageHeaderConfig = {
     title: 'Messages',
-    icon: 'bi bi-envelope-fill',
-    iconColor: 'var(--clay)',
+    icon: 'bi bi-envelope',
     showLayoutSwitcher: false,
     showSearch: true,
     searchPlaceholder: 'Search messages…',

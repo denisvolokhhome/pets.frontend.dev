@@ -4,11 +4,12 @@
     [searchTerm]="searchQuery"
     (searchChange)="searchQuery = $event">
     <!-- Zoom controls projected into header-right -->
-    <div class="zoom-controls">
-      <button (click)="zoomOut()" title="Zoom out" class="zoom-btn"><i class="bi bi-dash-lg"></i></button>
-      <span class="zoom-level">{{ (scale * 100) | number:'1.0-0' }}%</span>
-      <button (click)="zoomIn()" title="Zoom in" class="zoom-btn"><i class="bi bi-plus-lg"></i></button>
-      <button (click)="resetZoom()" title="Reset zoom" class="zoom-btn"><i class="bi bi-arrows-angle-contract"></i></button>
+    <div class="ui-control-group" role="group" aria-label="Zoom">
+      <button type="button" (click)="zoomOut()" title="Zoom out" aria-label="Zoom out" class="ui-control-group__btn"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+      <span class="ui-control-group__value" aria-live="polite">{{ (scale * 100) | number:'1.0-0' }}%</span>
+      <button type="button" (click)="zoomIn()" title="Zoom in" aria-label="Zoom in" class="ui-control-group__btn"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+      <span class="ui-control-group__sep" aria-hidden="true"></span>
+      <button type="button" (click)="resetZoom()" title="Reset zoom" aria-label="Reset zoom" class="ui-control-group__btn"><i class="bi bi-arrows-angle-contract" aria-hidden="true"></i></button>
     </div>
   </app-page-header>
 

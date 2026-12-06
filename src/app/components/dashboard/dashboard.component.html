@@ -1,10 +1,7 @@
 <div class="dashboard-container">
   <!-- Breeder Dashboard -->
   <div *ngIf="isBreeder" class="breeder-dashboard">
-    <div class="dashboard-header">
-      <h1 class="dashboard-title">Breeder Dashboard</h1>
-      <p class="dashboard-subtitle">Welcome back, {{ currentUser?.name || currentUser?.email }}!</p>
-    </div>
+    <app-page-header class="dashboard-header" [config]="{ title: 'Breeder Dashboard', icon: 'bi bi-speedometer2', subtitle: 'Welcome back, ' + (currentUser?.name || currentUser?.email) + '!' }"></app-page-header>
 
     <!-- Breeder Stats Cards -->
     <div class="stats-grid">
@@ -101,10 +98,7 @@
 
   <!-- Pet Seeker Dashboard -->
   <div *ngIf="isPetSeeker" class="pet-seeker-dashboard">
-    <div class="dashboard-header">
-      <h1 class="dashboard-title">Pet Seeker Dashboard</h1>
-      <p class="dashboard-subtitle">Welcome, {{ currentUser?.name || currentUser?.email }}!</p>
-    </div>
+    <app-page-header class="dashboard-header" [config]="{ title: 'Pet Seeker Dashboard', icon: 'bi bi-speedometer2', subtitle: 'Welcome, ' + (currentUser?.name || currentUser?.email) + '!' }"></app-page-header>
 
     <!-- Pet Seeker Stats Cards -->
     <div class="stats-grid stats-grid--2col">
@@ -154,10 +148,7 @@
 
   <!-- Service Provider Dashboard -->
   <div *ngIf="isServiceProvider" class="service-provider-dashboard">
-    <div class="dashboard-header">
-      <h1 class="dashboard-title">Service Provider Dashboard</h1>
-      <p class="dashboard-subtitle">Welcome back, {{ currentUser?.name || currentUser?.email }}!</p>
-    </div>
+    <app-page-header class="dashboard-header" [config]="{ title: 'Service Provider Dashboard', icon: 'bi bi-speedometer2', subtitle: 'Welcome back, ' + (currentUser?.name || currentUser?.email) + '!' }"></app-page-header>
 
     <!-- Service Provider Stats Cards -->
     <div class="stats-grid stats-grid--2col">

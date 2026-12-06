@@ -2,7 +2,7 @@
 .breedings-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--page-gap);
   min-height: calc(100vh - 200px);
   max-width: 100%;
   overflow-x: clip; /* not hidden: that breaks the sticky mobile bar */
@@ -13,7 +13,7 @@
 /* Layout Container */
 .breedings-layout {
   display: flex;
-  gap: 1.5rem;
+  gap: var(--page-gap);
   flex: 1;
   max-width: 100%;
   overflow-x: hidden;

@@ -30,8 +30,7 @@ export class PetsComponent implements OnInit {
   
   headerConfig: PageHeaderConfig = {
     title: 'Pets Management',
-    icon: 'bi bi-heart-fill',
-    iconColor: 'var(--clay)',
+    icon: 'bi bi-card-list',
     showLayoutSwitcher: true,
     showSearch: true,
     searchPlaceholder: 'Search pets…',

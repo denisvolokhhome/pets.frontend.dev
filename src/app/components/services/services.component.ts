@@ -18,8 +18,7 @@ export class ServicesComponent implements OnInit {
 
   headerConfig: PageHeaderConfig = {
     title: 'My Services',
-    icon: 'bi bi-briefcase-fill',
-    iconColor: 'var(--clay)',
+    icon: 'bi bi-briefcase',
     showLayoutSwitcher: false,
     showSearch: true,
     searchPlaceholder: 'Search services…',

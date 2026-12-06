@@ -5,7 +5,7 @@
 .services-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--page-gap);
   min-height: calc(100vh - 200px);
   max-width: 100%;
   overflow-x: clip; /* not hidden: that breaks the sticky mobile bar */
@@ -37,29 +37,6 @@
 .no-locations-banner a:hover { color: var(--warning-700); }
 
 /* ── Add Service button (desktop header) ── */
-.btn-add-service {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 1.125rem;
-  height: 48px;
-  border: 2px solid var(--primary-color);
-  border-radius: 8px;
-  background: var(--color-surface);
-  color: var(--primary-strong);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-  white-space: nowrap;
-}
-
-.btn-add-service:hover,
-.btn-add-service.active {
-  background: var(--primary-strong);
-  color: white;
-}
-
 /* ── Service form card ── */
 .service-form-card {
   background: var(--color-surface);

@@ -16,9 +16,9 @@
 
   <!-- ===== MOBILE compact bar ===== -->
   <div class="mobile-bar" *ngIf="!embedded">
-    <div class="mobile-bar__search">
-      <i class="bi bi-search mobile-bar__search-icon"></i>
-      <input type="text" class="mobile-bar__input" placeholder="Search messages…"
+    <div class="mobile-bar__search ui-search">
+      <i class="bi bi-search ui-search__icon" aria-hidden="true"></i>
+      <input type="search" class="ui-search__input" placeholder="Search messages…"
         [(ngModel)]="searchTerm" (ngModelChange)="onSearchTermChange($event)" aria-label="Search messages"/>
     </div>
     <button class="mobile-icon-btn" (click)="onRefreshClick()" aria-label="Refresh messages">
