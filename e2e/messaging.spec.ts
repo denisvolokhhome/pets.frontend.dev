@@ -317,7 +317,7 @@ test.describe('Messaging — Dashboard role isolation', () => {
 
     await page.goto('/dashboard');
 
-    await expect(page.locator('.dashboard-title')).toContainText('Service Provider Dashboard', { timeout: 8000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Service Provider Dashboard' })).toBeVisible({ timeout: 8000 });
     await expect(page.locator('text=Add Service')).toBeVisible();
     await expect(page.locator('text=Manage Locations')).toBeVisible();
     await expect(page.locator('text=View Profile')).toBeVisible();
@@ -334,7 +334,7 @@ test.describe('Messaging — Dashboard role isolation', () => {
 
     await page.goto('/dashboard');
 
-    await expect(page.locator('.dashboard-title')).toContainText('Pet Seeker Dashboard', { timeout: 8000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Pet Seeker Dashboard' })).toBeVisible({ timeout: 8000 });
 
     // Service provider items must NOT appear
     await expect(page.locator('text=Add Service')).not.toBeVisible();

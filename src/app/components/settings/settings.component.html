@@ -1,7 +1,8 @@
 <div class="settings-container">
+  <app-page-header class="settings-page-header" [config]="{ title: 'Settings', icon: 'bi bi-gear' }"></app-page-header>
+  <div class="settings-body">
   <div class="settings-sidebar">
-    <h1>Settings</h1>
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Settings sections">
       <button 
         class="sidebar-nav-item" 
         [class.active]="isActive('general')"
@@ -70,5 +71,6 @@
   
   <div class="settings-content">
     <router-outlet></router-outlet>
+  </div>
   </div>
 </div>

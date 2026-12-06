@@ -1,59 +1,41 @@
 .settings-container {
   display: flex;
-  min-height: calc(100vh - 64px);
-  background: var(--page-bg);
-  animation: fadeIn 0.4s ease-out;
+  flex-direction: column;
+  gap: var(--page-gap);
+  min-height: calc(100vh - 160px);
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.settings-page-header { display: block; }
+
+.settings-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--page-gap);
+  min-width: 0;
 }
 
+/* Section nav: a compact card beside the content */
 .settings-sidebar {
-  width: 280px;
+  flex: 0 0 13.5rem;
   background: var(--color-surface);
-  border-right: 1px solid var(--n-200);
-  padding: 2.5rem 0;
-  box-shadow: 4px 0 12px rgba(48, 38, 28, 0.04);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  transition-duration: 0.3s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-}
-
-.settings-sidebar::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--clay);
-}
-
-.settings-sidebar h1 {
-  padding: 0 1.75rem;
-  margin: 0 0 2rem 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--dark-color);
-  letter-spacing: -0.01em;
+  border: 1px solid var(--n-200);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-sm);
+  padding: 0.5rem 0;
+  position: sticky;
+  top: 1rem;
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 0 0.75rem;
+  gap: 2px;
+  padding: 0 0.5rem;
 }
 
 .sidebar-nav-item {
-  padding: 0.75rem 1rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.875rem;
   border: none;
   background: none;
   text-align: left;
@@ -85,8 +67,6 @@
 .sidebar-nav-item:hover {
   background: rgba(180, 70, 30, 0.08);
   color: var(--dark-color);
-  transform: translateX(4px);
-  padding-left: 1.25rem;
 }
 
 .sidebar-nav-item:hover::before {
@@ -97,9 +77,6 @@
   background: rgba(180, 70, 30, 0.12);
   color: var(--primary-strong);
   font-weight: 600;
-  transform: translateX(4px);
-  padding-left: 1.25rem;
-  box-shadow: 0 2px 8px rgba(180, 70, 30, 0.15);
 }
 
 .sidebar-nav-item.active::before {
@@ -111,10 +88,11 @@
   outline-offset: 2px;
 }
 
+/* Sub-pages bring their own cards; the column itself is bare */
 .settings-content {
   flex: 1;
-  padding: 2.5rem;
-  overflow-y: auto;
+  min-width: 0;
+  padding: 0;
   animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -170,34 +148,36 @@
 /* Responsive design */
 @media (max-width: 1024px) {
   .settings-sidebar {
-    width: 240px;
-  }
-  
-  .settings-content {
-    padding: 2rem;
+    flex-basis: 12rem;
   }
 }
 
 @media (max-width: 768px) {
   .settings-container {
-    flex-direction: column;
-  }
-  
-  .settings-sidebar {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid var(--n-200);
-    padding: 0.75rem 0 0;
-    box-shadow: 0 2px 8px rgba(48, 38, 28, 0.06);
+    gap: 0;
+    min-height: 0;
   }
 
-  /* Hide "Settings" title on mobile — saves vertical space */
-  .settings-sidebar h1 {
+  /* Phone: the tab bar below names the page, so no header card */
+  .settings-page-header {
     display: none;
   }
-  
-  .settings-sidebar::before {
-    height: 3px;
+
+  .settings-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .settings-sidebar {
+    flex: none;
+    width: 100%;
+    position: static;
+    border: 0;
+    border-bottom: 1px solid var(--n-200);
+    border-radius: 0;
+    padding: 0;
+    box-shadow: 0 2px 8px rgba(48, 38, 28, 0.06);
   }
   
   /* Horizontal scrollable tab bar */
@@ -251,7 +231,7 @@
   }
   
   .settings-content {
-    padding: 1rem;
+    padding: 1rem 0.875rem;
   }
   
   .section-content {

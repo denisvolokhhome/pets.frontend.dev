@@ -1,12 +1,15 @@
 <div class="breeding-locations-container">
-  <div class="header">
-    <h2>Breeding Locations</h2>
-    <button type="button" 
-      class="ui-btn ui-btn--primary" 
-      (click)="showAddForm()"
-      *ngIf="!showForm">
-      Add Location
-    </button>
+  <div class="ui-section-head">
+    <h2 class="ui-section-head__title">Breeding Locations</h2>
+    <div class="ui-section-head__actions">
+      <button type="button"
+        class="ui-btn ui-btn--primary"
+        (click)="showAddForm()"
+        *ngIf="!showForm">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <span>Add Location</span>
+      </button>
+    </div>
   </div>
 
   <!-- Success Message -->
