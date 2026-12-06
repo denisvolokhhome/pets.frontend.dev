@@ -7,11 +7,11 @@
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 1 | Breedings → open **Spring 2026 Goldens — Maple x Cooper** → **+ Add Offspring**. | "Add Offspring" dialog. Breed is prefilled (*Golden Retriever*, read-only). | |
+| 1 | Breedings → open **Spring 2026 Goldens — Maple x Cooper** → **+ Add Offspring**. | Compact "Add Offspring" dialog. The breed (*Golden Retriever*) is shown read-only under the title. Sections **Basics** (name, gender + date of birth side by side, color), **Listing** (price + status side by side, **Visible to pet seekers**), **Photos**, **About**; on desktop in two columns. **Save offspring** is disabled until gender and date of birth are set. Esc or × closes it. | |
 | 2 | Add **Sunny**: born `07/20/2026`, **Male**, status Available, price `2500`, color `Light gold`, description `Playful and well socialized.` Save. | Toast "Offspring added successfully". | |
 | 3 | Add **Honey**: `07/20/2026`, Female, **Reserved**, `2800`, `Dark gold`. | Same. | |
-| 4 | Add **Biscuit**: `07/20/2026`, Male, Available, `2500`, `Cream`. Under **Photos** click **Add photos** and pick `offspring-biscuit.jpg` and `offspring-honey.jpg`. | Both previews appear, the first labelled **Main**; × removes one. After Save: toast "Offspring added successfully"; Biscuit's page shows `offspring-biscuit.jpg` as the main photo. | |
-| 4a | Open **Add Offspring** again, click **Add photos** and select 6 images. | Only 5 are kept, with a "You can add up to 5 photos." warning; the **Add photos** tile disappears at 5. Cancel. | |
+| 4 | Add **Biscuit**: `07/20/2026`, Male, Available, `2500`, `Cream`. Under **Photos** click **Add photos** and pick `offspring-biscuit.jpg` and `offspring-honey.jpg`. | The first photo shows large (full width) labelled **Main photo**, the second as a thumbnail below it, counter **2/5**; ☆ on the thumbnail makes it Main, × removes one. On a phone the empty uploader shows **Take photo** (opens the camera) and **Gallery**; after each shot **Take another** stays until 5/5. After Save: toast "Offspring added successfully"; Biscuit's page shows `offspring-biscuit.jpg` as the main photo. | |
+| 4a | Open **Add Offspring** again, click **Add photos** and select 6 images. | Only 5 are kept and the uploader says how many were skipped; the **Add** tile (on a phone **Take another** / **Gallery**) disappears at 5/5. Cancel. | |
 | 5 | Look at the Offspring table on the breeding page. | 3 rows: **name is a link**, gender with icon, Born `Jul 20, 2026` (**not Jul 19**), Status badge (Available green / Reserved amber), Price `$2,500`. | |
 
 ## B. Photos & publishing
@@ -19,7 +19,7 @@
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
 | 6 | Click **Sunny**. | Breeder view of Sunny: title **Sunny** (large, bold), header actions **Publish · Edit · Convert to Pet · Delete**. Visibility badge **Unpublished** (small grey pill, not full-width). | |
-| 7 | **Edit** → add photos `offspring-sunny.jpg` and `offspring-cocoa.webp` → **Save**. | Toast "Offspring updated successfully". Main photo + 2 thumbnails + **View Gallery (2)**. | |
+| 7 | **Edit** → add photos `offspring-sunny.jpg` and `offspring-cocoa.webp` → **Save**. | Compact "Edit Offspring" dialog: breeding, gender, birth date and age as small read-only chips, then **Basics**, **Photos** (same uploader as Add Offspring; stored photos can be made main with ☆, rotated with ⟳, deleted with × after a confirmation), **Details**. After Save: toast "Offspring updated successfully". Main photo + 2 thumbnails + **View Gallery (2)**. | |
 | 8 | Click **Publish**. | Toast "Published — Offspring is now visible to pet seekers." Badge turns green **Published**; the button becomes **Unpublish**. | |
 | 9 | Check **Engagement**. | Favorites `0` and Conversations `0` (both show a number). | |
 | 10 | Check **Record Information**. | Created / Last Updated dates and **Offspring ID** (visible to the breeder only). | |

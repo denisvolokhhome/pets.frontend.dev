@@ -1,6 +1,8 @@
 <div class="waitlist-settings">
-  <h2>Waitlist</h2>
-  <p class="muted">Shown to people who ask to join your waitlist.</p>
+  <div class="ui-section-head">
+    <h2 class="ui-section-head__title">Waitlist</h2>
+    <p class="ui-section-head__sub">Shown to people who ask to join your waitlist.</p>
+  </div>
   <p *ngIf="isLoading" class="muted">Loading…</p>
   <div *ngIf="loadFailed" class="load-error" role="alert">
     <p class="error-msg">Could not load your waitlist settings.</p>

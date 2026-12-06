@@ -1,60 +1,62 @@
-<header class="page-header">
-  <!-- Left: Title -->
-  <div class="header-left">
-    <ng-template #titleContent>
-      <i [class]="config.icon" [style.color]="config.iconColor || 'var(--clay)'" aria-hidden="true"></i>
-      {{ config.title }}
-    </ng-template>
-    <h1 *ngIf="headingLevel === 1" class="page-title"><ng-container *ngTemplateOutlet="titleContent"></ng-container></h1>
-    <h2 *ngIf="headingLevel === 2" class="page-title page-title--section"><ng-container *ngTemplateOutlet="titleContent"></ng-container></h2>
+<header class="ui-page-header">
+  <!-- Left: optional back button + icon + title (+ subtitle) -->
+  <div class="ui-page-header__lead">
+    <ng-content select="[pageHeaderLead]"></ng-content>
+    <div class="ui-page-header__heading">
+      <ng-template #titleContent>
+        <i *ngIf="config.icon" [class]="config.icon" [style.color]="config.iconColor || null" aria-hidden="true"></i>
+        <span class="ui-page-header__title-text">{{ config.title }}</span>
+      </ng-template>
+      <h1 *ngIf="headingLevel === 1" class="ui-page-header__title"><ng-container *ngTemplateOutlet="titleContent"></ng-container></h1>
+      <h2 *ngIf="headingLevel === 2" class="ui-page-header__title ui-page-header__title--section"><ng-container *ngTemplateOutlet="titleContent"></ng-container></h2>
+      <p *ngIf="config.subtitle" class="ui-page-header__sub">{{ config.subtitle }}</p>
+    </div>
   </div>
 
-  <!-- Center: Search -->
-  <div class="header-center">
-    <div class="search-container" *ngIf="config.showSearch">
+  <!-- Centre: search -->
+  <div class="ui-page-header__search" *ngIf="config.showSearch">
+    <div class="ui-search">
+      <i class="bi bi-search ui-search__icon" aria-hidden="true"></i>
       <input
-        type="text"
-        class="search-input"
+        type="search"
+        class="ui-search__input"
         [placeholder]="config.searchPlaceholder || 'Search…'"
         [(ngModel)]="searchTerm"
         (ngModelChange)="onSearchChange($event)"
         [attr.aria-label]="config.searchPlaceholder || 'Search'"
       />
-      <i class="bi bi-search search-icon"></i>
       <button
         *ngIf="searchTerm"
         (click)="clearSearch()"
-        class="clear-button"
+        class="ui-search__clear"
         type="button"
         title="Clear search"
         aria-label="Clear search">
-        <i class="bi bi-x-circle-fill"></i>
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
     </div>
   </div>
 
-  <!-- Right: Layout Switcher + projected content -->
-  <div class="header-right">
-    <div class="layout-switcher" *ngIf="config.showLayoutSwitcher">
+  <!-- Right: view toggle + projected actions -->
+  <div class="ui-page-header__actions">
+    <div class="ui-control-group" *ngIf="config.showLayoutSwitcher" role="group" aria-label="View">
       <button
-        class="layout-btn"
-        [class.active]="currentLayout === 'table'"
+        class="ui-control-group__btn"
         (click)="onLayoutChange('table')"
-        title="Table View"
+        title="Table view"
         type="button"
         aria-label="Table view"
         [attr.aria-pressed]="currentLayout === 'table'">
-        <i class="bi bi-table"></i>
+        <i class="bi bi-table" aria-hidden="true"></i>
       </button>
       <button
-        class="layout-btn"
-        [class.active]="currentLayout === 'cards'"
+        class="ui-control-group__btn"
         (click)="onLayoutChange('cards')"
-        title="Card View"
+        title="Card view"
         type="button"
         aria-label="Card view"
         [attr.aria-pressed]="currentLayout === 'cards'">
-        <i class="bi bi-postcard-heart"></i>
+        <i class="bi bi-grid" aria-hidden="true"></i>
       </button>
     </div>
     <ng-content></ng-content>

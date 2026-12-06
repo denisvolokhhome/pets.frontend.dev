@@ -25,8 +25,7 @@ export class BreedingsComponent implements OnInit, AfterViewInit {
   
   headerConfig: PageHeaderConfig = {
     title: 'Breedings Management',
-    icon: 'bi bi-heart-fill',
-    iconColor: 'var(--clay)',
+    icon: 'bi bi-water',
     showLayoutSwitcher: false,
     showSearch: true,
     searchPlaceholder: 'Search breedings…',

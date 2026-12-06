@@ -14,9 +14,9 @@
 
   <!-- ===== MOBILE compact bar ===== -->
   <div class="mobile-bar">
-    <div class="mobile-bar__search">
-      <i class="bi bi-search mobile-bar__search-icon"></i>
-      <input type="text" class="mobile-bar__input" placeholder="Search offspring…"
+    <div class="mobile-bar__search ui-search">
+      <i class="bi bi-search ui-search__icon" aria-hidden="true"></i>
+      <input type="search" class="ui-search__input" placeholder="Search offspring…"
         [(ngModel)]="searchTerm" (ngModelChange)="onSearchTermChange($event)" aria-label="Search offspring"/>
     </div>
     <button class="mobile-icon-btn" [class.has-filters]="hasActiveFilters()"
@@ -233,8 +233,8 @@
 </div>
 
 <!-- Offspring Edit Modal -->
-<div *ngIf="showEditModal" class="modal-overlay" (click)="onModalClosed()" role="dialog" aria-modal="true" aria-label="Edit offspring">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+<div *ngIf="showEditModal" class="modal-overlay" (click)="onModalClosed()" role="dialog" aria-modal="true" aria-labelledby="offspring-edit-title">
+  <div class="modal-container modal-container--form" (click)="$event.stopPropagation()">
     <app-offspring-edit
       [offspring]="selectedOffspring"
       [mode]="modalMode"

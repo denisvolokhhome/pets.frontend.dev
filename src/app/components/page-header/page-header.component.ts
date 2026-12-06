@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 export interface PageHeaderConfig {
   title: string;
   icon: string;
+  /** Optional one-line description under the title */
+  subtitle?: string;
   iconColor?: string;
   showLayoutSwitcher?: boolean;
   showSearch?: boolean;

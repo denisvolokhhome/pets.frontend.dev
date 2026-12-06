@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 
 import { SettingsComponent } from './settings.component';
+import { PageHeaderComponent } from '../page-header/page-header.component';
 import { AuthService } from 'src/app/services/auth.service';
 import { environment } from 'src/environments/environment';
 
@@ -13,7 +14,7 @@ describe('SettingsComponent waitlist section', () => {
     environment.enableWaitlist = flag;
     TestBed.configureTestingModule({
       declarations: [SettingsComponent],
-      imports: [RouterTestingModule],
+      imports: [RouterTestingModule, PageHeaderComponent],
       providers: [{ provide: AuthService, useValue: { isBreeder, isServiceProvider: false } }]
     });
     const fixture = TestBed.createComponent(SettingsComponent);

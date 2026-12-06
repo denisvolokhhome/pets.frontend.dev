@@ -1,20 +1,21 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges, Output, EventEmitter, ChangeDetectorRef } from '@angular/core';
 import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { PhotoUploaderComponent, UploaderPhoto } from '../photo-uploader/photo-uploader.component';
 import { OffspringService, OffspringRead, OffspringCreate, OffspringUpdate, OffspringImage } from 'src/app/services/offspring.service';
 import { DataService } from 'src/app/services/data.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { IBreeding } from 'src/app/models/breeding';
 import { activeBreedings } from 'src/app/utils/offspring-prereq';
 import { ConfirmService } from 'src/app/services/confirm.service';
-declare var window: any;
 
 @Component({
   standalone: true,
   selector: 'app-offspring-edit',
   templateUrl: './offspring-edit.component.html',
   styleUrls: ['./offspring-edit.component.css'],
-  imports: [CommonModule, ReactiveFormsModule]
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, PhotoUploaderComponent]
 })
 export class OffspringEditComponent implements OnInit, OnChanges {
 
@@ -37,9 +38,19 @@ export class OffspringEditComponent implements OnInit, OnChanges {
 
   breedings: IBreeding[] = [];
   maxDate: Date;
-  imagePreviews: string[] = [];
+  /** New photos, uploaded after the offspring is saved. Previews live in <app-photo-uploader>. */
   imageFiles: File[] = [];
-  existingImages: OffspringImage[] = [];
+  /** Stored photos in display order (the main photo first). */
+  get existingImages(): OffspringImage[] { return this._existingImages; }
+  set existingImages(images: OffspringImage[]) {
+    this._existingImages = images;
+    this.photos = images.map(img => ({ id: img.id, url: this.getImageUrl(img.image_url) }));
+  }
+  private _existingImages: OffspringImage[] = [];
+  /** The stored photos as the photo uploader sees them. */
+  photos: UploaderPhoto[] = [];
+  /** True while a set-primary request is in flight. */
+  isSettingPrimary = false;
   /** True while a photo reorder request is in flight; blocks overlapping reorders. */
   isReordering = false;
   rotatingImageId: string | null = null;
@@ -84,7 +95,6 @@ export class OffspringEditComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['offspring'] && this.offspring) {
-      this.imagePreviews = [];
       this.imageFiles = [];
       this.existingImages = [];
       this.loadExistingImages();
@@ -114,7 +124,10 @@ export class OffspringEditComponent implements OnInit, OnChanges {
     if (!this.offspring) return;
     
     if (this.offspring.images && this.offspring.images.length > 0) {
-      this.existingImages = this.offspring.images;
+      // The main (primary) photo first
+      const images = this.offspring.images;
+      const primary = images.find(img => img.is_primary);
+      this.existingImages = primary ? [primary, ...images.filter(img => img !== primary)] : [...images];
     } else {
       this.existingImages = [];
     }
@@ -123,7 +136,6 @@ export class OffspringEditComponent implements OnInit, OnChanges {
   populateForm(): void {
     if (!this.offspring) return;
 
-    this.imagePreviews = [];
     this.imageFiles = [];
 
     this.form.patchValue({
@@ -144,35 +156,6 @@ export class OffspringEditComponent implements OnInit, OnChanges {
       this.form.get('gender')?.disable();
       this.form.get('date_of_birth')?.disable();
     }
-  }
-
-  readURLMultiple(event: any): void {
-    const files = event.target.files;
-    if (files && files.length > 0) {
-      const totalExisting = this.existingImages.length + this.imagePreviews.length;
-      const remainingSlots = this.MAX_PHOTOS - totalExisting;
-      const filesToAdd = Math.min(files.length, remainingSlots);
-
-      for (let i = 0; i < filesToAdd; i++) {
-        const file = files[i];
-        this.imageFiles.push(file);
-        
-        const blobUrl = window.URL.createObjectURL(file);
-        this.imagePreviews.push(blobUrl);
-      }
-      
-      this.cdr.detectChanges();
-    }
-    
-    event.target.value = '';
-  }
-
-  removeImage(index: number): void {
-    if (this.imagePreviews[index]) {
-      window.URL.revokeObjectURL(this.imagePreviews[index]);
-    }
-    this.imagePreviews.splice(index, 1);
-    this.imageFiles.splice(index, 1);
   }
 
   async removeExistingImage(imageId: string): Promise<void> {
@@ -196,20 +179,29 @@ export class OffspringEditComponent implements OnInit, OnChanges {
   setPrimaryImage(image: OffspringImage): void {
     if (!this.offspring) return;
 
+    this.isSettingPrimary = true;
     this.offspringService.setPrimaryImage(this.offspring.id, image.id).subscribe({
       next: () => {
+        this.isSettingPrimary = false;
         this.existingImages = this.existingImages.map(img => ({
           ...img,
           is_primary: img.id === image.id
         }));
-        this.toastr.success('Primary image set successfully', 'Success');
+        this.imagesUpdated.emit();
         this.cdr.detectChanges();
       },
       error: (error) => {
+        this.isSettingPrimary = false;
         console.error('Error setting primary image:', error);
         this.toastr.error('Failed to set primary image', 'Error');
+        this.cdr.detectChanges();
       }
     });
+  }
+
+  rotateById(imageId: string): void {
+    const image = this.existingImages.find(img => img.id === imageId);
+    if (image) this.rotateImage(image);
   }
 
   rotateImage(image: OffspringImage): void {
@@ -232,25 +224,19 @@ export class OffspringEditComponent implements OnInit, OnChanges {
     });
   }
 
-  moveImageUp(index: number): void {
-    if (index > 0 && this.offspring && !this.isReordering) {
-      const temp = this.existingImages[index];
-      this.existingImages[index] = this.existingImages[index - 1];
-      this.existingImages[index - 1] = temp;
-      this.reorderImages();
-    }
+  /**
+   * New order from the photo uploader (drag, Shift+arrows or "make main").
+   * Saves the order, then makes the first photo the primary one if it isn't.
+   */
+  onExistingReorder(next: UploaderPhoto[]): void {
+    if (!this.offspring || this.isReordering) return;
+    const previous = this.existingImages;
+    const byId = new Map(previous.map(img => [img.id, img]));
+    this.existingImages = next.map(p => byId.get(String(p.id))!).filter(Boolean);
+    this.reorderImages(previous);
   }
 
-  moveImageDown(index: number): void {
-    if (index < this.existingImages.length - 1 && this.offspring && !this.isReordering) {
-      const temp = this.existingImages[index];
-      this.existingImages[index] = this.existingImages[index + 1];
-      this.existingImages[index + 1] = temp;
-      this.reorderImages();
-    }
-  }
-
-  reorderImages(): void {
+  reorderImages(previous: OffspringImage[] = this.existingImages): void {
     if (!this.offspring) return;
 
     const imageIds = this.existingImages.map(img => img.id);
@@ -258,14 +244,23 @@ export class OffspringEditComponent implements OnInit, OnChanges {
     this.offspringService.reorderImages(this.offspring.id, imageIds).subscribe({
       next: (updatedImages) => {
         this.isReordering = false;
-        this.existingImages = updatedImages;
-        this.toastr.success('Images reordered successfully', 'Success');
+        // Keep the order we asked for; take paths and the primary flag from the server.
+        const fresh = new Map((updatedImages || []).map(img => [img.id, img]));
+        this.existingImages = this.existingImages.map(img => fresh.get(img.id) ?? img);
+        const first = this.existingImages[0];
+        if (first && !first.is_primary) {
+          this.setPrimaryImage(first);
+        } else {
+          this.imagesUpdated.emit();
+        }
         this.cdr.detectChanges();
       },
       error: (error) => {
         this.isReordering = false;
+        this.existingImages = previous;
         console.error('Error reordering images:', error);
         this.toastr.error('Failed to reorder images', 'Error');
+        this.cdr.detectChanges();
       }
     });
   }

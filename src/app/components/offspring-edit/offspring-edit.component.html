@@ -1,335 +1,221 @@
 <form
   #editOffspring="ngForm"
-  enctype="multipart/form-data"
   [formGroup]="form"
   (ngSubmit)="submit()"
-  class="modern-offspring-form"
+  class="ui-form-modal offspring-edit-form"
+  aria-labelledby="offspring-edit-title"
 >
-  <div class="modal-body">
-    <!-- Header -->
-    <div class="offspring-form-header">
-      <div class="header-content">
-        <h2 class="offspring-form-title">{{ getTitle() }}</h2>
-        <button type="button" class="ui-icon-btn" (click)="modalClose()" aria-label="Close">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </div>
-    </div>
+  <header class="ui-form-modal__header">
+    <h2 id="offspring-edit-title" class="ui-form-modal__title">{{ getTitle() }}</h2>
+    <button type="button" class="ui-icon-btn" (click)="modalClose()" aria-label="Close">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
 
-    <!-- Non-Editable Info Header (Edit Mode Only) -->
-    <div class="offspring-info-header" *ngIf="mode === 'edit' && offspring">
-      <div class="info-item">
-        <span class="info-label">Breeding</span>
-        <span class="info-value">
-          <i class="bi bi-hearts"></i>
-          {{ getBreedingDisplay(getBreedingById(offspring.breeding_id)) || '#' + offspring.breeding_id }}
-        </span>
-      </div>
-      <div class="info-separator"></div>
-      <div class="info-item">
-        <span class="info-label">Gender</span>
-        <span class="info-value">
-          <i class="bi" 
-             [class.bi-gender-male]="offspring.gender === 'Male'" 
-             [class.bi-gender-female]="offspring.gender === 'Female'"></i>
-          {{ offspring.gender }}
-        </span>
-      </div>
-      <div class="info-separator"></div>
-      <div class="info-item">
-        <span class="info-label">Date of Birth</span>
-        <span class="info-value">
-          <i class="bi bi-calendar"></i>
-          {{ offspring.date_of_birth | date:'MMM d, yyyy' }}
-        </span>
-      </div>
-      <div class="info-separator"></div>
-      <div class="info-item">
-        <span class="info-label">Age</span>
-        <span class="info-value">
-          <i class="bi bi-clock"></i>
-          {{ offspring.age }}
-        </span>
-      </div>
-    </div>
+  <div class="ui-form-modal__body">
+    <!-- Edit: set when the offspring was added, shown as facts, not fields -->
+    <ul class="ui-facts" *ngIf="mode === 'edit' && offspring" aria-label="Offspring details that can't be changed">
+      <li class="ui-fact" title="Breeding">
+        <i class="bi bi-hearts" aria-hidden="true"></i>
+        <span class="sr-only">Breeding: </span>{{ getBreedingDisplay(getBreedingById(offspring.breeding_id)) || '#' + offspring.breeding_id }}
+      </li>
+      <li class="ui-fact" title="Gender">
+        <i class="bi"
+           [class.bi-gender-male]="offspring.gender === 'Male'"
+           [class.bi-gender-female]="offspring.gender === 'Female'"
+           aria-hidden="true"></i>
+        <span class="sr-only">Gender: </span>{{ offspring.gender }}
+      </li>
+      <li class="ui-fact" title="Date of birth">
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+        <span class="sr-only">Date of birth: </span>Born {{ offspring.date_of_birth | date:'MMM d, yyyy' }}
+      </li>
+      <li class="ui-fact" title="Age" *ngIf="offspring.age">
+        <i class="bi bi-clock" aria-hidden="true"></i>
+        <span class="sr-only">Age: </span>{{ offspring.age }}
+      </li>
+    </ul>
 
-    <!-- 2-Column Grid -->
-    <div class="offspring-form-columns">
+    <!-- Phones: Basics, Photos, Details. Desktop: Basics + Details left, Photos right. -->
+    <div class="ui-form-split">
 
-      <!-- Column 1: Basic Info -->
-      <div class="form-column">
-        <div class="column-heading">
-          <i class="bi bi-tag"></i>
-          <span>Basic Information</span>
-        </div>
+      <section class="ui-form-section ui-form-split__main" aria-labelledby="oe-basics">
+        <h3 id="oe-basics" class="ui-form-section__title">
+          <i class="bi bi-tag" aria-hidden="true"></i>Basics
+        </h3>
 
-        <!-- Breeding Selection (Create Mode Only) -->
-        <div class="form-group-modern" *ngIf="mode === 'create'">
-          <label for="breeding_id" class="form-label-modern">Breeding *</label>
-          <div class="no-breeding-hint" *ngIf="!isLoadingBreedings && breedings.length === 0" data-testid="no-breeding-hint">
-            <i class="bi bi-info-circle" aria-hidden="true"></i>
-            <span>Offspring belong to a breeding, and you don't have one yet.</span>
-            <a routerLink="/breedings" [queryParams]="{ new: 1, then: 'offspring' }" (click)="modalClosed.emit()">Create a breeding first</a>
+        <div class="ui-form-grid ui-form-grid--2">
+          <!-- Breeding (create only) -->
+          <div class="ui-field ui-field--full" *ngIf="mode === 'create'">
+            <label for="breeding_id" class="ui-label">
+              <span>Breeding<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <div class="no-breeding-hint" *ngIf="!isLoadingBreedings && breedings.length === 0" data-testid="no-breeding-hint">
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
+              <span>Offspring belong to a breeding, and you don't have one yet.</span>
+              <a routerLink="/breedings" [queryParams]="{ new: 1, then: 'offspring' }" (click)="modalClosed.emit()">Create a breeding first</a>
+            </div>
+            <select
+              *ngIf="isLoadingBreedings || breedings.length > 0"
+              id="breeding_id"
+              class="ui-input"
+              [formControl]="breeding_id"
+              [disabled]="isLoadingBreedings"
+              aria-describedby="oe-breeding-hint"
+            >
+              <option value="">Select a breeding</option>
+              <option *ngFor="let breeding of breedings" [value]="breeding.id">
+                {{ getBreedingDisplay(breeding) }}
+              </option>
+            </select>
+            <p class="ui-hint" id="oe-breeding-hint">The breed comes from the selected breeding.</p>
           </div>
-          <select
-            *ngIf="isLoadingBreedings || breedings.length > 0"
-            id="breeding_id"
-            class="form-control-modern form-select-modern"
-            [formControl]="breeding_id"
-            [disabled]="isLoadingBreedings"
-          >
-            <option value="">Select a breeding</option>
-            <option *ngFor="let breeding of breedings" [value]="breeding.id">
-              {{ getBreedingDisplay(breeding) }}
-            </option>
-          </select>
-          <small class="form-hint">Breed will be auto-populated from the selected breeding</small>
-        </div>
 
-        <!-- Gender (Create Mode Only) -->
-        <div class="form-group-modern" *ngIf="mode === 'create'">
-          <label for="gender" class="form-label-modern">Gender *</label>
-          <select
-            id="gender"
-            class="form-control-modern form-select-modern"
-            [formControl]="gender"
-          >
-            <option *ngFor="let option of genderOptions" [value]="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
+          <!-- Gender (create only) -->
+          <div class="ui-field" role="radiogroup" aria-labelledby="oe-gender-label" *ngIf="mode === 'create'">
+            <span id="oe-gender-label" class="ui-label">
+              <span>Gender<span class="ui-req" aria-hidden="true">*</span></span>
+            </span>
+            <div class="ui-segmented">
+              <label
+                *ngFor="let option of genderOptions"
+                class="ui-segmented__option"
+                [class.is-selected]="gender.value === option.value"
+              >
+                <input type="radio" [formControl]="gender" [value]="option.value" name="oe-gender" />
+                <i class="bi" [ngClass]="option.value === 'Male' ? 'bi-gender-male' : 'bi-gender-female'" aria-hidden="true"></i>{{ option.label }}
+              </label>
+            </div>
+          </div>
 
-        <!-- Date of Birth (Create Mode Only) -->
-        <div class="form-group-modern" *ngIf="mode === 'create'">
-          <label for="date_of_birth" class="form-label-modern">Date of Birth *</label>
-          <input
-            type="date"
-            id="date_of_birth"
-            class="form-control-modern"
-            [formControl]="date_of_birth"
-            [max]="maxDate | date:'yyyy-MM-dd'"
-          />
-        </div>
+          <!-- Date of birth (create only) -->
+          <div class="ui-field" *ngIf="mode === 'create'">
+            <label for="date_of_birth" class="ui-label">
+              <span>Date of birth<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <input
+              type="date"
+              id="date_of_birth"
+              class="ui-input"
+              [formControl]="date_of_birth"
+              [max]="maxDate | date:'yyyy-MM-dd'"
+            />
+          </div>
 
-        <!-- Name -->
-        <div class="form-group-modern">
-          <label for="name" class="form-label-modern">Name</label>
-          <input
-            type="text"
-            id="name"
-            class="form-control-modern"
-            placeholder="Enter offspring name (optional)"
-            formControlName="name"
-            appFocus
-          />
-          <small class="form-hint">Leave empty to auto-generate a temporary ID</small>
-        </div>
+          <div class="ui-field ui-field--full">
+            <label for="name" class="ui-label">
+              <span>Name</span>
+              <span class="ui-label__aside">Optional</span>
+            </label>
+            <input
+              type="text"
+              id="name"
+              class="ui-input"
+              placeholder="e.g., Biscuit"
+              formControlName="name"
+              autocomplete="off"
+              aria-describedby="oe-name-hint"
+              appFocus
+            />
+            <p class="ui-hint" id="oe-name-hint">Leave empty to get a temporary ID.</p>
+          </div>
 
-        <!-- Status -->
-        <div class="form-group-modern">
-          <label for="status" class="form-label-modern">Status *</label>
-          <select
-            id="status"
-            class="form-control-modern form-select-modern"
-            [formControl]="status"
-          >
-            <option *ngFor="let option of statusOptions" [value]="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
+          <div class="ui-field">
+            <label for="status" class="ui-label">
+              <span>Status<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <select id="status" class="ui-input" [formControl]="status">
+              <option *ngFor="let option of statusOptions" [value]="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
 
-        <!-- Price -->
-        <div class="form-group-modern">
-          <label for="price" class="form-label-modern">Price ($)</label>
-          <input
-            type="number"
-            id="price"
-            class="form-control-modern"
-            placeholder="0.00"
-            formControlName="price"
-            min="0"
-            step="0.01"
-          />
-        </div>
+          <div class="ui-field">
+            <label for="price" class="ui-label">Price</label>
+            <div class="ui-input-wrap ui-input-wrap--prefix">
+              <span class="ui-input-wrap__prefix" aria-hidden="true">$</span>
+              <input
+                type="number"
+                id="price"
+                class="ui-input"
+                placeholder="1500"
+                formControlName="price"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+              />
+            </div>
+          </div>
 
-        <!-- Visibility -->
-        <div class="form-group-modern">
-          <label class="publish-toggle" for="is_published">
-            <input type="checkbox" id="is_published" formControlName="is_published" />
-            <span>
-              <span class="publish-toggle-title">Visible to pet seekers</span>
-              <span class="publish-toggle-hint">Shows this offspring on your public breeder page and in map search.</span>
+          <label class="ui-check-chip ui-check-chip--block ui-field--full" for="is_published">
+            <input type="checkbox" id="is_published" formControlName="is_published" aria-describedby="oe-visibility-hint" />
+            <span class="ui-check-chip__box" aria-hidden="true"></span>
+            <span class="ui-check-chip__text">
+              <span class="ui-check-chip__title">Visible to pet seekers</span>
+              <span class="ui-check-chip__hint" id="oe-visibility-hint">Shows this offspring on your public breeder page and in map search.</span>
             </span>
           </label>
         </div>
-      </div>
+      </section>
 
-      <div class="column-separator"></div>
+      <section class="ui-form-section ui-form-split__side" aria-label="Photos">
+        <app-photo-uploader
+          [existing]="photos"
+          [existingBusy]="isReordering || isSettingPrimary"
+          [canRotate]="true"
+          [rotatingId]="rotatingImageId"
+          (existingRemove)="removeExistingImage($any($event.id))"
+          (existingReorder)="onExistingReorder($event)"
+          (existingRotate)="rotateById($any($event.id))"
+          [files]="imageFiles"
+          (filesChange)="imageFiles = $event"
+          [max]="MAX_PHOTOS"
+          label="Photos"
+        ></app-photo-uploader>
+      </section>
 
-      <!-- Column 2: Media & Details -->
-      <div class="form-column">
-        <div class="column-heading column-heading--red">
-          <i class="bi bi-images"></i>
-          <span>Media &amp; Details</span>
-        </div>
+      <section class="ui-form-section ui-form-split__more" aria-labelledby="oe-details">
+        <h3 id="oe-details" class="ui-form-section__title">
+          <i class="bi bi-chat-heart" aria-hidden="true"></i>Details
+        </h3>
 
-        <!-- Photos -->
-        <div class="form-group-modern">
-          <label class="form-label-modern">Photos (Up to 5)</label>
-          <div class="photo-grid">
-            <!-- Existing images from backend -->
-            <div
-              class="photo-preview-tile"
-              *ngFor="let existingImg of existingImages; let i = index"
-            >
-              <img [src]="getImageUrl(existingImg.image_url)" alt="Offspring photo {{ i + 1 }}" />
-              
-              <!-- Primary badge -->
-              <span class="photo-badge" *ngIf="existingImg.is_primary">Primary</span>
-              
-              <!-- Hover overlay with controls -->
-              <div class="photo-overlay">
-                <!-- Top controls: Primary and Delete -->
-                <div class="photo-overlay-controls">
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn photo-overlay-btn-primary" 
-                    (click)="setPrimaryImage(existingImg)"
-                    [disabled]="existingImg.is_primary"
-                    title="Set as primary"
-                    aria-label="Set as primary">
-                    <i class="bi bi-star-fill"></i>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn photo-overlay-btn-delete" 
-                    (click)="removeExistingImage(existingImg.id)"
-                    title="Delete image"
-                    aria-label="Delete image">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-                
-                <!-- Bottom controls: Move left and right -->
-                <div class="photo-overlay-controls">
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn" 
-                    (click)="moveImageUp(i)"
-                    [disabled]="i === 0 || isReordering"
-                    title="Move image left"
-                    aria-label="Move image left">
-                    <i class="bi bi-arrow-left"></i>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn" 
-                    (click)="rotateImage(existingImg)"
-                    [disabled]="rotatingImageId !== null"
-                    title="Rotate clockwise"
-                    aria-label="Rotate photo clockwise">
-                    <i class="bi" [ngClass]="rotatingImageId === existingImg.id ? 'bi-hourglass-split' : 'bi-arrow-clockwise'"></i>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn" 
-                    (click)="moveImageDown(i)"
-                    [disabled]="i === existingImages.length - 1 || isReordering"
-                    title="Move image right"
-                    aria-label="Move image right">
-                    <i class="bi bi-arrow-right"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-            
-            <!-- New image previews -->
-            <div
-              class="photo-preview-tile photo-preview-tile--new"
-              *ngFor="let preview of imagePreviews; let i = index"
-            >
-              <img [src]="preview" alt="New photo {{ i + 1 }}" />
-              <span class="photo-badge photo-badge--new">New</span>
-              
-              <!-- Hover overlay with delete button -->
-              <div class="photo-overlay">
-                <div class="photo-overlay-controls">
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn photo-overlay-btn-delete" 
-                    (click)="removeImage(i)"
-                    title="Remove"
-                    [attr.aria-label]="'Remove new photo ' + (i + 1)">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-            
-            <!-- Upload button -->
-            <div
-              class="photo-upload-tile"
-              (click)="selectImages.click()"
-              *ngIf="(existingImages.length + imagePreviews.length) < MAX_PHOTOS"
-              tabindex="0"
-              role="button"
-              aria-label="Upload photo"
-              (keydown.enter)="selectImages.click()"
-              (keydown.space)="selectImages.click(); $event.preventDefault()"
-            >
-              <i class="bi bi-plus-lg"></i>
-              <span>Upload</span>
-            </div>
+        <div class="ui-form-grid">
+          <div class="ui-field">
+            <label for="color_markings" class="ui-label">Color &amp; markings</label>
+            <input
+              type="text"
+              id="color_markings"
+              class="ui-input"
+              placeholder="e.g., Black with white chest"
+              formControlName="color_markings"
+            />
           </div>
-          <input
-            type="file"
-            class="hidden"
-            multiple
-            accept="image/*"
-            (change)="readURLMultiple($event)"
-            #selectImages
-          />
-          <small class="form-text-muted">
-            {{ existingImages.length + imagePreviews.length }} / {{ MAX_PHOTOS }} photos
-          </small>
-        </div>
 
-        <!-- Color Markings -->
-        <div class="form-group-modern">
-          <label for="color_markings" class="form-label-modern">Color Markings</label>
-          <input
-            type="text"
-            id="color_markings"
-            class="form-control-modern"
-            placeholder="Describe color markings"
-            formControlName="color_markings"
-          />
+          <div class="ui-field">
+            <label for="description" class="ui-label">
+              <span>Description</span>
+              <span class="ui-label__aside" aria-live="polite">{{ form.value.description?.length || 0 }}/500</span>
+            </label>
+            <textarea
+              id="description"
+              class="ui-input"
+              rows="3"
+              placeholder="Personality, habits or any special notes…"
+              formControlName="description"
+              maxlength="500"
+            ></textarea>
+          </div>
         </div>
-
-        <!-- Description -->
-        <div class="form-group-modern">
-          <label for="description" class="form-label-modern">Description</label>
-          <textarea
-            id="description"
-            class="form-control-modern"
-            rows="4"
-            placeholder="Enter detailed description…"
-            formControlName="description"
-            maxlength="500"
-          ></textarea>
-          <small class="char-count">{{ form.value.description?.length || 0 }}/500</small>
-        </div>
-      </div>
+      </section>
 
     </div>
   </div>
 
-  <div class="modal-footer-modern">
+  <footer class="ui-form-modal__footer">
     <button type="button" class="ui-btn ui-btn--secondary" (click)="modalClose()">Cancel</button>
     <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving">
       {{ isSaving ? 'Saving…' : 'Save' }}
     </button>
-  </div>
+  </footer>
 </form>

@@ -16,8 +16,8 @@ export class FavoritesListComponent implements OnInit {
   
   headerConfig: PageHeaderConfig = {
     title: 'My Favorites',
-    icon: 'bi bi-heart-fill',
-    iconColor: 'var(--clay)',
+    icon: 'bi bi-heart',
+    subtitle: 'Keep track of offspring you\'re interested in',
     showLayoutSwitcher: false,
     showSearch: true,
     searchPlaceholder: 'Search favorites…',

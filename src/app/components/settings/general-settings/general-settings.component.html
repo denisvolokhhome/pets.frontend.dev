@@ -1,8 +1,8 @@
 <div class="general-settings">
-  <div class="settings-header">
-    <h2>General Settings</h2>
-    <p class="settings-subtitle" *ngIf="isBreeder">Manage your account and breedery profile</p>
-    <p class="settings-subtitle" *ngIf="!isBreeder">Manage your account information</p>
+  <div class="ui-section-head">
+    <h2 class="ui-section-head__title">General Settings</h2>
+    <p class="ui-section-head__sub" *ngIf="isBreeder">Manage your account and breedery profile</p>
+    <p class="ui-section-head__sub" *ngIf="!isBreeder">Manage your account information</p>
   </div>
 
   <div *ngIf="isLoading" class="loading-spinner">

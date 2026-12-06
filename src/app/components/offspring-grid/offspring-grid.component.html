@@ -81,7 +81,25 @@
   </div>
   </ng-container>
 
-  <div class="waitlist-bar" *ngIf="canJoinWaitlist()">
+  <!-- Desktop page header (page header kit); phones use the compact breeder bar -->
+  <header class="ui-page-header og-header" *ngIf="!embedded">
+    <div class="ui-page-header__lead">
+      <button type="button" class="ui-back-btn" (click)="goToSearch()" aria-label="Back to search" title="Back to search">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      </button>
+      <div class="ui-page-header__heading">
+        <h1 class="ui-page-header__title">{{ breederInfo?.breedery_name || breederInfo?.name || 'Breeder' }}</h1>
+        <p class="ui-page-header__sub" *ngIf="getBreederLocation()"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ getBreederLocation() }}</p>
+      </div>
+    </div>
+    <div class="ui-page-header__actions">
+      <button *ngIf="canJoinWaitlist()" type="button" class="ui-btn ui-btn--primary" data-testid="join-waitlist" (click)="joinWaitlist()">
+        <i class="bi bi-clock"></i> <span>Join waitlist</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="waitlist-bar" *ngIf="embedded && canJoinWaitlist()">
     <button type="button" class="ui-btn ui-btn--primary" data-testid="join-waitlist" (click)="joinWaitlist()">
       <i class="bi bi-clock"></i> Join waitlist
     </button>
@@ -95,7 +113,7 @@
         <div class="breeder-avatar" [style.background-image]="getBreederImageUrl() ? 'url(' + getBreederImageUrl() + ')' : ''">
           <i *ngIf="!getBreederImageUrl()" class="bi bi-person-circle"></i>
         </div>
-        <h1 class="breeder-name">{{ breederInfo.breedery_name || breederInfo.name || 'Breeder' }}</h1>
+        <h2 class="breeder-name">{{ breederInfo.breedery_name || breederInfo.name || 'Breeder' }}</h2>
         <p class="breeder-location" *ngIf="getBreederLocation()">
           <i class="bi bi-geo-alt"></i> {{ getBreederLocation() }}
         </p>
@@ -119,16 +137,6 @@
             <span>{{ getBreederLocation() }}</span>
           </div>
         </div>
-        <button class="btn-back-to-search" (click)="goToSearch()">
-          <i class="bi bi-arrow-left"></i> Back to Search
-        </button>
-      </div>
-
-      <!-- Back to search (if no location) -->
-      <div class="sidebar-card" *ngIf="!breederInfo?.location?.latitude">
-        <button class="btn-back-to-search" (click)="goToSearch()">
-          <i class="bi bi-arrow-left"></i> Back to Search
-        </button>
       </div>
 
       <!-- Filters -->

@@ -87,8 +87,8 @@
   background: var(--color-surface);
   border: 1px solid var(--n-200);
   border-radius: 12px;
-  padding: 1.75rem;
-  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: var(--page-gap);
   transition-property: color, background-color, border-color, box-shadow, opacity, transform;
   transition-duration: 0.3s;
   transition-timing-function: ease;

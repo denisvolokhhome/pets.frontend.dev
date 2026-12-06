@@ -2,7 +2,7 @@
 .offspring-list-container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--page-gap);
   min-height: calc(100vh - 200px);
   max-width: 100%;
   overflow-x: clip; /* not hidden: that breaks the sticky mobile bar */
@@ -13,7 +13,7 @@
 /* Layout Container */
 .offspring-layout {
   display: flex;
-  gap: 1.5rem;
+  gap: var(--page-gap);
   flex: 1;
   max-width: 100%;
   overflow-x: hidden;
@@ -289,4 +289,15 @@
 .parents-cell > button {
   flex: 0 1 auto;
   min-width: 0;
+}
+
+/* Edit/create offspring dialog: compact form modal (same size as Add Offspring) */
+.modal-container.modal-container--form {
+  max-width: 920px;
+  max-height: none;
+  border-radius: 14px;
+}
+@media (max-width: 640px) {
+  .modal-overlay:has(> .modal-container--form) { padding: 0.5rem; }
+  .modal-container.modal-container--form { max-height: none; border-radius: 14px; }
 }

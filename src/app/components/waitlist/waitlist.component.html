@@ -1,10 +1,9 @@
 <div class="waitlist-page">
-  <div class="waitlist-head">
-    <h1 class="page-title">Waitlist</h1>
+  <app-page-header class="waitlist-head" [config]="{ title: 'Waitlist', icon: 'bi bi-hourglass-split' }">
     <button type="button" class="ui-btn ui-btn--primary" data-testid="add-manual" (click)="showManual = true">
-      <i class="bi bi-person-plus"></i> Add person manually
+      <i class="bi bi-person-plus"></i> <span>Add person manually</span>
     </button>
-  </div>
+  </app-page-header>
 
   <section class="settle" data-testid="settle-section" *ngIf="!isLoading && depositsToSettle.length">
     <h2 class="settle-title">Deposits to settle</h2>

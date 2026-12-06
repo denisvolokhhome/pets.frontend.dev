@@ -1,12 +1,11 @@
 /* Same shell as the other list pages (pets, breedings): the app content
    panel already provides background and padding. */
 .favorites-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
   min-height: calc(100vh - 200px);
   max-width: 100%;
-}
-
-.page-subtitle-container {
-  margin: 1rem 0 1.5rem;
 }
 
 /* Page Header */
@@ -53,7 +52,7 @@
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(48, 38, 28, 0.1);
   max-width: 1400px;
-  margin: 0 auto;
+  width: 100%; box-sizing: border-box;
 }
 
 .loading-text {
@@ -99,19 +98,19 @@
 
 /* Favorites Content */
 .favorites-content {
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 /* Stats Bar */
 .stats-bar {
   background: var(--color-surface);
-  border-radius: 8px;
-  padding: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 2px 8px rgba(48, 38, 28, 0.1);
+  border: 1px solid var(--n-200);
+  border-radius: var(--border-radius);
+  padding: 0.875rem 1.25rem;
+  margin-bottom: var(--page-gap);
+  box-shadow: var(--shadow-sm);
   display: flex;
-  gap: 32px;
+  gap: 2rem;
 }
 
 .stat-item {
@@ -121,7 +120,7 @@
 }
 
 .stat-icon {
-  font-size: 32px;
+  font-size: 1.5rem;
   color: var(--error-500);
 }
 
@@ -131,7 +130,7 @@
 }
 
 .stat-value {
-  font-size: 28px;
+  font-size: 1.5rem;
   font-weight: 700;
   color: var(--n-800);
   line-height: 1;
@@ -146,24 +145,25 @@
 /* Offspring Grid */
 .offspring-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--page-gap);
+  margin-bottom: var(--page-gap);
 }
 
 /* Pagination */
 .pagination-container {
   display: flex;
   justify-content: center;
-  margin-bottom: 32px;
+  margin-bottom: var(--page-gap);
 }
 
 /* Breeders Section */
 .breeders-section {
   background: var(--color-surface);
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(48, 38, 28, 0.1);
+  border: 1px solid var(--n-200);
+  border-radius: var(--border-radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .section-title {
@@ -316,7 +316,7 @@
   .desktop-page-header { display: none; }
   .desktop-only { display: none; }
 
-  .favorites-container { padding: 0 0 0.875rem; }
+  .favorites-container { padding: 0 0 0.875rem; gap: 0; }
 
   .mobile-bar {
     display: flex; align-items: center; gap: 0.5rem;

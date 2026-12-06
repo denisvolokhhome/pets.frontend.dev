@@ -1,290 +1,168 @@
 <form
   #editPet="ngForm"
-  enctype="multipart/form-data"
   [formGroup]="form"
   (ngSubmit)="submit()"
-  class="modern-pet-form"
+  class="ui-form-modal pet-edit-form"
+  aria-labelledby="pet-edit-title"
 >
-  <div class="modal-body">
-    <!-- Header -->
-    <div class="pet-form-header">
-      <div class="header-content">
-        <h2 class="pet-form-title">Edit Pet</h2>
-        <button type="button" class="ui-icon-btn" (click)="modalClose()" aria-label="Close">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </div>
-    </div>
+  <header class="ui-form-modal__header">
+    <h2 id="pet-edit-title" class="ui-form-modal__title">Edit Pet</h2>
+    <button type="button" class="ui-icon-btn" (click)="modalClose()" aria-label="Close">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
 
-    <!-- Non-Editable Info Header -->
-    <div class="pet-info-header">
-      <div class="info-item">
-        <span class="info-label">Kind</span>
-        <span class="info-value">
-          <span class="pet-type-icon" [ngClass]="getPetTypeIconClass()" aria-hidden="true"></span>
-          {{ getPetTypeLabel() }}
-        </span>
-      </div>
-      <div class="info-separator"></div>
-      <div class="info-item">
-        <span class="info-label">Gender</span>
-        <span class="info-value">
-          <i class="bi" 
-             [class.bi-gender-male]="pet?.gender === 'Male'" 
-             [class.bi-gender-female]="pet?.gender === 'Female'"
-             [class.bi-question-circle]="!pet?.gender || (pet?.gender !== 'Male' && pet?.gender !== 'Female')"></i>
-          {{ pet?.gender === 'Male' ? 'Male' : pet?.gender === 'Female' ? 'Female' : 'Not specified' }}
-        </span>
-      </div>
-      <div class="info-separator"></div>
-      <div class="info-item">
-        <span class="info-label">Breed</span>
-        <span class="info-value">
-          <i class="bi bi-tag"></i>
-          {{ getBreedName() || 'Not specified' }}
-        </span>
-      </div>
-      <div class="info-separator"></div>
-      <div class="info-item">
-        <span class="info-label">Date of Birth</span>
-        <span class="info-value">
-          <i class="bi bi-calendar"></i>
-          {{ pet?.date_of_birth ? (pet.date_of_birth | date:'MMM d, yyyy') : 'Not specified' }}
-        </span>
-      </div>
-    </div>
+  <div class="ui-form-modal__body">
+    <!-- Set when the pet was added: shown as facts, not fields -->
+    <ul class="ui-facts" aria-label="Pet details that can't be changed">
+      <li class="ui-fact" title="Kind">
+        <span class="pet-type-icon" [ngClass]="getPetTypeIconClass()" aria-hidden="true"></span>
+        <span class="sr-only">Kind: </span>{{ getPetTypeLabel() }}
+      </li>
+      <li class="ui-fact" title="Gender">
+        <i class="bi"
+           [class.bi-gender-male]="pet?.gender === 'Male'"
+           [class.bi-gender-female]="pet?.gender === 'Female'"
+           [class.bi-question-circle]="pet?.gender !== 'Male' && pet?.gender !== 'Female'"
+           aria-hidden="true"></i>
+        <span class="sr-only">Gender: </span>{{ pet?.gender === 'Male' ? 'Male' : pet?.gender === 'Female' ? 'Female' : 'Gender not specified' }}
+      </li>
+      <li class="ui-fact" title="Breed">
+        <i class="bi bi-tag" aria-hidden="true"></i>
+        <span class="sr-only">Breed: </span>{{ getBreedName() || 'Breed not specified' }}
+      </li>
+      <li class="ui-fact" title="Date of birth">
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+        <span class="sr-only">Date of birth: </span>{{ pet?.date_of_birth ? ('Born ' + (pet.date_of_birth | date:'MMM d, yyyy')) : 'Birth date not specified' }}
+      </li>
+    </ul>
 
-    <!-- 2-Column Grid -->
-    <div class="pet-form-columns">
+    <div class="ui-form-split">
 
-      <!-- Column 1: Identity + Physical Stats & Location -->
-      <div class="form-column">
-        <div class="column-heading">
-          <i class="bi bi-tag"></i>
-          <span>Identity</span>
-        </div>
+      <!-- Phones: Basics, Photos, About. Desktop: Basics + About left, Photos right. -->
+      <section class="ui-form-section ui-form-split__main" aria-labelledby="pet-edit-basics">
+        <h3 id="pet-edit-basics" class="ui-form-section__title">
+          <i class="bi bi-tag" aria-hidden="true"></i>Basics
+        </h3>
 
-        <div class="form-group-modern">
-          <label for="petName" class="form-label-modern">Pet Name *</label>
-          <input
-            type="text"
-            id="petName"
-            class="form-control-modern"
-            placeholder="Enter your pet's name"
-            formControlName="name"
-            appFocus
-          />
-        </div>
+        <div class="ui-form-grid ui-form-grid--2">
+          <div class="ui-field ui-field--full">
+            <label for="petName" class="ui-label">
+              <span>Pet name<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <input
+              type="text"
+              id="petName"
+              class="ui-input"
+              placeholder="e.g., Luna"
+              formControlName="name"
+              autocomplete="off"
+              appFocus
+            />
+          </div>
 
-        <div class="column-heading column-heading--orange" style="margin-top: 1.5rem;">
-          <i class="bi bi-info-circle"></i>
-          <span>Physical Stats &amp; Location</span>
-        </div>
-
-        <div class="form-group-modern">
-          <label for="weight" class="form-label-modern">Weight (kg) *</label>
-          <input
-            type="text"
-            id="weight"
-            class="form-control-modern"
-            placeholder="e.g., 25.5"
-            formControlName="weight"
-          />
-        </div>
-
-        <div class="form-group-modern">
-          <label for="location" class="form-label-modern">Location *</label>
-          <select
-            id="location"
-            class="form-control-modern form-select-modern"
-            [formControl]="location_name"
-          >
-            <option value="">Select a location</option>
-            <option *ngFor="let location of locations" [value]="location.name">
-              {{ location.name }}
-            </option>
-          </select>
-        </div>
-      </div>
-
-      <div class="column-separator"></div>
-
-      <!-- Column 2: Media & Records -->
-      <div class="form-column">
-        <div class="column-heading column-heading--red">
-          <i class="bi bi-heart-pulse"></i>
-          <span>Media &amp; Records</span>
-        </div>
-
-        <div class="form-group-modern">
-          <label class="form-label-modern">Photos (Up to 5) *</label>
-          <div class="photo-grid">
-            <!-- Existing images from backend -->
-            <div
-              class="photo-preview-tile"
-              *ngFor="let existingImg of existingImages; let i = index"
-            >
-              <img [src]="existingImg.url" alt="Pet photo {{ i + 1 }}" />
-              
-              <!-- Primary badge -->
-              <span class="photo-badge" *ngIf="existingImg.is_primary">Primary</span>
-              
-              <!-- Hover overlay with controls -->
-              <div class="photo-overlay" *ngIf="existingImg.id">
-                <!-- Top controls: Primary and Delete -->
-                <div class="photo-overlay-controls">
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn photo-overlay-btn-primary" 
-                    (click)="setPrimaryImage(existingImg)"
-                    [disabled]="existingImg.is_primary"
-                    title="Set as primary"
-                    [attr.aria-label]="'Set as primary'">
-                    <i class="bi bi-star-fill"></i>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn photo-overlay-btn-delete" 
-                    (click)="removeExistingImage(existingImg.id)"
-                    title="Delete"
-                    aria-label="Delete image">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-                
-                <!-- Bottom controls: Move left and right -->
-                <div class="photo-overlay-controls">
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn" 
-                    (click)="moveImageUp(i)"
-                    [disabled]="i === 0 || isReordering"
-                    title="Move left"
-                    [attr.aria-label]="'Move image left'">
-                    <i class="bi bi-arrow-left"></i>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn" 
-                    (click)="rotateImage(existingImg)"
-                    [disabled]="rotatingImageId !== null"
-                    title="Rotate clockwise"
-                    aria-label="Rotate photo clockwise">
-                    <i class="bi" [ngClass]="rotatingImageId === existingImg.id ? 'bi-hourglass-split' : 'bi-arrow-clockwise'"></i>
-                  </button>
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn" 
-                    (click)="moveImageDown(i)"
-                    [disabled]="i === existingImages.length - 1 || isReordering"
-                    title="Move right"
-                    [attr.aria-label]="'Move image right'">
-                    <i class="bi bi-arrow-right"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-            
-            <!-- New image previews -->
-            <div
-              class="photo-preview-tile photo-preview-tile--new"
-              *ngFor="let preview of imagePreviews; let i = index"
-            >
-              <img [src]="preview" alt="New photo {{ i + 1 }}" />
-              <span class="photo-badge photo-badge--new">New</span>
-              
-              <!-- Hover overlay with delete button only -->
-              <div class="photo-overlay">
-                <div class="photo-overlay-controls">
-                  <button 
-                    type="button" 
-                    class="photo-overlay-btn photo-overlay-btn-delete" 
-                    (click)="removeImage(i)"
-                    title="Remove"
-                    [attr.aria-label]="'Remove new photo ' + (i + 1)">
-                    <i class="bi bi-trash"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-            
-            <!-- Upload button -->
-            <div
-              class="photo-upload-tile"
-              (click)="selectImages.click()"
-              *ngIf="(existingImages.length + imagePreviews.length) < MAX_PHOTOS"
-              tabindex="0"
-              role="button"
-              aria-label="Upload photo"
-              (keydown.enter)="selectImages.click()"
-              (keydown.space)="selectImages.click(); $event.preventDefault()"
-            >
-              <i class="bi bi-plus-lg"></i>
-              <span>Upload</span>
+          <div class="ui-field pet-edit-weight">
+            <label for="weight" class="ui-label">
+              <span>Weight<span class="ui-req" aria-hidden="true">*</span></span>
+            </label>
+            <div class="ui-input-wrap">
+              <input
+                type="text"
+                id="weight"
+                class="ui-input"
+                placeholder="25.5"
+                inputmode="decimal"
+                formControlName="weight"
+                aria-describedby="edit-weight-unit"
+              />
+              <span id="edit-weight-unit" class="ui-input-wrap__suffix">kg</span>
             </div>
           </div>
-          <input
-            type="file"
-            class="hidden"
-            multiple
-            accept="image/*"
-            (change)="readURLMultiple($event)"
-            formControlName="image"
-            #selectImages
-          />
-          <small class="form-text-muted">
-            {{ existingImages.length + imagePreviews.length }} / {{ MAX_PHOTOS }} photos
-          </small>
-        </div>
 
-        <div class="form-group-modern">
-          <label for="description" class="form-label-modern">Description</label>
-          <textarea
-            id="description"
-            class="form-control-modern"
-            rows="3"
-            placeholder="Tell us about your pet's personality…"
-            formControlName="pet_desc"
-            maxlength="200"
-          ></textarea>
-          <small class="char-count">{{ form.value.pet_desc?.length || 0 }}/200</small>
-        </div>
-
-        <div class="form-group-modern">
-          <div class="column-heading column-heading--red" style="margin-bottom: 0.5rem;">
-            <i class="bi bi-heart-pulse"></i>
-            <span>Health Records</span>
-          </div>
-          <div class="health-checkboxes">
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_vaccination" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Vaccinated</span>
+          <div class="ui-field pet-edit-location">
+            <label for="location" class="ui-label">
+              <span>Location<span class="ui-req" aria-hidden="true">*</span></span>
             </label>
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_birthcertificate" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Birth Certificate</span>
-            </label>
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_healthcertificate" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Health Certificate</span>
-            </label>
-            <label class="checkbox-modern">
-              <input type="checkbox" formControlName="has_dewormed" />
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-label">Dewormed</span>
-            </label>
+            <select id="location" class="ui-input" [formControl]="location_name">
+              <option value="">Select a location</option>
+              <option *ngFor="let location of locations" [value]="location.name">
+                {{ location.name }}
+              </option>
+            </select>
           </div>
         </div>
-      </div>
+      </section>
+
+      <section class="ui-form-section ui-form-split__side" aria-label="Photos">
+        <app-photo-uploader
+          [existing]="existingImages"
+          [existingBusy]="isReordering || isSettingPrimary"
+          [canRotate]="true"
+          [rotatingId]="rotatingImageId"
+          (existingRemove)="removeExistingImage($any($event.id))"
+          (existingReorder)="onExistingReorder($event)"
+          (existingRotate)="rotateImage($event)"
+          [files]="imageFiles"
+          (filesChange)="imageFiles = $event"
+          [max]="MAX_PHOTOS"
+          label="Photos"
+        ></app-photo-uploader>
+      </section>
+
+      <section class="ui-form-section ui-form-split__more" aria-labelledby="pet-edit-about">
+        <h3 id="pet-edit-about" class="ui-form-section__title">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i>About &amp; health
+        </h3>
+
+        <div class="ui-form-grid">
+          <div class="ui-field">
+            <label for="description" class="ui-label">
+              <span>Description</span>
+              <span class="ui-label__aside" aria-live="polite">{{ form.value.pet_desc?.length || 0 }}/200</span>
+            </label>
+            <textarea
+              id="description"
+              class="ui-input"
+              rows="3"
+              placeholder="Personality, temperament, what makes them special…"
+              formControlName="pet_desc"
+              maxlength="200"
+            ></textarea>
+          </div>
+
+          <fieldset class="ui-field ui-fieldset">
+            <legend class="ui-label">Health records</legend>
+            <div class="ui-check-grid">
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_vaccination" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Vaccinated
+              </label>
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_dewormed" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Dewormed
+              </label>
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_birthcertificate" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Birth certificate
+              </label>
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_healthcertificate" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Health certificate
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
 
     </div>
   </div>
 
-  <div class="modal-footer-modern">
+  <footer class="ui-form-modal__footer">
     <button type="button" class="ui-btn ui-btn--secondary" (click)="modalClose()">Cancel</button>
     <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving">{{ isSaving ? 'Saving…' : 'Save' }}</button>
-  </div>
+  </footer>
 </form>

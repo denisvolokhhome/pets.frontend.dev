@@ -91,6 +91,11 @@ export class BreedingModalComponent implements OnInit, OnChanges {
     }
   }
 
+  /** "Luna × Rex" for the header context line. */
+  parentNames(): string {
+    return (this.breeding?.parent_pets || []).map((p: any) => p.name).filter(Boolean).join(' × ');
+  }
+
   hasParentPets(): boolean {
     return !!(this.breeding?.parent_pets && this.breeding.parent_pets.length > 0);
   }

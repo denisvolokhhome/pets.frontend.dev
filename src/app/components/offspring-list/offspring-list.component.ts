@@ -25,8 +25,7 @@ export class OffspringListComponent implements OnInit {
   filtersOpen = false;
   headerConfig: PageHeaderConfig = {
     title: 'My Offspring',
-    icon: 'bi bi-heart-fill',
-    iconColor: 'var(--clay)',
+    icon: 'bi bi-grid-3x3',
     showLayoutSwitcher: false,
     showSearch: true,
     searchPlaceholder: 'Search offspring…',

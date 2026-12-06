@@ -9,9 +9,9 @@
     (searchChange)="onSearchTermChange($event)">
 
     <!-- Split Button projected into header-right -->
-    <div class="split-btn-group">
+    <div class="split-btn-group ui-split-btn">
       <button
-        class="split-btn-main ui-btn ui-btn--primary"
+        class="ui-btn ui-btn--primary"
         [disabled]="isImportCsvDisabled"
         [title]="isImportCsvDisabled ? 'Complete setup guide first' : 'Add Pet'"
         (click)="openAddPetModal()"
@@ -20,17 +20,19 @@
         <span>Add Pet</span>
       </button>
       <button
-        class="split-btn-toggle ui-btn ui-btn--primary"
+        class="ui-btn ui-btn--primary"
         [disabled]="isImportCsvDisabled"
         (click)="isDropdownOpen = !isDropdownOpen"
         type="button"
         aria-label="More actions"
+        aria-haspopup="menu"
         [attr.aria-expanded]="isDropdownOpen">
         <i class="bi" [class.bi-chevron-down]="!isDropdownOpen" [class.bi-chevron-up]="isDropdownOpen" aria-hidden="true"></i>
       </button>
-      <div class="split-btn-dropdown" *ngIf="isDropdownOpen">
+      <div class="ui-menu" role="menu" *ngIf="isDropdownOpen">
         <button
-          class="split-btn-dropdown-item"
+          class="ui-menu__item"
+          role="menuitem"
           [disabled]="isImportCsvDisabled"
           [title]="importCsvTooltip"
           (click)="openImportWizard(); isDropdownOpen = false"
@@ -46,11 +48,11 @@
 
   <!-- ===== MOBILE compact bar ===== -->
   <div class="mobile-pets-bar">
-    <div class="mobile-pets-bar__search">
-      <i class="bi bi-search mobile-pets-bar__search-icon"></i>
+    <div class="mobile-pets-bar__search ui-search">
+      <i class="bi bi-search ui-search__icon" aria-hidden="true"></i>
       <input
-        type="text"
-        class="mobile-pets-bar__input"
+        type="search"
+        class="ui-search__input"
         placeholder="Search pets…"
         [(ngModel)]="term"
         (ngModelChange)="onSearchTermChange($event)"
@@ -340,6 +342,7 @@
   modalSize="xlarge"
   modalId="addPetModal"
   [hideHeader]="true"
+  [compactMobile]="true"
   aria-labelledby="PetAddModal"
 >
   <app-pet-add (petAdded)="loadPets()"></app-pet-add>
@@ -359,6 +362,7 @@
   modalSize="xlarge"
   modalId="editPetModal"
   [hideHeader]="true"
+  [compactMobile]="true"
   aria-labelledby="PetEditModal"
 >
   <app-pet-edit [pet]="pet" (petUpdated)="onPetUpdated()"></app-pet-edit>

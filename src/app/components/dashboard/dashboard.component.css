@@ -202,35 +202,22 @@
 }
 
 /* ── Dashboard layout ── */
+/* The app content panel pads the page; blocks are spaced by --page-gap */
 .dashboard-container {
-  padding: 1.5rem;
-  max-width: 1200px;
-  margin: 0 auto;
+  padding: 0;
 }
 
 .dashboard-header {
-  margin-bottom: 1.5rem;
-}
-
-.dashboard-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--n-800);
-  margin: 0 0 0.25rem;
-}
-
-.dashboard-subtitle {
-  font-size: 0.9375rem;
-  color: var(--n-600);
-  margin: 0;
+  display: block;
+  margin-bottom: var(--page-gap);
 }
 
 /* Stats grid: 3-col desktop, 2-col mobile */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: var(--page-gap);
+  margin-bottom: var(--page-gap);
 }
 
 .stats-grid--2col {
@@ -282,7 +269,7 @@
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(48, 38, 28, 0.06);
   padding: 1.25rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--page-gap);
 }
 
 .dashboard-card__title {
@@ -330,10 +317,6 @@
 @media (max-width: 768px) {
   .dashboard-container {
     padding: 0.875rem;
-  }
-
-  .dashboard-title {
-    font-size: 1.25rem;
   }
 
   /* 3-col compact stats on mobile */
@@ -406,7 +389,7 @@
   }
 
   .dashboard-header {
-    margin-bottom: 1rem;
+    margin-bottom: 0.875rem;
   }
 }
 

@@ -1,6 +1,5 @@
-.waitlist-page { padding: 1rem; max-width: 1000px; }
-.waitlist-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.page-title { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.waitlist-page { padding: 0; }
+.waitlist-head { display: block; margin-bottom: var(--page-gap); }
 .muted { color: var(--ui-text-muted); }
 .empty { padding: 1.5rem 0; }
 .waitlist-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--ui-border); margin-bottom: 1rem; }

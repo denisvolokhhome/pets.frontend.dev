@@ -9,7 +9,13 @@ import { ModalService } from 'src/app/services/modal.service';
 import { DatePipe } from '@angular/common';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
-declare var window: any;
+import { UploaderPhoto } from '../photo-uploader/photo-uploader.component';
+
+/** A stored pet photo as the edit dialog and the photo uploader see it. */
+interface EditablePhoto extends UploaderPhoto {
+  id: number | null;
+  is_primary: boolean;
+}
 
 @Component({
   standalone: false,
@@ -38,48 +44,27 @@ export class PetEditComponent implements OnInit, OnChanges {
   locations: ILocation[];
   pets: IPet[] = [];
   maxDate: Date;
-  imagePreviews: string[] = [];
+  /** New photos, uploaded after the pet is saved. Previews live in <app-photo-uploader>. */
   imageFiles: File[] = [];
-  existingImages: any[] = []; // Track existing images from backend
+  /** Photos already stored, in display order (the main photo first). */
+  existingImages: EditablePhoto[] = [];
   rotatingImageId: number | null = null;
+  /** True while a set-primary request is in flight. */
+  isSettingPrimary = false;
   /** True while the save (update + photo uploads) is in flight; blocks repeat submits. */
   isSaving = false;
   /** True while a photo reorder request is in flight; blocks overlapping reorders. */
   isReordering = false;
   readonly MAX_PHOTOS = 5;
 
-  readURLMultiple(event: any): void {
-    const files = event.target.files;
-    if (files && files.length > 0) {
-      // Calculate total images (existing + new)
-      const totalExisting = this.existingImages.length + this.imagePreviews.length;
-      const remainingSlots = this.MAX_PHOTOS - totalExisting;
-      const filesToAdd = Math.min(files.length, remainingSlots);
-
-      for (let i = 0; i < filesToAdd; i++) {
-        const file = files[i];
-        this.imageFiles.push(file);
-        
-        // Create blob URL for preview
-        const blobUrl = window.URL.createObjectURL(file);
-        this.imagePreviews.push(blobUrl);
-      }
-      
-      // Trigger change detection to update UI immediately
-      this.cdr.detectChanges();
-    }
-    
-    // Reset input so same file can be selected again
-    event.target.value = '';
+  /** Stored photos in display order: the main (primary) photo first. */
+  private toDisplayOrder(images: EditablePhoto[]): EditablePhoto[] {
+    const primary = images.find(img => img.is_primary);
+    return primary ? [primary, ...images.filter(img => img !== primary)] : images;
   }
 
-  removeImage(index: number): void {
-    // Revoke blob URL to free memory
-    if (this.imagePreviews[index]) {
-      window.URL.revokeObjectURL(this.imagePreviews[index]);
-    }
-    this.imagePreviews.splice(index, 1);
-    this.imageFiles.splice(index, 1);
+  private photoUrl(img: { image_url?: string; image_path?: string }): string {
+    return img.image_url ? `${this.DataService.apiurl.replace('/api', '')}${img.image_url}` : this.getImageUrl(img.image_path);
   }
 
   async removeExistingImage(imageId: number): Promise<void> {
@@ -100,35 +85,39 @@ export class PetEditComponent implements OnInit, OnChanges {
     }
   }
 
-  setPrimaryImage(image: any): void {
+  setPrimaryImage(image: EditablePhoto): void {
     if (!this.pet || !image.id) return;
 
+    this.isSettingPrimary = true;
     this.DataService.setPrimaryPetImage(this.pet.id, image.id).subscribe({
       next: () => {
+        this.isSettingPrimary = false;
         // Update local state
         this.existingImages = this.existingImages.map(img => ({
           ...img,
           is_primary: img.id === image.id
         }));
+        this.petUpdated.emit();
         this.cdr.detectChanges();
       },
       error: (error: any) => {
+        this.isSettingPrimary = false;
         console.error('Error setting primary image:', error);
         this.toastService.error('Failed to set primary image. Please try again.');
+        this.cdr.detectChanges();
       }
     });
   }
 
-  rotateImage(image: any): void {
+  rotateImage(image: EditablePhoto): void {
     if (!this.pet || !image.id || this.rotatingImageId !== null) return;
     this.rotatingImageId = image.id;
     this.DataService.rotatePetImage(this.pet.id, image.id, 90).subscribe({
       next: (updatedPet: IPet) => {
         const rotated = updatedPet.images?.find(img => img.id === image.id);
         if (rotated) {
-          image.url = rotated.image_url
-            ? `${this.DataService.apiurl.replace('/api', '')}${rotated.image_url}`
-            : this.getImageUrl(rotated.image_path);
+          const url = this.photoUrl(rotated);
+          this.existingImages = this.existingImages.map(img => img.id === image.id ? { ...img, url } : img);
         }
         // The file got a new name: keep the input pet in sync and refresh the list behind.
         this.pet!.images = updatedPet.images;
@@ -146,25 +135,18 @@ export class PetEditComponent implements OnInit, OnChanges {
     });
   }
 
-  moveImageUp(index: number): void {
-    if (index > 0 && this.pet && !this.isReordering) {
-      const temp = this.existingImages[index];
-      this.existingImages[index] = this.existingImages[index - 1];
-      this.existingImages[index - 1] = temp;
-      this.reorderImages();
-    }
+  /**
+   * New order from the photo uploader (drag, Shift+arrows or "make main").
+   * Saves the order, then makes the first photo the primary one if it isn't.
+   */
+  onExistingReorder(next: EditablePhoto[]): void {
+    if (!this.pet || this.isReordering) return;
+    const previous = this.existingImages;
+    this.existingImages = next;
+    this.reorderImages(previous);
   }
 
-  moveImageDown(index: number): void {
-    if (index < this.existingImages.length - 1 && this.pet && !this.isReordering) {
-      const temp = this.existingImages[index];
-      this.existingImages[index] = this.existingImages[index + 1];
-      this.existingImages[index + 1] = temp;
-      this.reorderImages();
-    }
-  }
-
-  reorderImages(): void {
+  reorderImages(previous: EditablePhoto[] = this.existingImages): void {
     if (!this.pet) return;
 
     const imageIds = this.existingImages.map(img => img.id).filter(id => id !== null);
@@ -172,18 +154,26 @@ export class PetEditComponent implements OnInit, OnChanges {
     this.DataService.reorderPetImages(this.pet.id, imageIds).subscribe({
       next: (updatedImages: any[]) => {
         this.isReordering = false;
-        // Update existing images with new order
-        this.existingImages = updatedImages.map((img: any) => ({
-          id: img.id,
-          url: img.image_url ? `${this.DataService.apiurl.replace('/api', '')}${img.image_url}` : this.getImageUrl(img.image_path),
-          is_primary: img.is_primary
-        }));
+        // Keep the order we asked for; take the URLs and primary flag from the server.
+        const byId = new Map(updatedImages.map((img: any) => [img.id, img]));
+        this.existingImages = this.existingImages.map(img => {
+          const fresh = byId.get(img.id);
+          return fresh ? { id: fresh.id, url: this.photoUrl(fresh), is_primary: fresh.is_primary } : img;
+        });
+        const first = this.existingImages[0];
+        if (first?.id && !first.is_primary) {
+          this.setPrimaryImage(first);
+        } else {
+          this.petUpdated.emit();
+        }
         this.cdr.detectChanges();
       },
       error: (error: any) => {
         this.isReordering = false;
+        this.existingImages = previous;
         console.error('Error reordering images:', error);
         this.toastService.error('Failed to reorder images. Please try again.');
+        this.cdr.detectChanges();
       }
     });
   }
@@ -236,11 +226,7 @@ export class PetEditComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['pet'] && this.pet) {
-      console.log('Pet changed:', this.pet);
-      console.log('Pet images:', this.pet.images);
-      
       // Clear image arrays first to prevent showing previous pet's images
-      this.imagePreviews = [];
       this.imageFiles = [];
       this.existingImages = [];
       this.populateForm();
@@ -250,20 +236,20 @@ export class PetEditComponent implements OnInit, OnChanges {
 
   loadExistingImages(): void {
     if (!this.pet) return;
-    
+
     // Load images from the images array (new multi-image support)
     if (this.pet.images && this.pet.images.length > 0) {
-      this.existingImages = this.pet.images.map(img => ({
+      this.existingImages = this.toDisplayOrder(this.pet.images.map(img => ({
         id: img.id,
-        url: img.image_url ? `${this.DataService.apiurl.replace('/api', '')}${img.image_url}` : this.getImageUrl(img.image_path),
+        url: this.photoUrl(img),
         is_primary: img.is_primary
-      }));
-    } 
-    // Fallback to legacy single image field
+      })));
+    }
+    // Fallback to legacy single image field (can't be changed here: no id)
     else if (this.pet.image_path) {
       this.existingImages = [{
         id: null,
-        url: this.pet.image_url ? `${this.DataService.apiurl.replace('/api', '')}${this.pet.image_url}` : this.getImageUrl(this.pet.image_path),
+        url: this.photoUrl({ image_url: this.pet.image_url, image_path: this.pet.image_path }),
         is_primary: true
       }];
     } else {
@@ -274,8 +260,7 @@ export class PetEditComponent implements OnInit, OnChanges {
   populateForm(): void {
     if (!this.pet) return;
 
-    // Clear new image previews
-    this.imagePreviews = [];
+    // Clear new photos
     this.imageFiles = [];
 
     // Populate form with pet data (only editable fields)
@@ -437,6 +422,7 @@ export class PetEditComponent implements OnInit, OnChanges {
     /** Close the modal, confirm the save and let the host refresh. */
     private finishSave(): void {
       this.isSaving = false;
+      this.imageFiles = [];
       this.modalService.close('editPetModal');
       this.toastService.success(`${this.form.value.name} was updated`, 'Changes saved');
       if (this.failedImageUploads > 0) {
