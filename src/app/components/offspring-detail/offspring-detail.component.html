@@ -412,8 +412,8 @@
 </app-join-waitlist-modal>
 
 <!-- Offspring Edit Modal -->
-<div *ngIf="showEditModal" class="modal-overlay" (click)="onModalClosed()">
-  <div class="modal-container" (click)="$event.stopPropagation()">
+<div *ngIf="showEditModal" class="modal-overlay" (click)="onModalClosed()" role="dialog" aria-modal="true" aria-labelledby="offspring-edit-title">
+  <div class="modal-container modal-container--form" (click)="$event.stopPropagation()">
     <app-offspring-edit
       [offspring]="offspring"
       [mode]="'edit'"

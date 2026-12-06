@@ -430,3 +430,14 @@
     flex: 1 1 auto;
   }
 }
+
+/* Edit/create offspring dialog: compact form modal (same size as Add Offspring) */
+.modal-container.modal-container--form {
+  max-width: 920px;
+  max-height: none;
+  border-radius: 14px;
+}
+@media (max-width: 640px) {
+  .modal-overlay:has(> .modal-container--form) { padding: 0.5rem; }
+  .modal-container.modal-container--form { max-height: none; border-radius: 14px; }
+}
