@@ -31,13 +31,15 @@
     <!-- Toolbar -->
     <div class="cal-toolbar">
       <div class="cal-nav">
-        <button type="button" class="ui-icon-btn cal-nav__btn" (click)="prevMonth()" aria-label="Previous month" title="Previous month">
-          <i class="bi bi-chevron-left" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="goToday()" [disabled]="isCurrentMonth && selectedDate === today">Today</button>
-        <button type="button" class="ui-icon-btn cal-nav__btn" (click)="nextMonth()" aria-label="Next month" title="Next month">
-          <i class="bi bi-chevron-right" aria-hidden="true"></i>
-        </button>
+        <div class="ui-control-group" role="group" aria-label="Month">
+          <button type="button" class="ui-control-group__btn" (click)="prevMonth()" aria-label="Previous month" title="Previous month">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="ui-control-group__btn ui-control-group__btn--text" (click)="goToday()" [disabled]="isCurrentMonth && selectedDate === today">Today</button>
+          <button type="button" class="ui-control-group__btn" (click)="nextMonth()" aria-label="Next month" title="Next month">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
         <h2 class="cal-month" aria-live="polite">{{ monthLabel }}</h2>
         <span *ngIf="isLoading" class="cal-loading" role="status">
           <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span class="sr-only">Loading</span>
@@ -45,7 +47,7 @@
       </div>
       <div class="cal-filter">
         <label for="cal-dog-filter" class="cal-filter__label">Dog</label>
-        <select id="cal-dog-filter" class="cal-filter__select" [(ngModel)]="petFilter" (ngModelChange)="onPetFilterChange()">
+        <select id="cal-dog-filter" class="ui-pill-select cal-filter__select" [(ngModel)]="petFilter" (ngModelChange)="onPetFilterChange()">
           <option value="">All dogs</option>
           <option *ngFor="let p of pets; trackBy: trackPet" [value]="p.id">{{ p.name }}</option>
         </select>
