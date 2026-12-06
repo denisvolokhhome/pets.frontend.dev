@@ -2317,6 +2317,13 @@ input[type="date"].ui-input::-webkit-date-and-time-value { text-align: left; }
   white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
+/* Options can also be <button role="radio"> */
+button.ui-segmented__option {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
 .ui-segmented__option:hover { color: var(--ink); background: var(--n-50); }
 .ui-segmented__option > input {
   position: absolute;
@@ -2403,12 +2410,14 @@ input[type="date"].ui-input::-webkit-date-and-time-value { text-align: left; }
 
 /* Help text under a field, and an inline error */
 .ui-hint {
+  display: block;
   margin: 0.3125rem 0 0;
   font-size: 0.75rem;
   line-height: 1.4;
   color: var(--stone);
 }
 .ui-error {
+  display: block;
   margin: 0.3125rem 0 0;
   font-size: 0.75rem;
   line-height: 1.4;

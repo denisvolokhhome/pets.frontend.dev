@@ -128,8 +128,7 @@
 }
 
 .ovulation-field label,
-.progesterone-list label,
-.planner-modal-body label {
+.progesterone-list label {
   display: block;
   font-size: 0.875rem;
   font-weight: 500;
@@ -260,7 +259,8 @@
 .planner-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(48, 38, 28, 0.55);
+  background: rgba(48, 38, 28, 0.5);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -268,52 +268,12 @@
   padding: 1rem;
 }
 
+/* Box only: header, fields and footer come from the shared "Form kit" */
 .planner-modal {
-  background: var(--ui-surface);
-  border-radius: 16px;
-  width: 100%;
   max-width: 480px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-}
-
-.planner-modal-header,
-.planner-modal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-}
-
-.planner-modal-header {
-  border-bottom: 1px solid var(--ui-border);
-}
-
-.planner-modal-header h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 500;
-}
-
-.planner-modal-footer {
-  justify-content: flex-end;
-  gap: 0.5rem;
-  border-top: 1px solid var(--ui-border);
-}
-
-.planner-modal-body {
-  padding: 1.25rem;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.planner-modal-body .planner-input {
-  width: 100%;
-  margin-bottom: 1rem;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(48, 38, 28, 0.3);
 }
 
 @media (max-width: 768px) {
@@ -334,17 +294,6 @@
   }
 
   .planner-overlay {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .planner-modal {
-    max-width: none;
-    border-radius: 16px 16px 0 0;
-    max-height: 92vh;
-  }
-
-  .planner-modal-footer .ui-btn {
-    flex: 1;
+    padding: 0.5rem;
   }
 }

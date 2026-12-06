@@ -178,43 +178,61 @@
 
 <!-- Mating modal -->
 <div class="planner-overlay" *ngIf="matingDraft" (click)="closeMatingForm()">
-  <div class="planner-modal" role="dialog" aria-modal="true" aria-labelledby="mating-modal-title" (click)="$event.stopPropagation()">
-    <div class="planner-modal-header">
-      <h3 id="mating-modal-title">{{ matingDraft.id ? 'Edit mating' : 'Log mating' }}</h3>
+  <div class="planner-modal ui-form-modal" role="dialog" aria-modal="true" aria-labelledby="mating-modal-title" (click)="$event.stopPropagation()">
+    <header class="ui-form-modal__header">
+      <h3 id="mating-modal-title" class="ui-form-modal__title">{{ matingDraft.id ? 'Edit mating' : 'Log mating' }}</h3>
       <button type="button" class="ui-icon-btn" aria-label="Close" (click)="closeMatingForm()">
-        <i class="bi bi-x-lg"></i>
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
+    </header>
+
+    <div class="ui-form-modal__body">
+      <div class="ui-form-grid ui-form-grid--2">
+        <div class="ui-field">
+          <label for="mating-date" class="ui-label">
+            <span>Date<span class="ui-req" aria-hidden="true">*</span></span>
+          </label>
+          <input id="mating-date" type="date" class="ui-input" [(ngModel)]="matingDraft.mated_on" [max]="today" required />
+        </div>
+
+        <div class="ui-field">
+          <label for="mating-method" class="ui-label">Method</label>
+          <select id="mating-method" class="ui-input" [(ngModel)]="matingDraft.method">
+            <option *ngFor="let opt of methodOptions" [value]="opt[0]">{{ opt[1] }}</option>
+          </select>
+        </div>
+
+        <div class="ui-field ui-field--full">
+          <label for="mating-sire" class="ui-label">Sire</label>
+          <select id="mating-sire" class="ui-input" [(ngModel)]="matingDraft.sire_id">
+            <option *ngFor="let pet of maleParents" [value]="pet.id">{{ pet.name }}</option>
+            <option value="">Outside stud / not listed</option>
+          </select>
+        </div>
+
+        <div class="ui-field ui-field--full" *ngIf="!matingDraft.sire_id">
+          <label for="mating-outside" class="ui-label">
+            <span>Stud name</span>
+            <span class="ui-label__aside">Optional</span>
+          </label>
+          <input id="mating-outside" type="text" class="ui-input" maxlength="255" [(ngModel)]="matingDraft.outside_sire_name" />
+        </div>
+
+        <div class="ui-field ui-field--full">
+          <label for="mating-notes" class="ui-label">
+            <span>Notes</span>
+            <span class="ui-label__aside">Optional</span>
+          </label>
+          <textarea id="mating-notes" class="ui-input" rows="3" maxlength="2000" [(ngModel)]="matingDraft.notes"></textarea>
+        </div>
+      </div>
     </div>
 
-    <div class="planner-modal-body">
-      <label for="mating-date">Date</label>
-      <input id="mating-date" type="date" class="planner-input" [(ngModel)]="matingDraft.mated_on" [max]="today" required />
-
-      <label for="mating-method">Method</label>
-      <select id="mating-method" class="planner-input" [(ngModel)]="matingDraft.method">
-        <option *ngFor="let opt of methodOptions" [value]="opt[0]">{{ opt[1] }}</option>
-      </select>
-
-      <label for="mating-sire">Sire</label>
-      <select id="mating-sire" class="planner-input" [(ngModel)]="matingDraft.sire_id">
-        <option *ngFor="let pet of maleParents" [value]="pet.id">{{ pet.name }}</option>
-        <option value="">Outside stud / not listed</option>
-      </select>
-
-      <ng-container *ngIf="!matingDraft.sire_id">
-        <label for="mating-outside">Stud name (optional)</label>
-        <input id="mating-outside" type="text" class="planner-input" maxlength="255" [(ngModel)]="matingDraft.outside_sire_name" />
-      </ng-container>
-
-      <label for="mating-notes">Notes (optional)</label>
-      <textarea id="mating-notes" class="planner-input" rows="3" maxlength="2000" [(ngModel)]="matingDraft.notes"></textarea>
-    </div>
-
-    <div class="planner-modal-footer">
+    <footer class="ui-form-modal__footer">
       <button type="button" class="ui-btn ui-btn--secondary" (click)="closeMatingForm()">Cancel</button>
       <button type="button" class="ui-btn ui-btn--primary" [disabled]="isSaving || !matingDraft.mated_on" (click)="saveMating()">
         {{ isSaving ? 'Saving…' : 'Save' }}
       </button>
-    </div>
+    </footer>
   </div>
 </div>
