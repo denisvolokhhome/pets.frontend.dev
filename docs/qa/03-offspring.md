@@ -19,7 +19,7 @@
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
 | 6 | Click **Sunny**. | Breeder view of Sunny: title **Sunny** (large, bold), header actions **Publish · Edit · Convert to Pet · Delete**. Visibility badge **Unpublished** (small grey pill, not full-width). | |
-| 7 | **Edit** → add photos `offspring-sunny.jpg` and `offspring-cocoa.webp` → **Save**. | Toast "Offspring updated successfully". Main photo + 2 thumbnails + **View Gallery (2)**. | |
+| 7 | **Edit** → add photos `offspring-sunny.jpg` and `offspring-cocoa.webp` → **Save**. | Compact "Edit Offspring" dialog: breeding, gender, birth date and age as small read-only chips, then **Basics**, **Photos** (same uploader as Add Offspring; stored photos can be made main with ☆, rotated with ⟳, deleted with × after a confirmation), **Details**. After Save: toast "Offspring updated successfully". Main photo + 2 thumbnails + **View Gallery (2)**. | |
 | 8 | Click **Publish**. | Toast "Published — Offspring is now visible to pet seekers." Badge turns green **Published**; the button becomes **Unpublish**. | |
 | 9 | Check **Engagement**. | Favorites `0` and Conversations `0` (both show a number). | |
 | 10 | Check **Record Information**. | Created / Last Updated dates and **Offspring ID** (visible to the breeder only). | |

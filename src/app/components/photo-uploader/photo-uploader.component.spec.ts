@@ -46,6 +46,62 @@ describe('PhotoUploaderComponent', () => {
     expect(revoke).toHaveBeenCalledWith('blob:a');
   });
 
+  describe('with stored photos (edit dialogs)', () => {
+    const stored = [{ id: 1, url: 'u1' }, { id: 2, url: 'u2' }];
+    let reorders: any[][];
+    let removed: any[];
+
+    beforeEach(() => {
+      c.max = 5;
+      c.existing = stored;
+      reorders = [];
+      removed = [];
+      c.existingReorder.subscribe(o => reorders.push(o));
+      c.existingRemove.subscribe(p => removed.push(p));
+    });
+
+    it('counts stored and new photos against the limit', () => {
+      c.files = [img('a')];
+      expect(c.total).toBe(3);
+      expect(c.remaining).toBe(2);
+      c.addFiles([img('b'), img('c'), img('d')]);
+      expect(c.files.map(f => f.name)).toEqual(['a', 'b', 'c']);
+      expect(c.notice).toContain('limit is 5');
+    });
+
+    it('asks the parent to reorder and delete stored photos instead of changing them', () => {
+      c.makeMain(1);
+      expect(reorders).toEqual([[stored[1], stored[0]]]);
+      expect(c.existing).toBe(stored);
+      c.remove(0);
+      expect(removed).toEqual([stored[0]]);
+      expect(emitted.length).toBe(0);
+    });
+
+    it('keeps new files after stored ones: no cross moves, no new main photo', () => {
+      c.files = [img('a'), img('b')];
+      expect(c.canMakeMain(2)).toBeFalse();
+      expect(c.canMove(1, 2)).toBeFalse();
+      c.move(3, 2);
+      expect(c.files.map(f => f.name)).toEqual(['b', 'a']);
+      c.remove(2);
+      expect(c.files.map(f => f.name)).toEqual(['a']);
+      expect(reorders.length).toBe(0);
+    });
+
+    it('blocks stored-photo actions while busy and for legacy photos without an id', () => {
+      c.existingBusy = true;
+      c.makeMain(1);
+      c.remove(1);
+      expect(reorders.length).toBe(0);
+      expect(removed.length).toBe(0);
+      c.existingBusy = false;
+      c.existing = [{ id: null, url: 'legacy' }];
+      c.remove(0);
+      expect(removed.length).toBe(0);
+    });
+  });
+
   describe('rendered', () => {
     beforeEach(() => TestBed.configureTestingModule({ imports: [PhotoUploaderComponent] }));
 

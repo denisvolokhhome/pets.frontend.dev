@@ -32,8 +32,10 @@
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 15 | Edit **Hazel**: add photo `pet-hazel-2.png`, tick **Dewormed**, Save. | Toast "Hazel was updated". Card shows the Deworm badge. | |
-| 16 | Re-open Hazel's edit and delete the new photo (trash icon on the photo). | An **in-app** confirmation dialog "Delete photo?" (not a browser pop-up). Confirm → photo removed. | |
+| 14a | Click Edit on **Hazel**. | Compact "Edit Pet" dialog like Add New Pet. Kind, gender, breed and birth date are one row of small read-only chips (they wrap on a phone, no tall box). **Basics** (name, weight + location side by side), **Photos** (her photo large, labelled **Main photo**, counter **1/5**), **About & health**; on desktop Photos is the right column. On a phone **Cancel** and **Save** sit side by side. | |
+| 15 | Edit **Hazel**: add photo `pet-hazel-2.png` (**Add** tile; on a phone **Take another** / **Gallery**), tick **Dewormed**, Save. | Before saving the new photo shows a **New** badge. Toast "Hazel was updated". Card shows the Deworm badge. | |
+| 15a | Re-open Hazel's edit, click ☆ on `pet-hazel-2.png`, then ⟳ on it. | ☆ makes it the large **Main photo** right away (it moves first); the pet card shows it after the dialog closes. ⟳ rotates it 90° clockwise. Drag a thumbnail (or Shift + arrow keys) to reorder. | |
+| 16 | Delete the photo you just made main (× on the photo). | An **in-app** confirmation dialog "Delete photo?" (not a browser pop-up). Confirm → photo removed, the other one becomes the main photo. | |
 
 ## D. Pet documents
 
@@ -68,8 +70,8 @@
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 31 | On the breeding detail click **Add Application Form**. | "Application Form Builder" dialog. | |
-| 32 | Add **Short text** `Do you have a fenced yard?`, **Long text** `Tell us about your home and other pets`, **Short text** `Preferred pick-up month`. Turn **Required** on for the first two. **Save Form**. | Toast "Application form saved." Summary lists the 3 questions with types **Short text / Long text** (not "text/textarea") and "Required" on the first two. | |
+| 31 | On the breeding detail click **Add Application Form**. | Compact "Application form" dialog. Each question is one row on desktop; on a phone the question text box gets its own line, with **Required** under it. | |
+| 32 | Add **Short text** `Do you have a fenced yard?`, **Long text** `Tell us about your home and other pets`, **Short text** `Preferred pick-up month`. Turn **Required** on for the first two. **Save form**. | Toast "Application form saved." Summary lists the 3 questions with types **Short text / Long text** (not "text/textarea") and "Required" on the first two. | |
 
 ## H. Genealogy
 
