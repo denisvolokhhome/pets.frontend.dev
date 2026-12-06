@@ -55,23 +55,24 @@
     </div>
 
     <div class="cal-layout">
-      <div class="cal-main">
-        <!-- Dogs in heat during the visible range (also cycles that started earlier) -->
-        <div *ngIf="inHeat.length" class="cal-inheat">
-          <span class="cal-inheat__label" id="cal-inheat-label">In heat:</span>
-          <ul class="cal-inheat__list" aria-labelledby="cal-inheat-label">
-            <li *ngFor="let s of inHeat; trackBy: trackSpan">
-              <button type="button" class="cal-inheat__item" (click)="openHeatSpan(s)"
-                      [disabled]="openingEventId === 'in-heat-' + s.cycle_id"
-                      [attr.aria-label]="s.pet_name + ' in heat ' + heatSpanLabel(s) + '. Open to edit.'">
-                <span class="cal-dot" [style.background-color]="colorFor(s.pet_id).dot" aria-hidden="true"></span>
-                <span class="cal-inheat__name">{{ s.pet_name }}</span>
-                <span class="cal-inheat__dates">{{ heatSpanLabel(s) }}</span>
-              </button>
-            </li>
-          </ul>
-        </div>
+      <!-- Dogs in heat during the visible range (also cycles that started earlier).
+           Desktop: a card in the right column above the day panel; phones: above the grid. -->
+      <section *ngIf="inHeat.length" class="cal-inheat" aria-labelledby="cal-inheat-label">
+        <h3 class="cal-inheat__label" id="cal-inheat-label"><i class="bi bi-droplet-fill" aria-hidden="true"></i> In heat</h3>
+        <ul class="cal-inheat__list">
+          <li *ngFor="let s of inHeat; trackBy: trackSpan">
+            <button type="button" class="cal-inheat__item" (click)="openHeatSpan(s)"
+                    [disabled]="openingEventId === 'in-heat-' + s.cycle_id"
+                    [attr.aria-label]="s.pet_name + ' in heat ' + heatSpanLabel(s) + '. Open to edit.'">
+              <span class="cal-dot" [style.background-color]="colorFor(s.pet_id).dot" aria-hidden="true"></span>
+              <span class="cal-inheat__name">{{ s.pet_name }}</span>
+              <span class="cal-inheat__dates">{{ heatSpanLabel(s) }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
 
+      <div class="cal-main">
         <!-- Full month grid (tablet / desktop) -->
         <div class="cal-grid cal-grid--full" role="group" [attr.aria-label]="monthLabel" [class.is-loading]="isLoading">
           <div class="cal-grid__row cal-grid__head" aria-hidden="true">
