@@ -309,7 +309,10 @@ html, body {
   max-width: 100vw;
 }
 html { height: 100%; }
-body { min-height: 100%; }
+/* flow-root: the top menu's top margin must not collapse through <body>,
+   or body's 100% min-height plus that margin overflows by 12px and every
+   page gets a phantom scroll. */
+body { min-height: 100%; display: flow-root; }
 
 /* Mobile: paint the page the same grey as the content area (no white strips). */
 @media (max-width: 768px) {
@@ -334,7 +337,7 @@ body { min-height: 100%; }
 .content-wrapper {
   background-color: var(--second-color);
   border-radius: var(--border-radius);
-  padding: 1.5rem;
+  padding: 1rem;
   box-shadow: 0 2px 4px rgba(48, 38, 28, 0.05);
   flex: 1; /* Allow it to grow and fill available space */
   display: flex;
@@ -2508,3 +2511,389 @@ button.ui-segmented__option {
 .ui-fact > i,
 .ui-fact > .pet-icon { flex-shrink: 0; color: var(--stone); font-size: 0.875rem; }
 .ui-fact > .pet-icon { width: 0.9375rem; height: 0.9375rem; }
+
+
+/* ═══════════════════════════════════════════════════════
+   Page header kit — one header bar for every app page
+   (<app-page-header> renders it; detail pages use the classes
+   directly). Shape rule: every control in a header is a pill
+   (--radius-pill) and 2.5rem tall (2.75rem on touch):
+   buttons, search, the view toggle, split buttons and the
+   zoom group. Grouped controls sit in one linen track.
+   ═══════════════════════════════════════════════════════ */
+
+:root {
+  --ph-control-h: 2.5rem;
+  --page-gap: 1rem;            /* vertical rhythm between page blocks */
+}
+@media (pointer: coarse) {
+  :root { --ph-control-h: 2.75rem; }
+}
+
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  min-height: 3.75rem;
+  margin: 0; /* page containers space their blocks with gap: var(--page-gap) */
+  padding: 0.625rem 0.75rem 0.625rem 1.125rem;
+  background: var(--color-surface);
+  border: 1px solid var(--n-200);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-sm);
+  box-sizing: border-box;
+}
+
+/* Left: optional back button + title (+ subtitle) */
+.ui-page-header__lead {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.ui-page-header__heading { min-width: 0; }
+.ui-page-header .ui-page-header__title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  min-width: 0;
+  text-wrap: balance;
+}
+.ui-page-header .ui-page-header__title > i,
+.ui-page-header .ui-page-header__title > .pet-icon {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--clay);
+}
+.ui-page-header .ui-page-header__title > .pet-icon { width: 1.375rem; height: 1.375rem; }
+.ui-page-header .ui-page-header__sub {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--stone);
+}
+
+/* Centre: search */
+.ui-page-header__search {
+  flex: 1 1 15rem;
+  max-width: 26rem;
+  min-width: 0;
+}
+
+/* Right: actions, always pushed to the end */
+.ui-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.ui-page-header__actions:empty { display: none; }
+
+/* Header controls share one height */
+.ui-page-header .ui-btn:not(.ui-btn--sm) { height: var(--ph-control-h); }
+
+/* Round back button that leads a detail page's title */
+.ui-back-btn[class] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--ph-control-h);
+  height: var(--ph-control-h);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(30, 38, 32, 0.2);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.ui-back-btn:hover { background: var(--linen); border-color: rgba(30, 38, 32, 0.3); }
+.ui-back-btn:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+
+/* ----- Search field (pill) ------------------------------------------ */
+.ui-search {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.ui-search__icon {
+  position: absolute;
+  left: 0.9375rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9375rem;
+  line-height: 1;
+  color: var(--stone);
+  pointer-events: none;
+}
+.ui-search__input {
+  display: block;
+  width: 100%;
+  height: var(--ph-control-h);
+  padding: 0 2.5rem 0 2.5rem;
+  border: 1.5px solid var(--n-200);
+  border-radius: var(--radius-pill);
+  background: var(--n-50);
+  color: var(--ink);
+  font-family: var(--font-secondary);
+  font-size: 1rem; /* 16px: no iOS zoom on focus */
+  line-height: 1;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (min-width: 768px) { .ui-search__input { font-size: 0.9375rem; } }
+.ui-search__input::placeholder { color: var(--n-400); }
+.ui-search__input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.ui-search__input:hover { border-color: var(--n-300); }
+.ui-search__input:focus,
+.ui-search__input:focus-visible {
+  outline: none;
+  border-color: var(--clay);
+  background: var(--cream);
+  box-shadow: 0 0 0 3px var(--clay-soft);
+}
+.ui-search__clear[class] {
+  position: absolute;
+  right: 0.3125rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--stone);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.ui-search__clear:hover { background: var(--n-100); color: var(--ink); }
+
+/* ----- Grouped controls: one linen pill track ------------------------ */
+.ui-control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--ph-control-h);
+  padding: 3px;
+  border: 1px solid var(--n-200);
+  border-radius: var(--radius-pill);
+  background: var(--n-100);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.ui-control-group__btn[class] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--ph-control-h) - 0.5rem);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--stone);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.ui-control-group__btn:hover:not(:disabled) { background: var(--n-50); color: var(--ink); }
+.ui-control-group__btn:focus-visible { outline: none; box-shadow: var(--ui-focus-ring); }
+.ui-control-group__btn:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Selected option of a toggle (view switcher) */
+.ui-control-group__btn[aria-pressed="true"] {
+  background: var(--cream);
+  color: var(--clay);
+  box-shadow: 0 1px 2px rgba(77, 58, 38, 0.12), 0 0 0 1px rgba(77, 58, 38, 0.06);
+}
+/* Text option inside a group (e.g. "Today" between the month arrows) */
+.ui-control-group__btn--text[class] {
+  width: auto;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+/* Read-out between buttons (zoom percentage) */
+.ui-control-group__value {
+  min-width: 3rem;
+  padding: 0 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--ink);
+}
+.ui-control-group__sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 0.375rem 0.125rem;
+  background: var(--n-300);
+}
+
+/* ----- Select in a header or toolbar (pill) ------------------------- */
+.ui-pill-select {
+  height: var(--ph-control-h);
+  min-height: 0;
+  padding: 0 2.25rem 0 0.9375rem;
+  border: 1.5px solid var(--n-200);
+  border-radius: var(--radius-pill);
+  background-color: var(--n-50);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235F655C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--ink);
+  font-family: var(--font-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (min-width: 768px) { .ui-pill-select { font-size: 0.875rem; } }
+.ui-pill-select:hover { border-color: var(--n-300); }
+.ui-pill-select:focus,
+.ui-pill-select:focus-visible {
+  outline: none;
+  border-color: var(--clay);
+  box-shadow: 0 0 0 3px var(--clay-soft);
+}
+
+/* ----- Split button: primary action + menu chevron ------------------- */
+.ui-split-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+.ui-split-btn > .ui-btn[class]:first-child {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  padding: 0 0.875rem 0 1rem;
+}
+.ui-split-btn > .ui-btn[class] + .ui-btn[class] {
+  width: 2.375rem;
+  margin: 0;
+  padding: 0 0.125rem 0 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  font-size: 0.75rem;
+}
+.ui-split-btn > .ui-btn + .ui-btn i { font-size: 0.8125rem; }
+
+/* Menu under a header button */
+.ui-menu {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  z-index: 200;
+  min-width: 12rem;
+  padding: 0.3125rem;
+  background: var(--color-surface);
+  border: 1px solid var(--n-200);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-md);
+}
+.ui-menu__item[class] {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-menu__item:hover:not(:disabled) { background: var(--n-100); }
+.ui-menu__item:disabled { opacity: 0.45; cursor: not-allowed; }
+.ui-menu__item > i { font-size: 1rem; color: var(--stone); flex-shrink: 0; }
+
+/* ----- Section heading inside a page (settings sub-pages) ----------- */
+.ui-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  margin: 0 0 1rem;
+}
+.ui-section-head .ui-section-head__title {
+  grid-column: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.ui-section-head .ui-section-head__sub {
+  grid-column: 1;
+  margin: 0.1875rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--stone);
+}
+.ui-section-head__actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 0.5rem;
+}
+.ui-section-head__actions:empty { display: none; }
+
+/* ----- Phones: title + actions on one row, search on its own row ----- */
+@media (max-width: 768px) {
+  .ui-page-header {
+    gap: 0.5rem 0.75rem;
+    min-height: 0;
+    padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  }
+  .ui-page-header .ui-page-header__title { font-size: 1.25rem; gap: 0.5rem; }
+  .ui-page-header .ui-page-header__title > i { font-size: 1.0625rem; }
+  .ui-page-header__search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  /* Labels collapse to icons only where a button opts in */
+  .ui-page-header .ui-btn--collapse span { display: none; }
+  .ui-page-header .ui-btn--collapse[class] { width: var(--ph-control-h); padding: 0; }
+  .ui-split-btn > .ui-btn--collapse[class]:first-child { width: auto; padding: 0 0.625rem 0 0.875rem; }
+}
