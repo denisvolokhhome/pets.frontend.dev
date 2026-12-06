@@ -1,36 +1,46 @@
 <div class="modal-overlay" (click)="onClose()">
-  <div class="wl-modal" role="dialog" aria-modal="true" aria-label="Record deposit" (click)="$event.stopPropagation()">
-    <div class="wl-modal-header">
-      <h3>Deposit · {{ entry.display_name }}</h3>
-      <button type="button" class="ui-icon-btn" (click)="onClose()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  <div class="wl-modal ui-form-modal" role="dialog" aria-modal="true" aria-labelledby="dep-title" (click)="$event.stopPropagation()">
+    <header class="ui-form-modal__header">
+      <div class="dep-heading">
+        <h3 id="dep-title" class="ui-form-modal__title">Record deposit</h3>
+        <p class="dep-context"><i class="bi bi-person" aria-hidden="true"></i><span>{{ entry.display_name }}</span></p>
+      </div>
+      <button type="button" class="ui-icon-btn" (click)="onClose()" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <div class="ui-form-modal__body">
+      <div class="ui-form-grid ui-form-grid--2">
+        <div class="ui-field ui-field--full">
+          <label class="ui-label" for="dep-status">Status</label>
+          <select id="dep-status" class="ui-input" [(ngModel)]="status">
+            <option *ngFor="let s of statuses" [value]="s">{{ labels[s] }}</option>
+          </select>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="dep-amount">Amount</label>
+          <div class="ui-input-wrap ui-input-wrap--prefix">
+            <span class="ui-input-wrap__prefix" aria-hidden="true">$</span>
+            <input id="dep-amount" type="number" min="0" step="0.01" inputmode="decimal" class="ui-input" [class.is-invalid]="errors['amount']" [attr.aria-invalid]="!!errors['amount']" [(ngModel)]="amount" />
+          </div>
+          <span class="ui-error" *ngIf="errors['amount']">{{ errors['amount'] }}</span>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="dep-date">
+            <span>Received on<span *ngIf="status === 'received'" class="ui-req" aria-hidden="true">*</span></span>
+          </label>
+          <input id="dep-date" type="date" class="ui-input" [class.is-invalid]="errors['receivedOn']" [attr.aria-invalid]="!!errors['receivedOn']" [(ngModel)]="receivedOn" />
+          <span class="ui-error" *ngIf="errors['receivedOn']">{{ errors['receivedOn'] }}</span>
+        </div>
+        <div class="ui-field ui-field--full">
+          <label class="ui-label" for="dep-method">Method</label>
+          <input id="dep-method" type="text" class="ui-input" [(ngModel)]="method" placeholder="Zelle, check, cash…" />
+        </div>
+      </div>
     </div>
-    <div class="wl-modal-body">
-      <div class="field-group">
-        <label class="field-label" for="dep-status">Status</label>
-        <select id="dep-status" class="field-select" [(ngModel)]="status">
-          <option *ngFor="let s of statuses" [value]="s">{{ labels[s] }}</option>
-        </select>
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="dep-amount">Amount ($)</label>
-        <input id="dep-amount" type="number" min="0" step="0.01" class="field-input" [class.field-error]="errors['amount']" [(ngModel)]="amount" />
-        <span class="error-msg" *ngIf="errors['amount']">{{ errors['amount'] }}</span>
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="dep-date">Received on<span *ngIf="status === 'received'"> *</span></label>
-        <input id="dep-date" type="date" class="field-input" [class.field-error]="errors['receivedOn']" [(ngModel)]="receivedOn" />
-        <span class="error-msg" *ngIf="errors['receivedOn']">{{ errors['receivedOn'] }}</span>
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="dep-method">Method</label>
-        <input id="dep-method" type="text" class="field-input" [(ngModel)]="method" placeholder="Zelle, check, cash…" />
-      </div>
-    </div>
-    <div class="wl-modal-footer">
+    <footer class="ui-form-modal__footer">
       <button type="button" class="ui-btn ui-btn--secondary" (click)="onClose()">Cancel</button>
       <button type="button" class="ui-btn ui-btn--primary" data-testid="save" (click)="save()" [disabled]="isSubmitting">
         {{ isSubmitting ? 'Saving…' : 'Save' }}
       </button>
-    </div>
+    </footer>
   </div>
 </div>
