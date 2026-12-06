@@ -1,12 +1,10 @@
 <div class="breeding-detail-container" *ngIf="!isLoading && breeding">
   <!-- Header with Back Button -->
-  <div class="detail-header">
-    <button type="button" (click)="goBack()" class="ui-btn ui-btn--ghost ui-btn--sm back-button">
-      <i class="bi bi-arrow-left"></i>
-      Back to Breedings
+  <app-page-header class="detail-header" [config]="{ title: 'Breeding Details', icon: 'bi bi-water', subtitle: breeding.description || null }">
+    <button pageHeaderLead type="button" (click)="goBack()" class="ui-back-btn" aria-label="Back to Breedings" title="Back to Breedings">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
     </button>
-    <h1 class="page-title">Breeding Details</h1>
-  </div>
+  </app-page-header>
 
   <!-- Breeding Information Card + Parent Pets (combined top panel) -->
   <div class="info-card">

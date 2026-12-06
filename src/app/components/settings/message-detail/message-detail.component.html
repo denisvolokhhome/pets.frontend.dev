@@ -8,22 +8,22 @@
   <!-- Message Content -->
   <div *ngIf="!isLoading && message" class="message-content">
     <!-- Header with Back Button -->
-    <div class="message-header">
-      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="goBack()" aria-label="Back to messages">
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-        Back to Messages
-      </button>
+    <header class="ui-page-header message-header">
+      <div class="ui-page-header__lead">
+        <button type="button" class="ui-back-btn" (click)="goBack()" aria-label="Back to messages" title="Back to messages">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </button>
+        <h1 class="ui-page-header__title"><i class="bi bi-envelope" aria-hidden="true"></i><span>Message</span></h1>
+      </div>
 
-      <div class="header-actions">
+      <div class="ui-page-header__actions header-actions">
         <span class="message-status" [class.unread]="!message.is_read" [class.responded]="hasResponse()">
           <span *ngIf="!message.is_read">New</span>
           <span *ngIf="message.is_read && !hasResponse()">Read</span>
           <span *ngIf="hasResponse()">Responded</span>
         </span>
       </div>
-    </div>
+    </header>
 
     <!-- Sender Information Card (Breeder View) or Your Message Card (Pet Seeker View) -->
     <div class="sender-card">

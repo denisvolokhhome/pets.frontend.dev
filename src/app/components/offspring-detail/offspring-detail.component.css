@@ -1,6 +1,15 @@
+/* Inside the app panel the panel pads the page; the public page pads itself */
 .offspring-detail-container {
   min-height: 100vh;
-  background-color: var(--n-50);
+}
+:host-context(.public-page) .offspring-detail-container {
+  padding: 1.25rem 1rem;
+}
+@media (max-width: 768px) {
+  .offspring-detail-container,
+  :host-context(.public-page) .offspring-detail-container {
+    padding: 0.875rem;
+  }
 }
 
 .card {
@@ -404,17 +413,7 @@
 
 /* Page header: title + actions; actions wrap below the title on small screens */
 .detail-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.detail-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  margin-bottom: var(--page-gap);
 }
 
 .favorite-btn.is-favorited i {

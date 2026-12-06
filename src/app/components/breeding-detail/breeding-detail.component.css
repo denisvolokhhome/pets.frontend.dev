@@ -1,30 +1,22 @@
 /* Container */
 .breeding-detail-container {
-  padding: 2rem;
-  max-width: 1400px;
-  margin: 0 auto;
+  padding: 0;
 }
 
 /* Header */
 .detail-header {
-  margin-bottom: 2rem;
-}
-
-.page-title {
-  font-family: var(--font-primary);
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--dark-color);
-  margin: 0;
+  display: block;
+  margin-bottom: var(--page-gap);
 }
 
 /* Info Card */
 .info-card {
   background: var(--color-surface);
   border-radius: var(--border-radius);
-  padding: 1.5rem 2rem;
-  box-shadow: var(--box-shadow);
-  margin-bottom: 2rem;
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--n-200);
+  margin-bottom: var(--page-gap);
 }
 
 /* Two-column layout: metadata left, parent pets right */
@@ -151,9 +143,10 @@
 .section-card {
   background: var(--color-surface);
   border-radius: var(--border-radius);
-  padding: 2rem;
-  box-shadow: var(--box-shadow);
-  margin-bottom: 2rem;
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--n-200);
+  margin-bottom: var(--page-gap);
   overflow: hidden;
 }
 
@@ -161,7 +154,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .section-title {
@@ -215,11 +208,7 @@
 /* Responsive Design */
 @media (max-width: 768px) {
   .breeding-detail-container {
-    padding: 1rem;
-  }
-
-  .page-title {
-    font-size: 1.5rem;
+    padding: 0.875rem;
   }
 
   .info-card,
@@ -385,9 +374,6 @@
 .field-count { margin-right: auto; font-size: 0.8125rem; color: var(--stone); font-weight: 500; }
 
 /* Back link above the page title (ghost button; offset aligns the arrow with the title) */
-.ui-btn.back-button[class] {
-  margin: 0 0 1rem -0.75rem;
-}
 
 .hidden-puppies-hint {
   display: flex; align-items: center; gap: 0.5rem;

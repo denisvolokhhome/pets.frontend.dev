@@ -1,20 +1,21 @@
-<div class="offspring-detail-container p-4">
+<div class="offspring-detail-container">
   <div class="max-w-6xl mx-auto">
-    <!-- Header -->
-    <div class="detail-header mb-4">
-      <div class="flex items-center gap-4 min-w-0">
-        <button 
-          class="ui-btn ui-btn--secondary"
+    <!-- Header (page header kit) -->
+    <header class="ui-page-header detail-header">
+      <div class="ui-page-header__lead">
+        <button
+          class="ui-back-btn"
           (click)="goBack()"
-          type="button">
-          <i class="pi pi-arrow-left"></i>
-          Back
+          type="button"
+          aria-label="Back"
+          title="Back">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
         </button>
-        <h1 class="text-2xl font-bold">{{ offspring?.name || 'Unnamed Offspring' }}</h1>
+        <h1 class="ui-page-header__title">{{ offspring?.name || 'Unnamed Offspring' }}</h1>
       </div>
       
       <!-- Breeder Actions -->
-      <div class="detail-actions" *ngIf="isBreederView()">
+      <div class="ui-page-header__actions detail-actions" *ngIf="isBreederView()">
         <button 
           class="ui-btn ui-btn--secondary"
           (click)="togglePublish()"
@@ -50,7 +51,7 @@
       </div>
       
       <!-- Pet Seeker Actions -->
-      <div class="detail-actions" *ngIf="isPublicView()">
+      <div class="ui-page-header__actions detail-actions" *ngIf="isPublicView()">
         <button 
           class="ui-btn ui-btn--secondary favorite-btn"
           [class.is-favorited]="isFavorited()"
@@ -88,7 +89,7 @@
           Join waitlist
         </button>
       </div>
-    </div>
+    </header>
 
     <!-- Loading State -->
     <div class="card text-center py-8" *ngIf="isLoading">
@@ -97,7 +98,7 @@
     </div>
 
     <!-- Content -->
-    <div *ngIf="!isLoading && offspring" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div *ngIf="!isLoading && offspring" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <!-- Left Column - Images -->
       <div class="lg:col-span-1">
         <div class="card">

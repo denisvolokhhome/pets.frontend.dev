@@ -5,9 +5,16 @@
 }
 
 .page-layout {
-  display: flex; gap: 1.5rem; padding: 1.25rem;
-  max-width: 1400px; margin: 0 auto; width: 100%;
+  display: flex; gap: var(--page-gap); padding: var(--page-gap) 1.25rem 1.25rem;
+  max-width: 1400px; margin: 0 auto; width: 100%; box-sizing: border-box;
 }
+
+/* Desktop header bar, aligned with the layout below */
+.og-header {
+  width: calc(100% - 2.5rem); max-width: calc(1400px - 2.5rem);
+  margin: 1rem auto 0;
+}
+.og-header .ui-page-header__sub i { color: var(--clay); }
 
 /* Sidebar */
 .sidebar { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 1rem; }
@@ -44,13 +51,6 @@
 }
 .map-fallback i { font-size: 2rem; }
 .map-fallback span { font-size: 0.8125rem; font-weight: 500; }
-.btn-back-to-search {
-  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-  width: 100%; padding: 0.625rem; background: var(--color-surface); border: none;
-  border-top: 1px solid var(--n-200); color: var(--n-700); font-size: 0.8125rem;
-  font-weight: 600; cursor: pointer; transition: background 0.2s;
-}
-.btn-back-to-search:hover { background: var(--n-50); }
 
 /* Sidebar filters */
 .sidebar-title {
@@ -98,8 +98,9 @@
 .mobile-breeder-bar { display: none; }
 
 @media (max-width: 768px) {
-  /* Hide desktop sidebar, show mobile bar */
+  /* Hide desktop sidebar and header, show mobile bar */
   .sidebar { display: none; }
+  .og-header { display: none; }
   .mobile-breeder-bar {
     display: flex;
     align-items: center;
