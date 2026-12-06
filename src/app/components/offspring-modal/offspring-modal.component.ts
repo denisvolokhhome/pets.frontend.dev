@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectorRef } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnInit, Output, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { from, of } from 'rxjs';
 import { catchError, concatMap, map, toArray } from 'rxjs/operators';
@@ -11,7 +11,7 @@ import { ToastService } from '../../services/toast.service';
   templateUrl: './offspring-modal.component.html',
   styleUrls: ['./offspring-modal.component.css']
 })
-export class OffspringModalComponent implements OnInit, OnDestroy {
+export class OffspringModalComponent implements OnInit {
   @Input() breedingId!: string;
   @Input() breedDisplay!: string;
   @Input() breedId!: number | null;
@@ -21,11 +21,12 @@ export class OffspringModalComponent implements OnInit, OnDestroy {
 
   offspringForm!: FormGroup;
   isSubmitting: boolean = false;
-  selectedGender: string = '';
 
   readonly MAX_PHOTOS = 5;
+  /** Chosen photos in order; the first is the main photo. Previews live in <app-photo-uploader>. */
   imageFiles: File[] = [];
-  imagePreviews: string[] = [];
+  /** Upper bound for the date picker (local date, yyyy-MM-dd). */
+  readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   constructor(
     private fb: FormBuilder,
@@ -50,35 +51,6 @@ export class OffspringModalComponent implements OnInit, OnDestroy {
       // New listings are public by default; the breeder can untick to keep it private
       is_published: [true]
     });
-  }
-
-  ngOnDestroy(): void {
-    this.imagePreviews.forEach(url => URL.revokeObjectURL(url));
-  }
-
-  onPhotosSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/'));
-    const room = this.MAX_PHOTOS - this.imageFiles.length;
-    if (files.length > room) {
-      this.toastr.warning(`You can add up to ${this.MAX_PHOTOS} photos.`, 'Photo limit');
-    }
-    for (const file of files.slice(0, room)) {
-      this.imageFiles.push(file);
-      this.imagePreviews.push(URL.createObjectURL(file));
-    }
-    input.value = '';
-  }
-
-  removePhoto(index: number): void {
-    URL.revokeObjectURL(this.imagePreviews[index]);
-    this.imagePreviews.splice(index, 1);
-    this.imageFiles.splice(index, 1);
-  }
-
-  selectGender(gender: string): void {
-    this.selectedGender = gender;
-    this.offspringForm.patchValue({ gender: gender });
   }
 
   onSubmit(): void {
@@ -156,6 +128,11 @@ export class OffspringModalComponent implements OnInit, OnDestroy {
         );
       }
     });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (!this.isSubmitting) this.onClose();
   }
 
   onClose(): void {

@@ -80,6 +80,22 @@
   }
 }
 
+/* Opt-in compact phone layout (compactMobile input): 8px gutter, no inner margin */
+@media (max-width: 640px) {
+  :host(.modal--compact-mobile) {
+    padding: 0.5rem;
+  }
+
+  :host(.modal--compact-mobile) > div {
+    min-height: 100%;
+  }
+
+  :host(.modal--compact-mobile) > div > div {
+    margin: 0;
+    border-radius: 14px;
+  }
+}
+
 /* Touch device optimizations */
 @media (hover: none) and (pointer: coarse) {
   :host button {

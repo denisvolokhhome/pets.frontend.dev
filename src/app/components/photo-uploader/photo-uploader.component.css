@@ -1,0 +1,281 @@
+:host { display: block; }
+
+.pu {
+  position: relative;
+  border-radius: 12px;
+}
+
+/* ── Pointer vs touch variants ─────────────────────────────
+   Touch phones get camera-first actions; mouse/trackpad gets
+   drag & drop and click to browse. */
+.pu-touch-only,
+.pu-touch-only-inline { display: none !important; }
+@media (hover: none) and (pointer: coarse) {
+  .pu-pointer-only,
+  .pu-pointer-only-inline { display: none !important; }
+  .pu-touch-only { display: flex !important; }
+  .pu-touch-only-inline { display: inline !important; }
+}
+
+/* ── Header: label + n/max ─────────────────────────────── */
+.pu-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.pu-label {
+  font-family: var(--font-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pu-req { color: var(--clay); margin-left: 0.125rem; }
+.pu-count {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--n-100);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--stone);
+  font-variant-numeric: tabular-nums;
+}
+.pu-count--full { background: var(--clay-soft); color: var(--clay-hover); }
+
+/* Reset the global touch-target / adjacent-button rules for our own small controls */
+.pu button { margin: 0; }
+.pu button:not(.ui-btn) { min-width: 0; min-height: 0; }
+
+/* ── Empty state: one large target ─────────────────────── */
+.pu .pu-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 10rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--n-300);
+  border-radius: 14px;
+  background: var(--n-50);
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pu button.pu-drop:hover,
+.pu--file-drag .pu-drop {
+  border-color: var(--clay);
+  background: var(--clay-softer);
+}
+.pu .pu-drop:focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+}
+.pu .pu-drop--touch { cursor: default; }
+.pu-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.25rem;
+  border-radius: 999px;
+  background: var(--clay-soft);
+  color: var(--clay);
+  font-size: 1.5rem;
+}
+.pu-drop-title {
+  font-family: var(--font-primary);
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.pu-drop-sub { font-size: 0.8125rem; color: var(--stone); line-height: 1.35; }
+.pu-drop-link { color: var(--clay); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Camera / gallery buttons (touch) */
+.pu-actions {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+.pu .pu-action {
+  flex: 1 1 0;
+  height: 3rem;
+  min-width: 0;
+  padding: 0 0.75rem;
+  font-size: 0.9375rem;
+}
+.pu .pu-action.ui-btn--primary { flex-grow: 1.4; }
+.pu .pu-action i { font-size: 1.125rem; }
+.pu-actions--filled { margin-top: 0.625rem; }
+
+/* ── Photos: large main photo + strip of the rest ──────── */
+.pu-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* The strip never needs more than 4 cells: at most max-1 other photos,
+     plus the add tile only while there is room. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.pu-thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--n-100);
+  box-shadow: inset 0 0 0 1px rgba(30, 38, 32, 0.08);
+  cursor: grab;
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.pu-thumb:active { cursor: grabbing; }
+.pu-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+.pu-thumb--main {
+  grid-column: 1 / -1;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+}
+.pu-thumb:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+.pu-thumb--dragging { opacity: 0.45; transform: scale(0.97); }
+.pu-thumb--drop-target { box-shadow: 0 0 0 3px var(--apricot); }
+
+.pu-main-badge {
+  position: absolute;
+  left: 0.625rem;
+  bottom: 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--clay);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(30, 38, 32, 0.25);
+}
+.pu-main-badge i { font-size: 0.6875rem; }
+
+.pu .pu-thumb-btn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(30, 38, 32, 0.62);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.15s ease;
+}
+/* Invisible 40px hit area around the 28px visual */
+.pu .pu-thumb-btn::before { content: ''; position: absolute; inset: -6px; }
+.pu .pu-thumb-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.pu .pu-thumb-btn--remove { top: 0.3125rem; right: 0.3125rem; }
+.pu .pu-thumb-btn--remove:hover { background: var(--error); }
+.pu .pu-thumb-btn--main { left: 0.3125rem; bottom: 0.3125rem; }
+.pu .pu-thumb-btn--main:hover { background: var(--clay); }
+.pu .pu-thumb--main .pu-thumb-btn--remove {
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.875rem;
+}
+.pu .pu-thumb--main .pu-thumb-btn--remove::before { inset: -4px; }
+
+.pu-add-cell { aspect-ratio: 1; }
+.pu .pu-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1.5px dashed var(--n-300);
+  border-radius: 10px;
+  background: var(--n-50);
+  color: var(--stone);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.pu .pu-add i { font-size: 1.25rem; }
+.pu .pu-add:hover { border-color: var(--clay); background: var(--clay-softer); color: var(--clay); }
+.pu .pu-add:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+
+/* ── Hint / notice ─────────────────────────────────────── */
+.pu-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--stone);
+}
+.pu-hint i { font-size: 0.6875rem; }
+.pu-notice {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: var(--warning-700);
+}
+
+.pu-input { display: none; }
+
+/* ── Drop overlay when files are dragged over the photos ── */
+.pu-drop-overlay {
+  position: absolute;
+  inset: 1.5rem -0.25rem -0.25rem;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1.5px dashed var(--clay);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--clay-softer) 88%, transparent);
+  color: var(--clay);
+  font-weight: 650;
+  font-size: 0.9375rem;
+  pointer-events: none;
+}
+.pu-drop-overlay i { font-size: 1.25rem; }
+.pu--file-drag:has(.pu-grid) .pu-drop-overlay { display: flex; }
+.pu--file-drag.pu--full .pu-drop-overlay { border-color: var(--n-400); color: var(--stone); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pu-thumb, .pu .pu-drop, .pu .pu-add { transition: none; }
+}

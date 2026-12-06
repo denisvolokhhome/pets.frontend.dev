@@ -1,320 +1,112 @@
-/* Modal Overlay */
+/* Add Offspring — overlay, dialog and layout only. Fields, sections,
+   segmented gender and the visibility chip come from the shared "Form kit"
+   in styles.css; photos from <app-photo-uploader>. */
+
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(48, 38, 28, 0.5);
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Modal overlays must sit above the navbar (1200) per
-     .kiro/steering/mobile-design.md — 1300 matches the app's other modals. */
-  z-index: 1300;
   padding: 1rem;
-  animation: fadeIn 0.2s ease-out;
+  background-color: rgba(48, 38, 28, 0.5);
+  backdrop-filter: blur(2px);
+  /* Above the navbar (1200), like the app's other modals */
+  z-index: 1300;
+  animation: om-fade 0.2s ease-out;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Modal Container */
-.modal-container {
-  background: var(--color-surface);
-  border-radius: var(--border-radius);
-  box-shadow: 0 20px 60px rgba(48, 38, 28, 0.3);
-  max-width: 700px;
+.om-dialog {
   width: 100%;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  animation: slideUp 0.3s ease-out;
+  max-width: 560px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 20px 60px rgba(48, 38, 28, 0.3);
+  animation: om-rise 0.25s ease-out;
 }
 
-@keyframes slideUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+@keyframes om-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes om-rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay, .om-dialog { animation: none; }
 }
 
-/* Modal Header */
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem 2rem;
-  border-bottom: 2px solid var(--n-200);
-}
-
-.modal-title {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 500;
-  color: var(--dark-color);
-  margin: 0;
+/* ── Header: title + breed as read-only context ───────────── */
+.om-heading { min-width: 0; padding: 0.5rem 0; }
+.om-context {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.modal-title i {
-  color: var(--primary-strong);
-  font-size: 1.75rem;
-}
-
-/* Modal Body */
-.modal-body {
-  padding: 2rem;
-  overflow-y: auto;
-  flex: 1;
-}
-
-/* Form Grid */
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.form-group.full-width {
-  grid-column: 1 / -1;
-}
-
-.form-label {
-  font-family: var(--font-primary);
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: var(--dark-color);
-}
-
-.required {
-  color: var(--primary-strong);
-}
-
-.form-input,
-.form-select,
-.form-textarea {
-  font-family: var(--font-secondary);
-  padding: 0.75rem 1rem;
-  border: 2px solid var(--n-200);
-  border-radius: calc(var(--border-radius) * 0.75);
-  font-size: 1rem;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  background-color: var(--color-surface);
-  color: var(--text-primary);
-}
-
-.form-input:focus,
-.form-select:focus,
-.form-textarea:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(180, 70, 30, 0.1);
-}
-
-.form-input:disabled {
-  background-color: var(--n-100);
-  color: var(--text-secondary);
-  cursor: not-allowed;
-}
-
-.form-textarea {
-  resize: vertical;
-  min-height: 80px;
-}
-
-/* Gender Selection */
-.gender-selection {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-}
-
-.gender-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  border: 2px solid var(--n-200);
-  border-radius: var(--border-radius);
-  background-color: var(--color-surface);
-  cursor: pointer;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  font-family: var(--font-primary);
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--text-secondary);
-  min-height: 44px;
-}
-
-.gender-button i {
-  font-size: 2rem;
-}
-
-.gender-button:hover {
-  border-color: var(--primary-color);
-  background-color: rgba(180, 70, 30, 0.05);
-}
-
-.gender-button.selected {
-  border-color: var(--primary-color);
-  background-color: rgba(180, 70, 30, 0.1);
-  color: var(--primary-strong);
-}
-
-.gender-button.selected i {
-  color: var(--primary-strong);
-}
-
-/* Modal Footer */
-/* Photos */
-.form-hint {
-  font-weight: 400;
-  color: var(--n-500);
-}
-
-.photo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 0.75rem;
-}
-
-.photo-tile,
-.photo-add {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 10px;
+  gap: 0.3rem;
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--stone);
+  white-space: nowrap;
   overflow: hidden;
 }
-
-.photo-tile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.photo-badge {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(48, 38, 28, 0.75);
-  color: #fff;
-  font-size: 0.75rem;
+.om-context > i { color: var(--pine); font-size: 0.8125rem; }
+.om-context__breed {
   font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.om-context__note { flex-shrink: 0; }
 
-.photo-remove {
+/* ── Price with a $ prefix ────────────────────────────────── */
+.om-price > .ui-input { padding-left: 1.75rem; padding-right: 0.875rem; }
+.om-price > .ui-input { -moz-appearance: textfield; appearance: textfield; }
+.om-price > .ui-input::-webkit-outer-spin-button,
+.om-price > .ui-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.om-price__prefix {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(48, 38, 28, 0.7);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.photo-remove:hover:not(:disabled) {
-  background: var(--error);
-}
-
-.photo-add {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  border: 2px dashed var(--n-300);
-  color: var(--n-500);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.photo-add i {
-  font-size: 1.5rem;
-}
-
-.photo-add:hover,
-.photo-add:focus-within {
-  border-color: var(--primary-color);
-  color: var(--primary-strong);
-}
-
-.photo-add.disabled {
-  opacity: 0.5;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9375rem;
+  color: var(--stone);
   pointer-events: none;
 }
 
-.photo-add input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
+/* ── Visibility: a check chip with a one-line hint ────────── */
+.om-visibility { align-items: flex-start; padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.om-visibility > .ui-check-chip__box { margin-top: 0.0625rem; }
+.om-visibility__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.om-visibility__title { font-weight: 600; }
+.om-visibility__hint { font-size: 0.75rem; font-weight: 400; line-height: 1.35; color: var(--stone); }
+
+/* ── Photos: the fieldset only carries the disabled state ─── */
+.om-photos { margin: 0; padding: 0; border: 0; min-width: 0; }
+.om-photos:disabled { opacity: 0.6; pointer-events: none; }
+
+/* ── Phones: 8px gutter, the dialog gets the width ────────── */
+@media (max-width: 640px) {
+  .modal-overlay { padding: 0.5rem; }
+  .om-context__note { display: none; }
 }
 
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
-  padding: 1.5rem 2rem;
-  border-top: 2px solid var(--n-200);
+/* ── Desktop: two columns, like Add New Pet ───────────────── */
+@media (min-width: 860px) {
+  .om-dialog { max-width: 920px; }
+  .om-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .om-main { padding-right: 1.5rem; }
+  .om-side { padding-left: 1.5rem; border-left: 1px solid var(--n-200); align-self: stretch; }
+  /* The right column's first section sits level with "Basics" */
+  .om-side > .ui-form-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .ui-form-modal__body { padding: 1.25rem 1.5rem 1.5rem; }
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .modal-container {
-    max-width: 100%;
-    max-height: 100vh;
-    border-radius: 0;
-  }
-
-  .modal-header,
-  .modal-body,
-  .modal-footer {
-    padding: 1.5rem;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .modal-footer {
-    flex-direction: column-reverse;
-  }
-
-  .modal-footer .ui-btn {
-    width: 100%;
+/* Phone/tablet: one column; the side column continues the section rhythm */
+@media (max-width: 859.98px) {
+  .om-side > .ui-form-section:first-child {
+    margin-top: 1.125rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--n-200);
   }
 }

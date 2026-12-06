@@ -88,6 +88,7 @@ import { OffspringFormComponent } from './components/offspring-form/offspring-fo
 import { OffspringDetailComponent } from './components/offspring-detail/offspring-detail.component';
 import { OffspringCardComponent } from './components/offspring-card/offspring-card.component';
 import { JoinWaitlistModalComponent } from './components/join-waitlist-modal/join-waitlist-modal.component';
+import { PhotoUploaderComponent } from './components/photo-uploader/photo-uploader.component';
 import { LitterApplicationsComponent } from './components/litter-applications/litter-applications.component';
 import { LitterApplicationsToggleComponent } from './components/litter-applications/litter-applications-toggle.component';
 import { MobileSwitchComponent } from './components/mobile-switch/mobile-switch.component';
@@ -223,6 +224,7 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     BrowserModule,
     CommonModule,
     JoinWaitlistModalComponent,
+    PhotoUploaderComponent,
     LitterApplicationsComponent,
     LitterApplicationsToggleComponent,
     MobileSwitchComponent,

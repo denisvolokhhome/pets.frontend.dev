@@ -1,0 +1,139 @@
+<div
+  class="pu"
+  role="group"
+  [attr.aria-labelledby]="id + '-label'"
+  [attr.aria-describedby]="id + '-hint'"
+  [class.pu--file-drag]="fileDragOver"
+  [class.pu--full]="remaining === 0"
+  [class.pu--empty]="files.length === 0"
+  (dragenter)="onAreaDragEnter($event)"
+  (dragover)="onAreaDragOver($event)"
+  (dragleave)="onAreaDragLeave($event)"
+  (drop)="onAreaDrop($event)"
+>
+  <div class="pu-head">
+    <span class="pu-label" [id]="id + '-label'">
+      {{ label }}<span *ngIf="required" class="pu-req" aria-hidden="true">*</span>
+    </span>
+    <span class="pu-count" [class.pu-count--full]="remaining === 0">{{ files.length }}/{{ max }}</span>
+  </div>
+
+  <!-- Empty, pointer devices: one large drop zone / click target -->
+  <button
+    *ngIf="files.length === 0"
+    type="button"
+    class="pu-drop pu-pointer-only"
+    (click)="openPicker()"
+    [attr.aria-describedby]="id + '-hint'"
+  >
+    <span class="pu-drop-icon" aria-hidden="true"><i class="bi bi-images"></i></span>
+    <span class="pu-drop-title">Add photos</span>
+    <span class="pu-drop-sub">Drag &amp; drop here or <span class="pu-drop-link">browse</span> · up to {{ max }}</span>
+  </button>
+
+  <!-- Empty, touch devices: camera first, gallery second -->
+  <div *ngIf="files.length === 0" class="pu-drop pu-drop--touch pu-touch-only">
+    <span class="pu-drop-icon" aria-hidden="true"><i class="bi bi-camera"></i></span>
+    <span class="pu-drop-title">Add photos</span>
+    <span class="pu-drop-sub">Up to {{ max }} · use the camera or your gallery</span>
+    <div class="pu-actions">
+      <button type="button" class="ui-btn ui-btn--primary pu-action" (click)="openCamera()">
+        <i class="bi bi-camera" aria-hidden="true"></i>Take photo
+      </button>
+      <button type="button" class="ui-btn ui-btn--secondary pu-action" (click)="openPicker()">
+        <i class="bi bi-images" aria-hidden="true"></i>Gallery
+      </button>
+    </div>
+  </div>
+
+  <!-- Filled: main photo (full width) + strip of the others + add tile -->
+  <ul *ngIf="files.length > 0" class="pu-grid" role="list">
+    <li
+      *ngFor="let file of files; let i = index; trackBy: trackByFile"
+      class="pu-thumb"
+      [class.pu-thumb--main]="i === 0"
+      [class.pu-thumb--dragging]="dragIndex === i"
+      [class.pu-thumb--drop-target]="dropIndex === i && dragIndex !== i"
+      tabindex="0"
+      draggable="true"
+      [attr.aria-label]="'Photo ' + (i + 1) + ' of ' + files.length + (i === 0 ? ', main photo' : '') + '. Shift plus arrow keys to move.'"
+      (keydown)="onThumbKeydown($event, i)"
+      (dragstart)="onThumbDragStart($event, i)"
+      (dragover)="onThumbDragOver($event, i)"
+      (drop)="onThumbDrop($event, i)"
+      (dragend)="onThumbDragEnd()"
+    >
+      <img [src]="previewUrl(file)" alt="" draggable="false" />
+      <span *ngIf="i === 0" class="pu-main-badge"><i class="bi bi-star-fill" aria-hidden="true"></i>Main photo</span>
+      <button
+        *ngIf="i > 0"
+        type="button"
+        class="pu-thumb-btn pu-thumb-btn--main"
+        (click)="makeMain(i)"
+        [attr.aria-label]="'Make photo ' + (i + 1) + ' the main photo'"
+        title="Make main photo"
+      ><i class="bi bi-star" aria-hidden="true"></i></button>
+      <button
+        type="button"
+        class="pu-thumb-btn pu-thumb-btn--remove"
+        (click)="remove(i)"
+        [attr.aria-label]="'Remove photo ' + (i + 1)"
+        title="Remove"
+      ><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </li>
+
+    <li *ngIf="remaining > 0" class="pu-add-cell pu-pointer-only">
+      <button type="button" class="pu-add" (click)="openPicker()">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <span>Add</span>
+        <span class="sr-only">photo, {{ remaining }} left</span>
+      </button>
+    </li>
+  </ul>
+
+  <!-- Filled, touch devices: keep shooting until the limit -->
+  <div *ngIf="files.length > 0 && remaining > 0" class="pu-actions pu-actions--filled pu-touch-only">
+    <button type="button" class="ui-btn ui-btn--primary pu-action" (click)="openCamera()">
+      <i class="bi bi-camera" aria-hidden="true"></i>Take another
+    </button>
+    <button type="button" class="ui-btn ui-btn--secondary pu-action" (click)="openPicker()">
+      <i class="bi bi-images" aria-hidden="true"></i>Gallery
+    </button>
+  </div>
+
+  <p class="pu-hint" [id]="id + '-hint'">
+    <ng-container *ngIf="files.length > 1; else emptyHint">
+      <span class="pu-pointer-only-inline">{{ hint }}</span>
+      <span class="pu-touch-only-inline">Tap <i class="bi bi-star" aria-hidden="true"></i><span class="sr-only">the star</span> to make a photo the main one.</span>
+    </ng-container>
+    <ng-template #emptyHint>JPG, PNG or HEIC. The first photo becomes the main one.</ng-template>
+  </p>
+  <p *ngIf="notice" class="pu-notice" role="status">{{ notice }}</p>
+
+  <input
+    #galleryInput
+    type="file"
+    class="pu-input pu-input--gallery"
+    multiple
+    accept="image/*"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="onInputChange($event)"
+  />
+  <input
+    #cameraInput
+    type="file"
+    class="pu-input pu-input--camera"
+    accept="image/*"
+    capture="environment"
+    tabindex="-1"
+    aria-hidden="true"
+    (change)="onInputChange($event)"
+  />
+  <span class="sr-only" aria-live="polite">{{ announcement }}</span>
+
+  <div class="pu-drop-overlay" aria-hidden="true">
+    <i class="bi bi-cloud-arrow-up"></i>
+    <span>{{ remaining > 0 ? 'Drop to add' : 'Limit reached' }}</span>
+  </div>
+</div>

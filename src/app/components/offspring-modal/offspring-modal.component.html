@@ -1,191 +1,182 @@
 <div class="modal-overlay" (click)="onClose()">
-  <div class="modal-container" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="offspring-modal-title">
-    <!-- Modal Header -->
-    <div class="modal-header">
-      <h2 class="modal-title" id="offspring-modal-title">
-        <i class="bi bi-plus-circle"></i>
-        Add Offspring
-      </h2>
-      <button class="ui-icon-btn" (click)="onClose()" type="button" aria-label="Close">
-        <i class="bi bi-x-lg"></i>
-      </button>
-    </div>
+  <div
+    class="om-dialog"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="offspring-modal-title"
+    aria-describedby="offspring-modal-context"
+  >
+    <form [formGroup]="offspringForm" (ngSubmit)="onSubmit()" class="ui-form-modal om-form">
+      <header class="ui-form-modal__header">
+        <div class="om-heading">
+          <h2 class="ui-form-modal__title" id="offspring-modal-title">Add Offspring</h2>
+          <!-- Breed comes from the parents, so it is context, not a field -->
+          <p class="om-context" id="offspring-modal-context">
+            <i class="bi bi-diagram-3" aria-hidden="true"></i>
+            <span class="om-context__breed">{{ breedDisplay }}</span>
+            <span class="om-context__note">· breed from the parents</span>
+          </p>
+        </div>
+        <button class="ui-icon-btn" (click)="onClose()" type="button" aria-label="Close">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </header>
 
-    <!-- Modal Body -->
-    <div class="modal-body">
-      <form [formGroup]="offspringForm" (ngSubmit)="onSubmit()">
-        <div class="form-grid">
-          <!-- Offspring Name -->
-          <div class="form-group full-width">
-            <label for="name" class="form-label">
-              Name <span class="required">*</span>
-            </label>
-            <input
-              type="text"
-              id="name"
-              class="form-input"
-              formControlName="name"
-              placeholder="Enter offspring name"
-            />
-          </div>
+      <div class="ui-form-modal__body">
+        <div class="om-layout">
 
-          <!-- Breed (Read-only) -->
-          <div class="form-group">
-            <label class="form-label">Breed</label>
-            <input
-              type="text"
-              class="form-input"
-              [value]="breedDisplay"
-              readonly
-              disabled
-            />
-          </div>
+          <!-- ── Left: who the puppy is and how it is listed ─────────── -->
+          <div class="om-main">
+            <section class="ui-form-section" aria-labelledby="om-basics">
+              <h3 id="om-basics" class="ui-form-section__title">
+                <i class="bi bi-tag" aria-hidden="true"></i>Basics
+              </h3>
 
-          <!-- Date of Birth -->
-          <div class="form-group">
-            <label for="date_of_birth" class="form-label">
-              Date of Birth <span class="required">*</span>
-            </label>
-            <input
-              type="date"
-              id="date_of_birth"
-              class="form-input"
-              formControlName="date_of_birth"
-            />
-          </div>
+              <div class="ui-form-grid ui-form-grid--2">
+                <div class="ui-field ui-field--full">
+                  <label for="name" class="ui-label">
+                    <span>Name</span>
+                    <span class="ui-label__aside">Optional</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="name"
+                    class="ui-input"
+                    formControlName="name"
+                    placeholder="e.g., Luna"
+                    autocomplete="off"
+                  />
+                </div>
 
-          <!-- Gender Selection -->
-          <div class="form-group full-width">
-            <label class="form-label">
-              Gender <span class="required">*</span>
-            </label>
-            <div class="gender-selection">
-              <button
-                type="button"
-                class="gender-button"
-                [class.selected]="selectedGender === 'Male'"
-                (click)="selectGender('Male')"
-              >
-                <i class="bi bi-gender-male"></i>
-                <span>Male</span>
-              </button>
-              <button
-                type="button"
-                class="gender-button"
-                [class.selected]="selectedGender === 'Female'"
-                (click)="selectGender('Female')"
-              >
-                <i class="bi bi-gender-female"></i>
-                <span>Female</span>
-              </button>
-            </div>
-          </div>
+                <div class="ui-field" role="radiogroup" aria-labelledby="om-gender-label">
+                  <span id="om-gender-label" class="ui-label">
+                    <span>Gender<span class="ui-req" aria-hidden="true">*</span></span>
+                  </span>
+                  <div class="ui-segmented">
+                    <label class="ui-segmented__option" [class.is-selected]="offspringForm.value.gender === 'Male'">
+                      <input type="radio" formControlName="gender" value="Male" />
+                      <i class="bi bi-gender-male" aria-hidden="true"></i>Male
+                    </label>
+                    <label class="ui-segmented__option" [class.is-selected]="offspringForm.value.gender === 'Female'">
+                      <input type="radio" formControlName="gender" value="Female" />
+                      <i class="bi bi-gender-female" aria-hidden="true"></i>Female
+                    </label>
+                  </div>
+                </div>
 
-          <!-- Status -->
-          <div class="form-group">
-            <label for="status" class="form-label">Status</label>
-            <select
-              id="status"
-              class="form-select"
-              formControlName="status"
-            >
-              <option value="Available">Available</option>
-              <option value="Reserved">Reserved</option>
-              <option value="Sold">Sold</option>
-            </select>
-          </div>
+                <div class="ui-field">
+                  <label for="date_of_birth" class="ui-label">
+                    <span>Date of birth<span class="ui-req" aria-hidden="true">*</span></span>
+                  </label>
+                  <input
+                    type="date"
+                    id="date_of_birth"
+                    class="ui-input"
+                    formControlName="date_of_birth"
+                    [max]="today"
+                    required
+                  />
+                </div>
 
-          <!-- Price -->
-          <div class="form-group">
-            <label for="price" class="form-label">Price</label>
-            <input
-              type="number"
-              id="price"
-              class="form-input"
-              formControlName="price"
-              placeholder="e.g., 1500"
-              step="0.01"
-            />
-          </div>
-
-          <!-- Color/Markings -->
-          <div class="form-group full-width">
-            <label for="color_markings" class="form-label">Color & Markings</label>
-            <input
-              type="text"
-              id="color_markings"
-              class="form-input"
-              formControlName="color_markings"
-              placeholder="e.g., Black with white chest"
-            />
-          </div>
-
-          <!-- Description -->
-          <div class="form-group full-width">
-            <label for="description" class="form-label">Description</label>
-            <textarea
-              id="description"
-              class="form-textarea"
-              formControlName="description"
-              rows="3"
-              placeholder="Tell us about this offspring's personality, habits, or any special notes…"
-            ></textarea>
-          </div>
-
-          <!-- Visibility -->
-          <div class="form-group full-width">
-            <label class="publish-toggle" for="om_is_published">
-              <input type="checkbox" id="om_is_published" formControlName="is_published" />
-              <span>
-                <span class="publish-toggle-title">Visible to pet seekers</span>
-                <span class="publish-toggle-hint">Shows this offspring on your public breeder page and in map search. Untick to keep it private for now.</span>
-              </span>
-            </label>
-          </div>
-
-          <!-- Photos -->
-          <div class="form-group full-width">
-            <span class="form-label">Photos <span class="form-hint">(up to {{ MAX_PHOTOS }}, the first one is the main photo)</span></span>
-            <div class="photo-grid">
-              <div class="photo-tile" *ngFor="let preview of imagePreviews; let i = index">
-                <img [src]="preview" alt="New photo {{ i + 1 }}" />
-                <span class="photo-badge" *ngIf="i === 0">Main</span>
-                <button type="button" class="photo-remove" (click)="removePhoto(i)"
-                        [disabled]="isSubmitting" aria-label="Remove photo {{ i + 1 }}">
-                  <i class="bi bi-x-lg"></i>
-                </button>
+                <div class="ui-field ui-field--full">
+                  <label for="color_markings" class="ui-label">Color &amp; markings</label>
+                  <input
+                    type="text"
+                    id="color_markings"
+                    class="ui-input"
+                    formControlName="color_markings"
+                    placeholder="e.g., Black with white chest"
+                  />
+                </div>
               </div>
-              <label class="photo-add" *ngIf="imageFiles.length < MAX_PHOTOS" [class.disabled]="isSubmitting">
-                <input type="file" accept="image/*" multiple (change)="onPhotosSelected($event)"
-                       [disabled]="isSubmitting" />
-                <i class="bi bi-camera"></i>
-                <span>Add photos</span>
-              </label>
-            </div>
-          </div>
-        </div>
+            </section>
 
-        <!-- Modal Footer -->
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="ui-btn ui-btn--secondary"
-            (click)="onClose()"
-            [disabled]="isSubmitting"
-          >
-            <i class="bi bi-x-circle"></i>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            class="ui-btn ui-btn--primary"
-            [disabled]="offspringForm.invalid || isSubmitting"
-          >
-            <i class="bi bi-check-circle"></i>
-            {{ isSubmitting ? (imageFiles.length ? 'Saving & uploading photos…' : 'Saving…') : 'Save Offspring' }}
-          </button>
+            <section class="ui-form-section" aria-labelledby="om-listing">
+              <h3 id="om-listing" class="ui-form-section__title">
+                <i class="bi bi-shop" aria-hidden="true"></i>Listing
+              </h3>
+
+              <div class="ui-form-grid ui-form-grid--2">
+                <div class="ui-field">
+                  <label for="price" class="ui-label">Price</label>
+                  <div class="ui-input-wrap om-price">
+                    <span class="om-price__prefix" aria-hidden="true">$</span>
+                    <input
+                      type="number"
+                      id="price"
+                      class="ui-input"
+                      formControlName="price"
+                      placeholder="1500"
+                      step="0.01"
+                      min="0"
+                      inputmode="decimal"
+                    />
+                  </div>
+                </div>
+
+                <div class="ui-field">
+                  <label for="status" class="ui-label">Status</label>
+                  <select id="status" class="ui-input" formControlName="status">
+                    <option value="Available">Available</option>
+                    <option value="Reserved">Reserved</option>
+                    <option value="Sold">Sold</option>
+                  </select>
+                </div>
+
+                <label class="ui-check-chip ui-field--full om-visibility" for="om_is_published">
+                  <input type="checkbox" id="om_is_published" formControlName="is_published" aria-describedby="om-visibility-hint" />
+                  <span class="ui-check-chip__box" aria-hidden="true"></span>
+                  <span class="om-visibility__text">
+                    <span class="om-visibility__title">Visible to pet seekers</span>
+                    <span class="om-visibility__hint" id="om-visibility-hint">On your public breeder page and in map search. Untick to keep it private for now.</span>
+                  </span>
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <!-- ── Right: photos and story ─────────────────────────────── -->
+          <div class="om-side">
+            <section class="ui-form-section" aria-label="Photos">
+              <fieldset class="om-photos" [disabled]="isSubmitting">
+                <app-photo-uploader
+                  [files]="imageFiles"
+                  (filesChange)="imageFiles = $event"
+                  [max]="MAX_PHOTOS"
+                  label="Photos"
+                ></app-photo-uploader>
+              </fieldset>
+            </section>
+
+            <section class="ui-form-section" aria-labelledby="om-about">
+              <h3 id="om-about" class="ui-form-section__title">
+                <i class="bi bi-chat-heart" aria-hidden="true"></i>About
+              </h3>
+              <div class="ui-field">
+                <label for="description" class="ui-label">Description</label>
+                <textarea
+                  id="description"
+                  class="ui-input"
+                  formControlName="description"
+                  rows="3"
+                  placeholder="Personality, habits or any special notes…"
+                ></textarea>
+              </div>
+            </section>
+          </div>
+
         </div>
-      </form>
-    </div>
+      </div>
+
+      <footer class="ui-form-modal__footer">
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="onClose()" [disabled]="isSubmitting">
+          Cancel
+        </button>
+        <button type="submit" class="ui-btn ui-btn--primary" [disabled]="offspringForm.invalid || isSubmitting">
+          {{ isSubmitting ? (imageFiles.length ? 'Saving & uploading photos…' : 'Saving…') : 'Save offspring' }}
+        </button>
+      </footer>
+    </form>
   </div>
 </div>

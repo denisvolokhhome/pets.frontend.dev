@@ -2110,3 +2110,293 @@ button.ui-cell-sub {
 .pet-icon--dog { --pet-icon-src: url('/assets/icons/pets/dog.png'); }
 .pet-icon--cat { --pet-icon-src: url('/assets/icons/pets/cat.png'); }
 .pet-icon--paw { --pet-icon-src: url('/assets/icons/pets/paw.png'); }
+
+
+/* ═══════════════════════════════════════════════════════
+   Form kit — compact modal forms (Add Pet, Add Offspring…)
+   Sections, field grid, labels, inputs, segmented choices,
+   check chips and the sticky form-modal shell.
+   ═══════════════════════════════════════════════════════ */
+
+/* Modal shell: header / scrolling body / sticky footer */
+.ui-form-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(90vh, 900px);
+  max-height: min(90dvh, 900px);
+  font-family: var(--font-secondary);
+  background: var(--color-surface);
+}
+.ui-form-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.25rem 0.375rem 0.25rem 1.25rem;
+  border-bottom: 1px solid var(--n-200);
+  flex-shrink: 0;
+}
+.ui-form-modal .ui-form-modal__title {
+  margin: 0;
+  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.ui-form-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-300) transparent;
+}
+.ui-form-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--n-200);
+  background: var(--n-50);
+  flex-shrink: 0;
+}
+.ui-form-modal__footer > button + button { margin-left: 0; }
+
+@media (max-width: 640px) {
+  .ui-form-modal__header { padding-left: 1rem; }
+  .ui-form-modal__body { padding: 0.875rem 1rem 1rem; }
+  .ui-form-modal__footer { padding-left: 1rem; padding-right: 1rem; }
+  .ui-form-modal__footer > .ui-btn { flex: 1 1 0; }
+  .ui-form-modal__footer > .ui-btn--primary { flex-grow: 2; }
+}
+
+/* Sections: hairline between, tight inside */
+.ui-form-section + .ui-form-section {
+  margin-top: 1.125rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--n-200);
+}
+.ui-form-modal .ui-form-section__title,
+.ui-form-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  font-family: var(--font-primary);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.ui-form-section__title > i { color: var(--clay); font-size: 0.9375rem; }
+
+/* Field grid: stacked on phones, columns where they make sense */
+.ui-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.ui-form-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ui-form-grid .ui-field--full { grid-column: 1 / -1; }
+@media (min-width: 768px) {
+  .ui-form-grid--3-md { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-form-grid--2-md { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ui-field { min-width: 0; }
+.ui-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3125rem;
+  font-family: var(--font-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.ui-req { color: var(--clay); margin-left: 0.125rem; }
+.ui-label__aside {
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--stone);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-input {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1.5px solid var(--n-200);
+  border-radius: 10px;
+  background: var(--n-50);
+  color: var(--ink);
+  font-family: var(--font-secondary);
+  font-size: 1rem; /* 16px: no iOS zoom on focus */
+  line-height: 1.3;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (min-width: 768px) { .ui-input { font-size: 0.9375rem; } }
+.ui-input::placeholder { color: var(--n-400); }
+.ui-input:hover { border-color: var(--n-300); }
+.ui-input:focus {
+  outline: none;
+  border-color: var(--clay);
+  background: var(--cream);
+  box-shadow: 0 0 0 3px var(--clay-soft);
+}
+.ui-input.ng-invalid.ng-touched:not(:focus) { border-color: var(--error-400); }
+textarea.ui-input {
+  height: auto;
+  min-height: 4.5rem;
+  padding: 0.625rem 0.875rem;
+  resize: vertical;
+}
+select.ui-input {
+  appearance: none;
+  padding-right: 2.25rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235F655C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+}
+input[type="date"].ui-input { min-width: 0; -webkit-appearance: none; }
+input[type="date"].ui-input::-webkit-date-and-time-value { text-align: left; }
+
+/* Input with a trailing unit or icon */
+.ui-input-wrap { position: relative; }
+.ui-input-wrap > .ui-input { padding-right: 2.5rem; }
+.ui-input-wrap__suffix {
+  position: absolute;
+  right: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.875rem;
+  color: var(--stone);
+  pointer-events: none;
+}
+
+/* Segmented choice: radio-like options in one track */
+.ui-segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  padding: 3px;
+  border: 1.5px solid var(--n-200);
+  border-radius: 10px;
+  background: var(--n-100);
+}
+.ui-segmented__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 7px;
+  font-family: var(--font-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--stone);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.ui-segmented__option:hover { color: var(--ink); background: var(--n-50); }
+.ui-segmented__option > input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.ui-segmented__option.is-selected {
+  background: var(--cream);
+  color: var(--clay);
+  box-shadow: var(--shadow-sm), 0 0 0 1.5px var(--clay);
+}
+.ui-segmented__option:has(input:focus-visible) {
+  outline: 2px solid var(--clay);
+  outline-offset: 1px;
+}
+.ui-segmented__option > i,
+.ui-segmented__option > .pet-icon { font-size: 1rem; }
+
+/* Check chips: compact checkbox tiles */
+.ui-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.ui-check-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 1.5px solid var(--n-200);
+  border-radius: 10px;
+  background: var(--n-50);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ui-check-chip:hover { border-color: var(--n-300); }
+.ui-check-chip > input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ui-check-chip__box {
+  position: relative;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--n-300);
+  border-radius: 5px;
+  background: var(--cream);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.ui-check-chip > input:checked ~ .ui-check-chip__box {
+  background: var(--clay);
+  border-color: var(--clay);
+}
+.ui-check-chip > input:checked ~ .ui-check-chip__box::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.ui-check-chip:has(input:checked) {
+  border-color: var(--clay);
+  background: var(--clay-softer);
+}
+.ui-check-chip:has(input:focus-visible) {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+}

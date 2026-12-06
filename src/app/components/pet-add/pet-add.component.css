@@ -1,423 +1,46 @@
-/* ═══════════════════════════════════════════════════════
-   Modern Pet Form — 3-column layout with separators
-   ═══════════════════════════════════════════════════════ */
+/* Add New Pet — layout only. Fields, sections, segmented controls and
+   check chips come from the shared "Form kit" in styles.css; photos from
+   <app-photo-uploader>. */
 
-.modern-pet-form {
-  font-family: var(--font-secondary);
-  display: flex;
-  flex-direction: column;
-  max-height: 90vh;
-  width: 100%;
+.pet-add-form {
+  /* The shell already scrolls the body; keep the shared modal rule out. */
+  min-height: 0;
 }
 
-.modern-pet-form .modal-body {
-  overflow-y: auto;
-  max-height: calc(90vh - 72px);
-  padding: 0 1.25rem 1.25rem;
-  flex: 1;
-}
-
-/* ── Header ─────────────────────────────────────────────── */
-
-.pet-form-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: var(--color-surface);
-  padding: 1rem 0 0.75rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--n-200);
-}
-
-.header-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.pet-form-title {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: var(--dark-color);
+.pet-add-health {
   margin: 0;
-}
-
-/* ── 3-Column Grid ──────────────────────────────────────── */
-
-.pet-form-columns {
-  display: grid;
-  /* 3 content cols + 2 separator cols */
-  grid-template-columns: 1fr 1px 1fr 1px 1fr;
-  gap: 0;
-  align-items: start;
-}
-
-.form-column {
-  min-width: 0;
-  padding: 0 1.25rem;
-}
-
-/* First column: no left padding */
-.form-column:first-child {
-  padding-left: 0;
-}
-
-/* Last column: no right padding */
-.form-column:last-child {
-  padding-right: 0;
-}
-
-/* ── Column Separator ───────────────────────────────────── */
-
-.column-separator {
-  width: 1px;
-  background-color: var(--n-200);
-  align-self: stretch;
-  min-height: 100%;
-}
-
-/* ── Column Headings ────────────────────────────────────── */
-
-.column-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-primary);
-  font-weight: 700;
-  font-size: 0.9375rem;
-  color: var(--dark-color);
-  margin-bottom: 1rem;
-}
-
-.column-heading i {
-  font-size: 1rem;
-  color: var(--dark-color);
-}
-
-.column-heading--orange i { color: var(--apricot); }
-.column-heading--red    i { color: var(--primary-strong); }
-
-/* ── Form Groups ────────────────────────────────────────── */
-
-.form-group-modern {
-  margin-bottom: 1rem;
-}
-
-.form-label-modern {
-  font-family: var(--font-primary);
-  font-weight: 600;
-  font-size: 0.8125rem;
-  color: var(--dark-color);
-  margin-bottom: 0.375rem;
-  display: block;
-}
-
-.form-control-modern {
-  font-family: var(--font-secondary);
-  width: 100%;
-  padding: 0.6rem 0.875rem;
-  border: 1.5px solid var(--n-200);
-  border-radius: 8px;
-  font-size: 0.875rem;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  background-color: var(--n-50);
-  color: var(--dark-color);
-  box-sizing: border-box;
-}
-
-.form-control-modern:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  background-color: var(--color-surface);
-  box-shadow: 0 0 0 3px rgba(180, 70, 30, 0.1);
-}
-
-.form-control-modern::placeholder {
-  color: var(--n-400);
-}
-
-.form-select-modern {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.875rem center;
-  background-size: 14px;
-  padding-right: 2.5rem;
-  cursor: pointer;
-}
-
-textarea.form-control-modern {
-  resize: vertical;
-  min-height: 72px;
-}
-
-.char-count {
-  display: block;
-  text-align: right;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  margin-top: 0.2rem;
-}
-
-/* ── Pet Type Tiles ─────────────────────────────────────── */
-
-.pet-type-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.375rem;
-}
-
-.pet-type-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  padding: 0.5rem 0.25rem;
-  border: 1.5px solid var(--n-200);
-  border-radius: 8px;
-  background: var(--n-50);
-  cursor: pointer;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  user-select: none;
-}
-
-.pet-type-tile:hover {
-  border-color: var(--n-400);
-  background: var(--color-surface);
-}
-
-/* Same selected treatment as the gender options */
-.pet-type-tile.selected {
-  border-color: var(--primary-color);
-  background: rgba(180, 70, 30, 0.08);
-}
-
-.pet-type-icon {
-  font-size: 1.375rem;
-  line-height: 1;
-}
-
-.pet-type-label {
-  font-family: var(--font-primary);
-  font-size: 0.625rem;
-  font-weight: 700;
-  color: var(--dark-color);
-  letter-spacing: 0.01em;
-}
-
-/* ── Gender Selector ────────────────────────────────────── */
-
-.gender-selector {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.gender-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  padding: 0.875rem 0.5rem;
-  border: 1.5px solid var(--n-200);
-  border-radius: 8px;
-  background: var(--n-50);
-  cursor: pointer;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-}
-
-.gender-option:hover {
-  border-color: var(--primary-color);
-  background: var(--error-softer);
-}
-
-.gender-option.selected {
-  border-color: var(--primary-color);
-  background: rgba(180, 70, 30, 0.08);
-}
-
-.gender-option i {
-  font-size: 1.375rem;
-  color: var(--text-secondary);
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-}
-
-.gender-option.selected i {
-  color: var(--primary-strong);
-}
-
-.gender-option span {
-  font-family: var(--font-primary);
-  font-weight: 600;
-  font-size: 0.8125rem;
-  color: var(--dark-color);
-}
-
-/* ── Multi-Photo Grid ───────────────────────────────────── */
-
-.photo-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.photo-upload-tile {
-  width: 72px;
-  height: 72px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-  border: 1.5px dashed var(--n-300);
-  background: var(--n-50);
-  cursor: pointer;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  color: var(--text-secondary);
-}
-
-.photo-upload-tile i {
-  font-size: 1.125rem;
-}
-
-.photo-upload-tile span {
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-
-.photo-upload-tile:hover {
-  border-color: var(--primary-color);
-  color: var(--primary-strong);
-  background: var(--error-softer);
-}
-
-/* ── Photo Preview Tile ─────────────────────────────────── */
-
-.photo-preview-tile {
-  position: relative;
-  width: 72px;
-  height: 72px;
-  border-radius: 8px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.photo-preview-tile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* Small tight X in the top-right corner — no red circle */
-.photo-remove-btn {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  border: none;
-  background: rgba(48, 38, 28, 0.55);
-  color: white;
-  font-size: 0.7rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
   padding: 0;
-  line-height: 1;
-  transition: background 0.15s;
-  /* Critical: prevent inheriting any circular styles */
-  border-radius: 4px !important;
+  border: 0;
+  min-width: 0;
+}
+.pet-add-health > legend { padding: 0; float: left; width: 100%; }
+.pet-add-health > .ui-check-grid { clear: both; }
+
+.autocomplete-wrapper .ui-input { padding-right: 2.5rem; }
+
+/* Desktop: two columns, basics on the left, photos/about on the right */
+@media (min-width: 860px) {
+  .pet-add-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .pet-add-main { padding-right: 1.5rem; }
+  .pet-add-side { padding-left: 1.5rem; border-left: 1px solid var(--n-200); align-self: stretch; }
+  .ui-form-grid .pet-add-name,
+  .ui-form-grid .pet-add-breed { grid-column: auto; }
+  /* The right column's first section sits level with "Basics" */
+  .pet-add-side > .ui-form-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .ui-form-modal__body { padding: 1.25rem 1.5rem 1.5rem; }
 }
 
-.photo-remove-btn:hover {
-  background: rgba(161, 50, 43, 0.9);
-}
-
-.photo-remove-btn i {
-  font-size: 0.7rem;
-  line-height: 1;
-}
-
-/* ── Health Checkboxes ──────────────────────────────────── */
-
-.health-checkboxes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.checkbox-modern {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.625rem;
-  border: 1.5px solid var(--n-200);
-  border-radius: 8px;
-  background: var(--n-50);
-  cursor: pointer;
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, border-width, height, left, top, width;
-  position: relative;
-}
-
-.checkbox-modern:hover {
-  border-color: var(--primary-color);
-  background: var(--error-softer);
-}
-
-.checkbox-modern input[type="checkbox"] {
-  position: absolute;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.checkbox-custom {
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--n-300);
-  border-radius: 4px;
-  background: var(--color-surface);
-  transition: var(--transition);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, border-width, height, left, top, width;
-  position: relative;
-  flex-shrink: 0;
-}
-
-.checkbox-modern input[type="checkbox"]:checked ~ .checkbox-custom {
-  background-color: var(--primary-color);
-  border-color: var(--primary-color);
-}
-
-.checkbox-modern input[type="checkbox"]:checked ~ .checkbox-custom::after {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 1px;
-  width: 4px;
-  height: 8px;
-  border: solid white;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.checkbox-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--dark-color);
-  line-height: 1.2;
+/* Phone/tablet: one column; the side column continues the section rhythm */
+@media (max-width: 859.98px) {
+  .pet-add-side > .ui-form-section:first-child {
+    margin-top: 1.125rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--n-200);
+  }
 }
 
 /* ── Autocomplete ───────────────────────────────────────── */
@@ -428,7 +51,7 @@ textarea.form-control-modern {
 
 .autocomplete-icon {
   position: absolute;
-  right: 10px;
+  right: 0.875rem;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-secondary);
@@ -444,7 +67,8 @@ textarea.form-control-modern {
   background: var(--color-surface);
   border: 1.5px solid var(--primary-color);
   border-top: none;
-  border-radius: 0 0 8px 8px;
+  border-radius: 0 0 10px 10px;
+  margin-top: -2px;
   max-height: 220px;
   overflow-y: auto;
   z-index: 1000;
@@ -479,79 +103,3 @@ textarea.form-control-modern {
   color: var(--text-secondary);
 }
 
-/* ── Modal Footer ───────────────────────────────────────── */
-
-.modal-footer-modern {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 0.875rem 1.25rem;
-  border-top: 1px solid var(--n-200);
-  background: var(--n-50);
-  flex-shrink: 0;
-}
-
-/* ── Responsive ─────────────────────────────────────────── */
-
-@media (max-width: 900px) {
-  .pet-form-columns {
-    grid-template-columns: 1fr 1px 1fr;
-  }
-
-  /* Hide second separator, Media column becomes full-width below */
-  .column-separator:last-of-type {
-    display: none;
-  }
-
-  .form-column:last-child {
-    grid-column: 1 / -1;
-    border-top: 1px solid var(--n-200);
-    margin-top: 1rem;
-    padding-top: 1rem;
-    padding-left: 0;
-    padding-right: 0;
-  }
-}
-
-@media (max-width: 600px) {
-  .pet-form-columns {
-    grid-template-columns: 1fr;
-  }
-
-  .column-separator {
-    display: none;
-  }
-
-  .form-column,
-  .form-column:last-child {
-    padding: 0;
-    border-top: 1px solid var(--n-200);
-    margin-top: 1rem;
-    padding-top: 1rem;
-    grid-column: unset;
-  }
-
-  .form-column:first-child {
-    border-top: none;
-    margin-top: 0;
-    padding-top: 0;
-  }
-
-  .health-checkboxes {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ── Screen Reader Only ─────────────────────────────────── */
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}

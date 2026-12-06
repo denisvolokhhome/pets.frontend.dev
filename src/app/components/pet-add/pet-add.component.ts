@@ -7,7 +7,6 @@ import { IBreed } from 'src/app/models/breed';
 import { ILocation } from 'src/app/models/location';
 import { IPetType, PET_TYPES } from 'src/app/models/pet-type';
 import { DatePipe } from '@angular/common';
-declare var window: any;
 
 @Component({
   standalone: false,
@@ -33,8 +32,8 @@ export class PetAddComponent implements OnInit {
   maxDate: Date;
 
   // ── Multi-image upload ──────────────────────────────────────────────────────
-  imagePreviews: string[] = [];          // blob URLs for the preview grid
-  imageFiles: File[] = [];              // actual File objects to upload
+  /** Photos to upload, in order; the first one is the main photo. Previews live in <app-photo-uploader>. */
+  imageFiles: File[] = [];
   readonly MAX_PHOTOS = 5;
 
   @ViewChild('addPet') public addPetForm: NgForm;
@@ -112,32 +111,6 @@ export class PetAddComponent implements OnInit {
 
   onBreedBlur(): void {
     setTimeout(() => { this.showBreedDropdown = false; }, 200);
-  }
-
-  // ── Multi-image upload ──────────────────────────────────────────────────────
-
-  readURLMultiple(event: any): void {
-    const files: FileList = event.target.files;
-    if (!files || files.length === 0) return;
-
-    const remaining = this.MAX_PHOTOS - this.imagePreviews.length;
-    const toAdd = Math.min(files.length, remaining);
-
-    for (let i = 0; i < toAdd; i++) {
-      const file = files[i];
-      this.imageFiles.push(file);
-      this.imagePreviews.push(window.URL.createObjectURL(file));
-    }
-
-    // Reset input so the same file can be re-selected if removed
-    event.target.value = '';
-  }
-
-  removeImage(index: number): void {
-    // Revoke blob URL to free memory
-    window.URL.revokeObjectURL(this.imagePreviews[index]);
-    this.imagePreviews.splice(index, 1);
-    this.imageFiles.splice(index, 1);
   }
 
   // ── Form ────────────────────────────────────────────────────────────────────
@@ -240,9 +213,7 @@ export class PetAddComponent implements OnInit {
     this.addPetForm.resetForm();
     this.form.reset();
 
-    // Clean up blob URLs
-    this.imagePreviews.forEach(url => window.URL.revokeObjectURL(url));
-    this.imagePreviews = [];
+    // The photo uploader revokes its preview URLs when the list empties
     this.imageFiles = [];
     this.selectedPetType = '';
     this.applyDefaultLocation();
