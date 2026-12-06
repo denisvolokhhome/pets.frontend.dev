@@ -360,6 +360,7 @@
   modalSize="xlarge"
   modalId="editPetModal"
   [hideHeader]="true"
+  [compactMobile]="true"
   aria-labelledby="PetEditModal"
 >
   <app-pet-edit [pet]="pet" (petUpdated)="onPetUpdated()"></app-pet-edit>

@@ -205,6 +205,36 @@
 }
 .pu .pu-thumb--main .pu-thumb-btn--remove::before { inset: -4px; }
 
+.pu .pu-thumb-btn--rotate { right: 0.3125rem; bottom: 0.3125rem; }
+.pu .pu-thumb-btn--rotate:hover { background: var(--ink); }
+.pu .pu-thumb--main .pu-thumb-btn--rotate {
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.875rem;
+}
+.pu .pu-thumb-btn:disabled { opacity: 0.5; cursor: default; }
+.pu .pu-thumb-btn:disabled:hover { background: rgba(30, 38, 32, 0.62); }
+.pu-thumb--fixed { cursor: default; }
+.pu-thumb--fixed:active { cursor: default; }
+.pu-grid--busy .pu-thumb { cursor: progress; }
+
+/* Not uploaded yet (edit dialogs) */
+.pu-new-badge {
+  position: absolute;
+  left: 0.3125rem;
+  top: 0.3125rem;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: var(--radius-pill);
+  background: var(--apricot);
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
 .pu-add-cell { aspect-ratio: 1; }
 .pu .pu-add {
   display: flex;

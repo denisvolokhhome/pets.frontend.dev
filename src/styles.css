@@ -2400,3 +2400,102 @@ input[type="date"].ui-input::-webkit-date-and-time-value { text-align: left; }
   outline: 2px solid var(--clay);
   outline-offset: 2px;
 }
+
+/* Help text under a field, and an inline error */
+.ui-hint {
+  margin: 0.3125rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--stone);
+}
+.ui-error {
+  margin: 0.3125rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--error);
+}
+.ui-input.is-invalid,
+.ui-input.is-invalid:hover { border-color: var(--error-400); }
+
+/* Input with a leading unit ($) */
+.ui-input-wrap--prefix > .ui-input { padding-left: 1.75rem; padding-right: 0.875rem; }
+.ui-input-wrap__prefix {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9375rem;
+  color: var(--stone);
+  pointer-events: none;
+}
+.ui-input-wrap--prefix > input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.ui-input-wrap--prefix > input[type="number"]::-webkit-outer-spin-button,
+.ui-input-wrap--prefix > input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Check chip with a title and a one-line hint */
+.ui-check-chip--block { align-items: flex-start; padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.ui-check-chip--block > .ui-check-chip__box { margin-top: 0.0625rem; }
+.ui-check-chip__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.ui-check-chip__title { font-weight: 600; }
+.ui-check-chip__hint { font-size: 0.75rem; font-weight: 400; line-height: 1.35; color: var(--stone); }
+
+/* Two-column form (edit dialogs). DOM order is the phone order:
+   __main, __side (photos), __more. Desktop: __main over __more on the
+   left, __side on the right, split by a hairline. */
+@media (min-width: 860px) {
+  .ui-form-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "main side" "more side";
+    align-items: start;
+  }
+  .ui-form-split > .ui-form-split__main { grid-area: main; margin-right: 1.5rem; }
+  .ui-form-split > .ui-form-split__more { grid-area: more; margin-right: 1.5rem; }
+  .ui-form-split > .ui-form-split__side {
+    grid-area: side;
+    align-self: stretch;
+    margin-top: 0;
+    padding: 0 0 0 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--n-200);
+  }
+  .ui-form-modal__body:has(> .ui-form-split) { padding: 1.25rem 1.5rem 1.5rem; }
+}
+
+/* Fieldset that behaves like a .ui-field (legend as .ui-label) */
+.ui-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.ui-fieldset > legend { padding: 0; float: left; width: 100%; }
+.ui-fieldset > legend + * { clear: both; }
+
+/* Read-only facts (edit dialogs): one row of chips that wraps */
+.ui-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.ui-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-height: 1.75rem;
+  max-width: 100%;
+  padding: 0.1875rem 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--n-100);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.ui-fact > i,
+.ui-fact > .pet-icon { flex-shrink: 0; color: var(--stone); font-size: 0.875rem; }
+.ui-fact > .pet-icon { width: 0.9375rem; height: 0.9375rem; }

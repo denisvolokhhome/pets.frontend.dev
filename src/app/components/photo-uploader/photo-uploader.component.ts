@@ -5,6 +5,13 @@ import { CommonModule } from '@angular/common';
 
 let nextId = 0;
 
+/** A photo already stored on the server (edit dialogs). */
+export interface UploaderPhoto {
+  /** Server id; `null` for a legacy single image that can't be changed here. */
+  id: string | number | null;
+  url: string;
+}
+
 /**
  * Multi-photo picker: a large main photo (the first file) above a strip of
  * the other photos, with remove, make-main and reorder.
@@ -17,6 +24,13 @@ let nextId = 0;
  * Stateless about files: the parent owns the `File[]` and gets a new array
  * through `filesChange` on every change (`[(files)]` works). The component
  * only owns the blob preview URLs and revokes them when a file goes away.
+ *
+ * Edit dialogs also pass the photos already stored on the server through
+ * `existing`. They come first (the first one is the main photo) and new files
+ * follow them. Changes to stored photos are only requested through
+ * `existingRemove` / `existingReorder` / `existingRotate`: the parent calls
+ * the API and passes the new `existing` list back. While stored photos are
+ * present, new files can't become the main photo (they're uploaded on Save).
  */
 @Component({
   selector: 'app-photo-uploader',
@@ -33,6 +47,21 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
   @Input() label = 'Photos';
   @Input() required = false;
   @Input() hint = 'The first photo is the main one. Drag to reorder.';
+
+  /** Photos already stored on the server, in display order; the first is the main one. */
+  @Input() existing: UploaderPhoto[] = [];
+  /** Disables the stored-photo actions while the parent's request is in flight. */
+  @Input() existingBusy = false;
+  /** Show a rotate button on stored photos. */
+  @Input() canRotate = false;
+  /** Id of the stored photo being rotated (shows a spinner on it). */
+  @Input() rotatingId: string | number | null = null;
+  /** Asks the parent to delete a stored photo. */
+  @Output() existingRemove = new EventEmitter<UploaderPhoto>();
+  /** Asks the parent to save a new order of the stored photos (the first becomes the main one). */
+  @Output() existingReorder = new EventEmitter<UploaderPhoto[]>();
+  /** Asks the parent to rotate a stored photo clockwise. */
+  @Output() existingRotate = new EventEmitter<UploaderPhoto>();
 
   /** Library / file browser (multiple). Used by desktop click and the "Gallery" action. */
   @ViewChild('galleryInput') galleryInput: ElementRef<HTMLInputElement>;
@@ -66,6 +95,7 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
       }
       if (this.files.length === 0) this.notice = '';
     }
+    if (changes['existing']) this.existing = this.existing ?? [];
   }
 
   ngOnDestroy(): void {
@@ -74,7 +104,25 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
   }
 
   get remaining(): number {
-    return Math.max(0, this.max - this.files.length);
+    return Math.max(0, this.max - this.existing.length - this.files.length);
+  }
+
+  /** Stored + new photos. */
+  get total(): number {
+    return this.existing.length + this.files.length;
+  }
+
+  /** A stored photo the API can change (legacy images have no id). */
+  isEditable(photo: UploaderPhoto): boolean {
+    return photo.id !== null && photo.id !== undefined;
+  }
+
+  /** Whether the photo at a global index can be made the main one. */
+  canMakeMain(index: number): boolean {
+    if (index === 0) return false;
+    const n = this.existing.length;
+    if (index < n) return !this.existingBusy && this.isEditable(this.existing[index]) && this.isEditable(this.existing[0]);
+    return n === 0;
   }
 
   previewUrl(file: File): string {
@@ -115,27 +163,60 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
 
     if (accepted.length === 0) return;
     this.emit([...this.files, ...accepted]);
-    this.announce(`${accepted.length} photo${accepted.length > 1 ? 's' : ''} added. ${this.files.length} of ${this.max}.`);
+    this.announce(`${accepted.length} photo${accepted.length > 1 ? 's' : ''} added. ${this.total} of ${this.max}.`);
   }
 
+  /** Removes the photo at a global index (stored photos: asks the parent). */
   remove(index: number): void {
-    const next = this.files.filter((_, i) => i !== index);
+    const n = this.existing.length;
     this.notice = '';
+    if (index < n) {
+      const photo = this.existing[index];
+      if (!this.existingBusy && this.isEditable(photo)) this.existingRemove.emit(photo);
+      return;
+    }
+    const next = this.files.filter((_, i) => i !== index - n);
     this.emit(next);
-    this.announce(`Photo ${index + 1} removed. ${next.length} of ${this.max}.`);
+    this.announce(`Photo ${index + 1} removed. ${n + next.length} of ${this.max}.`);
   }
 
   makeMain(index: number): void {
+    if (!this.canMakeMain(index)) return;
     this.move(index, 0);
     this.announce(`Photo ${index + 1} is now the main photo.`);
   }
 
+  /** Whether a photo can move between two global indexes (stored and new photos don't mix). */
+  canMove(from: number, to: number): boolean {
+    const n = this.existing.length;
+    if (from === to || to < 0 || from < 0 || to >= this.total || from >= this.total) return false;
+    if (from < n !== to < n) return false;
+    if (from < n) {
+      return !this.existingBusy && this.existing.every(p => this.isEditable(p));
+    }
+    return true;
+  }
+
+  /** Moves a photo between global indexes: stored photos ask the parent, new files are reordered here. */
   move(from: number, to: number): void {
-    if (from === to || to < 0 || to >= this.files.length) return;
+    if (!this.canMove(from, to)) return;
+    const n = this.existing.length;
+    if (from < n) {
+      const next = [...this.existing];
+      const [photo] = next.splice(from, 1);
+      next.splice(to, 0, photo);
+      this.existingReorder.emit(next);
+      return;
+    }
     const next = [...this.files];
-    const [file] = next.splice(from, 1);
-    next.splice(to, 0, file);
+    const [file] = next.splice(from - n, 1);
+    next.splice(to - n, 0, file);
     this.emit(next);
+  }
+
+  rotate(index: number): void {
+    const photo = this.existing[index];
+    if (photo && this.isEditable(photo) && this.rotatingId === null && !this.existingBusy) this.existingRotate.emit(photo);
   }
 
   /** Shift/Alt + arrow keys move the focused thumbnail. */
@@ -145,10 +226,10 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
       : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : 0;
     if (!delta) return;
     const to = index + delta;
-    if (to < 0 || to >= this.files.length) return;
+    if (!this.canMove(index, to)) return;
     event.preventDefault();
     this.move(index, to);
-    this.announce(`Photo moved to position ${to + 1} of ${this.files.length}.`);
+    this.announce(`Photo moved to position ${to + 1} of ${this.total}.`);
     // Keep focus on the moved thumbnail once it re-renders.
     setTimeout(() => {
       const host = (event.target as HTMLElement).closest('.pu');
@@ -208,9 +289,9 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
     e.preventDefault();
     e.stopPropagation();
     const from = this.dragIndex;
-    this.move(from, index);
     this.onThumbDragEnd();
-    if (from !== index) this.announce(`Photo moved to position ${index + 1} of ${this.files.length}.`);
+    if (from !== index && this.canMove(from, index)) this.announce(`Photo moved to position ${index + 1} of ${this.total}.`);
+    this.move(from, index);
   }
 
   onThumbDragEnd(): void {
@@ -219,6 +300,7 @@ export class PhotoUploaderComponent implements OnChanges, OnDestroy {
   }
 
   trackByFile = (_: number, file: File) => file;
+  trackByPhoto = (_: number, photo: UploaderPhoto) => photo.id ?? photo.url;
 
   private emit(next: File[]): void {
     this.files = next;

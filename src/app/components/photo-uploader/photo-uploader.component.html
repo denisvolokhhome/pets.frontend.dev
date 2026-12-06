@@ -5,7 +5,7 @@
   [attr.aria-describedby]="id + '-hint'"
   [class.pu--file-drag]="fileDragOver"
   [class.pu--full]="remaining === 0"
-  [class.pu--empty]="files.length === 0"
+  [class.pu--empty]="total === 0"
   (dragenter)="onAreaDragEnter($event)"
   (dragover)="onAreaDragOver($event)"
   (dragleave)="onAreaDragLeave($event)"
@@ -15,12 +15,12 @@
     <span class="pu-label" [id]="id + '-label'">
       {{ label }}<span *ngIf="required" class="pu-req" aria-hidden="true">*</span>
     </span>
-    <span class="pu-count" [class.pu-count--full]="remaining === 0">{{ files.length }}/{{ max }}</span>
+    <span class="pu-count" [class.pu-count--full]="remaining === 0">{{ total }}/{{ max }}</span>
   </div>
 
   <!-- Empty, pointer devices: one large drop zone / click target -->
   <button
-    *ngIf="files.length === 0"
+    *ngIf="total === 0"
     type="button"
     class="pu-drop pu-pointer-only"
     (click)="openPicker()"
@@ -32,7 +32,7 @@
   </button>
 
   <!-- Empty, touch devices: camera first, gallery second -->
-  <div *ngIf="files.length === 0" class="pu-drop pu-drop--touch pu-touch-only">
+  <div *ngIf="total === 0" class="pu-drop pu-drop--touch pu-touch-only">
     <span class="pu-drop-icon" aria-hidden="true"><i class="bi bi-camera"></i></span>
     <span class="pu-drop-title">Add photos</span>
     <span class="pu-drop-sub">Up to {{ max }} · use the camera or your gallery</span>
@@ -47,26 +47,28 @@
   </div>
 
   <!-- Filled: main photo (full width) + strip of the others + add tile -->
-  <ul *ngIf="files.length > 0" class="pu-grid" role="list">
+  <ul *ngIf="total > 0" class="pu-grid" role="list" [class.pu-grid--busy]="existingBusy">
+    <!-- Stored photos (edit dialogs): changes go to the parent, which calls the API -->
     <li
-      *ngFor="let file of files; let i = index; trackBy: trackByFile"
+      *ngFor="let photo of existing; let i = index; trackBy: trackByPhoto"
       class="pu-thumb"
       [class.pu-thumb--main]="i === 0"
       [class.pu-thumb--dragging]="dragIndex === i"
       [class.pu-thumb--drop-target]="dropIndex === i && dragIndex !== i"
+      [class.pu-thumb--fixed]="!isEditable(photo)"
       tabindex="0"
-      draggable="true"
-      [attr.aria-label]="'Photo ' + (i + 1) + ' of ' + files.length + (i === 0 ? ', main photo' : '') + '. Shift plus arrow keys to move.'"
+      [attr.draggable]="isEditable(photo) && !existingBusy"
+      [attr.aria-label]="'Photo ' + (i + 1) + ' of ' + total + (i === 0 ? ', main photo' : '') + (isEditable(photo) ? '. Shift plus arrow keys to move.' : '')"
       (keydown)="onThumbKeydown($event, i)"
       (dragstart)="onThumbDragStart($event, i)"
       (dragover)="onThumbDragOver($event, i)"
       (drop)="onThumbDrop($event, i)"
       (dragend)="onThumbDragEnd()"
     >
-      <img [src]="previewUrl(file)" alt="" draggable="false" />
+      <img [src]="photo.url" alt="" draggable="false" />
       <span *ngIf="i === 0" class="pu-main-badge"><i class="bi bi-star-fill" aria-hidden="true"></i>Main photo</span>
       <button
-        *ngIf="i > 0"
+        *ngIf="canMakeMain(i)"
         type="button"
         class="pu-thumb-btn pu-thumb-btn--main"
         (click)="makeMain(i)"
@@ -74,10 +76,57 @@
         title="Make main photo"
       ><i class="bi bi-star" aria-hidden="true"></i></button>
       <button
+        *ngIf="canRotate && isEditable(photo)"
+        type="button"
+        class="pu-thumb-btn pu-thumb-btn--rotate"
+        (click)="rotate(i)"
+        [disabled]="rotatingId !== null || existingBusy"
+        [attr.aria-label]="'Rotate photo ' + (i + 1) + ' clockwise'"
+        title="Rotate clockwise"
+      ><i class="bi" [ngClass]="rotatingId === photo.id ? 'bi-hourglass-split' : 'bi-arrow-clockwise'" aria-hidden="true"></i></button>
+      <button
+        *ngIf="isEditable(photo)"
         type="button"
         class="pu-thumb-btn pu-thumb-btn--remove"
         (click)="remove(i)"
-        [attr.aria-label]="'Remove photo ' + (i + 1)"
+        [disabled]="existingBusy"
+        [attr.aria-label]="'Delete photo ' + (i + 1)"
+        title="Delete"
+      ><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </li>
+
+    <!-- New files (uploaded on Save in edit dialogs) -->
+    <li
+      *ngFor="let file of files; let j = index; trackBy: trackByFile"
+      class="pu-thumb"
+      [class.pu-thumb--main]="existing.length + j === 0"
+      [class.pu-thumb--dragging]="dragIndex === existing.length + j"
+      [class.pu-thumb--drop-target]="dropIndex === existing.length + j && dragIndex !== existing.length + j"
+      tabindex="0"
+      draggable="true"
+      [attr.aria-label]="'Photo ' + (existing.length + j + 1) + ' of ' + total + (existing.length + j === 0 ? ', main photo' : '') + (existing.length ? ', new' : '') + '. Shift plus arrow keys to move.'"
+      (keydown)="onThumbKeydown($event, existing.length + j)"
+      (dragstart)="onThumbDragStart($event, existing.length + j)"
+      (dragover)="onThumbDragOver($event, existing.length + j)"
+      (drop)="onThumbDrop($event, existing.length + j)"
+      (dragend)="onThumbDragEnd()"
+    >
+      <img [src]="previewUrl(file)" alt="" draggable="false" />
+      <span *ngIf="existing.length + j === 0" class="pu-main-badge"><i class="bi bi-star-fill" aria-hidden="true"></i>Main photo</span>
+      <span *ngIf="existing.length > 0" class="pu-new-badge">New</span>
+      <button
+        *ngIf="canMakeMain(existing.length + j)"
+        type="button"
+        class="pu-thumb-btn pu-thumb-btn--main"
+        (click)="makeMain(existing.length + j)"
+        [attr.aria-label]="'Make photo ' + (existing.length + j + 1) + ' the main photo'"
+        title="Make main photo"
+      ><i class="bi bi-star" aria-hidden="true"></i></button>
+      <button
+        type="button"
+        class="pu-thumb-btn pu-thumb-btn--remove"
+        (click)="remove(existing.length + j)"
+        [attr.aria-label]="'Remove photo ' + (existing.length + j + 1)"
         title="Remove"
       ><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </li>
@@ -92,7 +141,7 @@
   </ul>
 
   <!-- Filled, touch devices: keep shooting until the limit -->
-  <div *ngIf="files.length > 0 && remaining > 0" class="pu-actions pu-actions--filled pu-touch-only">
+  <div *ngIf="total > 0 && remaining > 0" class="pu-actions pu-actions--filled pu-touch-only">
     <button type="button" class="ui-btn ui-btn--primary pu-action" (click)="openCamera()">
       <i class="bi bi-camera" aria-hidden="true"></i>Take another
     </button>
@@ -102,11 +151,12 @@
   </div>
 
   <p class="pu-hint" [id]="id + '-hint'">
-    <ng-container *ngIf="files.length > 1; else emptyHint">
+    <ng-container *ngIf="total > 1; else emptyHint">
       <span class="pu-pointer-only-inline">{{ hint }}</span>
       <span class="pu-touch-only-inline">Tap <i class="bi bi-star" aria-hidden="true"></i><span class="sr-only">the star</span> to make a photo the main one.</span>
     </ng-container>
     <ng-template #emptyHint>JPG, PNG or HEIC. The first photo becomes the main one.</ng-template>
+    <ng-container *ngIf="existing.length > 0 && files.length > 0"> New photos are uploaded when you save.</ng-container>
   </p>
   <p *ngIf="notice" class="pu-notice" role="status">{{ notice }}</p>
 
