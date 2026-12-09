@@ -193,14 +193,17 @@
           </small>
         </div>
 
-        <div class="step-nav mt-6">
-          <button type="button" class="btn-step-back" (click)="goToPrevStep()">
-            <i class="bi bi-arrow-left mr-2"></i> Back
-          </button>
-          <button type="submit" class="btn-step-next" [disabled]="isSubmitting">
-            <i [class]="isSubmitting ? 'bi bi-arrow-repeat spin mr-2' : 'bi bi-person-plus mr-2'"></i>
-            {{ isSubmitting ? 'Creating…' : 'Create Account' }}
-          </button>
+        <div class="mt-6">
+          <app-turnstile #captcha action="register"></app-turnstile>
+          <div class="step-nav">
+            <button type="button" class="btn-step-back" (click)="goToPrevStep()">
+              <i class="bi bi-arrow-left mr-2"></i> Back
+            </button>
+            <button type="submit" class="btn-step-next" [disabled]="isSubmitting || !captcha.ready">
+              <i [class]="isSubmitting ? 'bi bi-arrow-repeat spin mr-2' : 'bi bi-person-plus mr-2'"></i>
+              {{ isSubmitting ? 'Creating…' : 'Create Account' }}
+            </button>
+          </div>
         </div>
 
         <ng-container *ngIf="selectedAccountType === 'pet_seeker'">

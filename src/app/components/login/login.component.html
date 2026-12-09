@@ -67,9 +67,12 @@
         <a href="javascript:void(0)" (click)="showForgotPassword = true" class="forgot-password-link">Forgot password?</a>
       </div>
 
-      <button type="submit" class="w-full auth-submit-btn">
-        <i class="bi bi-box-arrow-in-right mr-2" aria-hidden="true"></i>Sign In
-      </button>
+      <div>
+        <app-turnstile #loginCaptcha action="login"></app-turnstile>
+        <button type="submit" class="w-full auth-submit-btn" [disabled]="isSubmitting || !loginCaptcha.ready">
+          <i class="bi bi-box-arrow-in-right mr-2" aria-hidden="true"></i>Sign In
+        </button>
+      </div>
 
       <div class="divider">
         <span>or</span>
@@ -152,10 +155,11 @@
       <div *ngIf="forgotPasswordError" class="p-3 mb-4 bg-red-50 text-red-700 rounded-lg text-sm">
         {{ forgotPasswordError }}
       </div>
+      <app-turnstile #forgotCaptcha action="forgot-password"></app-turnstile>
       <button
         type="button"
         class="w-full auth-submit-btn"
-        [disabled]="forgotPasswordLoading || !forgotPasswordEmail"
+        [disabled]="forgotPasswordLoading || !forgotPasswordEmail || !forgotCaptcha.ready"
         (click)="submitForgotPassword()">
         <i class="bi bi-send mr-2" *ngIf="!forgotPasswordLoading"></i>
         <i class="bi bi-arrow-repeat animate-spin mr-2" *ngIf="forgotPasswordLoading"></i>

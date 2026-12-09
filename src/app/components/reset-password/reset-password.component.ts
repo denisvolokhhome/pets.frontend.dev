@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { TurnstileComponent } from '../turnstile/turnstile.component';
+import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
 @Component({
   standalone: false,
@@ -10,6 +12,7 @@ import { AuthService } from '../../services/auth.service';
   styleUrls: ['./reset-password.component.css']
 })
 export class ResetPasswordComponent implements OnInit {
+  @ViewChild('captcha') captcha?: TurnstileComponent;
   form: FormGroup;
   token: string = '';
   isLoading = false;
@@ -44,14 +47,16 @@ export class ResetPasswordComponent implements OnInit {
     }
     this.isLoading = true;
     this.errorMsg = null;
-    this.authService.resetPassword(this.token, password).subscribe({
+    this.authService.resetPassword(this.token, password, this.captcha?.consume()).subscribe({
       next: () => {
         this.success = true;
         this.isLoading = false;
       },
       error: (err) => {
         this.isLoading = false;
-        if (err.status === 400) {
+        if (isCaptchaError(err)) {
+          this.errorMsg = CAPTCHA_FAILED_MESSAGE;
+        } else if (err.status === 400) {
           this.errorMsg = 'This reset link has expired or is invalid. Please request a new one.';
         } else {
           this.errorMsg = 'Something went wrong. Please try again.';

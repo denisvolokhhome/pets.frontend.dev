@@ -1,10 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../services/toast.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { environment } from 'src/environments/environment';
 import { rememberPostSignupRedirect } from 'src/app/utils/format-utils';
+import { TurnstileComponent } from '../turnstile/turnstile.component';
+import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
 @Component({
   standalone: false,
@@ -13,6 +15,8 @@ import { rememberPostSignupRedirect } from 'src/app/utils/format-utils';
   styleUrls: ['./register.component.css'],
 })
 export class RegisterComponent implements OnInit {
+  @ViewChild('captcha') captcha?: TurnstileComponent;
+
   constructor(
     private builder: FormBuilder,
     private toastr: ToastService,
@@ -203,7 +207,9 @@ export class RegisterComponent implements OnInit {
 
     const handleError = (error: any) => {
       this.isSubmitting = false;
-      if (error.error?.detail === 'REGISTER_SSO_ACCOUNT_EXISTS' || error.status === 409) {
+      if (isCaptchaError(error)) {
+        this.toastr.error(CAPTCHA_FAILED_MESSAGE, 'Security Check');
+      } else if (error.error?.detail === 'REGISTER_SSO_ACCOUNT_EXISTS' || error.status === 409) {
         this.toastr.info('An account with this email was created using Google Sign-In. Please sign in with Google.', 'Account Exists');
         this.router.navigate(['login'], { queryParams: { hint: 'sso' } });
       } else if (error.error?.detail === 'REGISTER_USER_ALREADY_EXISTS' || (error.status === 400 && error.error?.detail?.includes('already exists'))) {
@@ -218,13 +224,14 @@ export class RegisterComponent implements OnInit {
       }
     };
 
+    const captchaToken = this.captcha?.consume();
     if (this.selectedAccountType === 'service') {
-      this.service.RegisterServiceProvider({ ...formValue, category_ids: [] })
+      this.service.RegisterServiceProvider({ ...formValue, category_ids: [] }, captchaToken)
         .subscribe({ next: handleSuccess, error: handleError });
     } else if (this.selectedAccountType === 'breeder') {
-      this.service.RegisterUser(formValue).subscribe({ next: handleSuccess, error: handleError });
+      this.service.RegisterUser(formValue, captchaToken).subscribe({ next: handleSuccess, error: handleError });
     } else {
-      this.service.RegisterPetSeeker(formValue).subscribe({ next: handleSuccess, error: handleError });
+      this.service.RegisterPetSeeker(formValue, captchaToken).subscribe({ next: handleSuccess, error: handleError });
     }
   }
 

@@ -470,3 +470,12 @@
 .forgot-modal {
   max-width: 440px;
 }
+
+/* Disabled while submitting or while the Turnstile check runs */
+.auth-submit-btn:disabled,
+.auth-submit-btn:disabled:hover {
+  background: var(--clay);
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}

@@ -1,16 +1,19 @@
-import { Component, Input, Output, EventEmitter, OnInit, HostListener, ElementRef, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, HostListener, ElementRef, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
+import { TurnstileComponent } from '../turnstile/turnstile.component';
+import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
 @Component({
   selector: 'app-guest-prompt-modal',
   standalone: true,
   imports: [
     CommonModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    TurnstileComponent
   ],
   templateUrl: './guest-prompt-modal.component.html',
   styleUrls: ['./guest-prompt-modal.component.css']
@@ -21,6 +24,8 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
   @Input() offspringId?: string;
   @Input() offspringName?: string;
   @Output() authSuccess = new EventEmitter<void>();
+  /** The login or register form's Turnstile check (one form shows at a time). */
+  @ViewChild('captcha') captcha?: TurnstileComponent;
 
   loginForm: FormGroup;
   registerForm: FormGroup;
@@ -104,7 +109,7 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
       password: this.loginForm.value.password
     };
 
-    this.authService.LoginUser(loginData).subscribe({
+    this.authService.LoginUser(loginData, this.captcha?.consume()).subscribe({
       next: (response) => {
         this.toastService.success('Login successful!', 'Welcome back');
         this.isLoggingIn = false;
@@ -114,7 +119,7 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
       error: (error) => {
         console.error('Login error:', error);
         this.toastService.error(
-          error.message || 'Invalid email or password',
+          isCaptchaError(error) ? CAPTCHA_FAILED_MESSAGE : (error.message || 'Invalid email or password'),
           'Login Failed'
         );
         this.isLoggingIn = false;
@@ -138,9 +143,10 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
     };
 
     // Use appropriate registration method based on user type
+    const captchaToken = this.captcha?.consume();
     const registerObservable = this.registerForm.value.isBreeder
-      ? this.authService.RegisterUser(registerData)
-      : this.authService.RegisterPetSeeker(registerData);
+      ? this.authService.RegisterUser(registerData, captchaToken)
+      : this.authService.RegisterPetSeeker(registerData, captchaToken);
 
     registerObservable.subscribe({
       next: (response) => {
@@ -155,7 +161,10 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
           password: this.registerForm.value.password
         };
         
-        this.authService.LoginUser(loginData).subscribe({
+        // Turnstile tokens are single use: wait for the fresh one the widget
+        // started on submit (null when the check is off).
+        const nextToken = this.captcha ? this.captcha.nextToken() : Promise.resolve(null);
+        nextToken.then(token => this.authService.LoginUser(loginData, token).subscribe({
           next: () => {
             this.isRegistering = false;
             this.closeModal();
@@ -167,7 +176,7 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
             this.closeModal();
             this.toastService.info('Please log in with your new account', 'Registration Complete');
           }
-        });
+        }));
       },
       error: (error) => {
         console.error('Registration error:', error);
@@ -180,7 +189,7 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
           this.router.navigate(['/login'], { queryParams: { hint: 'sso' } });
         } else {
           this.toastService.error(
-            error.message || 'Failed to create account',
+            isCaptchaError(error) ? CAPTCHA_FAILED_MESSAGE : (error.message || 'Failed to create account'),
             'Registration Failed'
           );
         }

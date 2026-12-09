@@ -1,9 +1,12 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DataService } from '../../../services/data.service';
 import { AuthService } from '../../../services/auth.service';
 import { IUser } from '../../../models/user';
 import { ToastService } from '../../../services/toast.service';
+import { TurnstileComponent } from '../../turnstile/turnstile.component';
+import { environment } from 'src/environments/environment';
+import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../../services/turnstile.interceptor';
 
 @Component({
   standalone: false,
@@ -12,6 +15,11 @@ import { ToastService } from '../../../services/toast.service';
   styleUrls: ['./general-settings.component.css']
 })
 export class GeneralSettingsComponent implements OnInit {
+  @ViewChild('resetCaptcha') resetCaptcha?: TurnstileComponent;
+  /** forgot-password is Turnstile-protected; the widget mounts on first use. */
+  resetCaptchaOpen = false;
+  resetSending = false;
+
   profileForm: FormGroup;
   isLoading: boolean = false;
   saveSuccess: boolean = false;
@@ -182,16 +190,34 @@ export class GeneralSettingsComponent implements OnInit {
     });
   }
 
-  sendPasswordReset(): void {
-    if (this.resetEmailSent || !this.currentUser?.email) return;
-    // Set before the request (both outcomes end in "sent") so repeat clicks can't send several emails.
-    this.resetEmailSent = true;
-    this.authService.forgotPassword(this.currentUser.email).subscribe({
+  async sendPasswordReset(): Promise<void> {
+    if (this.resetEmailSent || this.resetSending || !this.currentUser?.email) return;
+    const email = this.currentUser.email;
+    // Block repeat clicks while the request (and its Turnstile check) runs.
+    this.resetSending = true;
+    let captchaToken: string | null = null;
+    if (environment.enableTurnstile) {
+      this.resetCaptchaOpen = true;
+      this.cdr.detectChanges();
+      captchaToken = (await this.resetCaptcha?.nextToken()) ?? null;
+    }
+    this.authService.forgotPassword(email, captchaToken).subscribe({
       next: () => {
+        this.resetSending = false;
+        this.resetEmailSent = true;
+        this.resetCaptchaOpen = false;
         this.toastr.success('Password reset email sent. Check your inbox.', 'Email Sent');
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
+        this.resetSending = false;
+        this.resetCaptchaOpen = false;
+        if (isCaptchaError(err)) {
+          this.toastr.error(CAPTCHA_FAILED_MESSAGE, 'Security Check');
+          this.cdr.detectChanges();
+          return;
+        }
+        this.resetEmailSent = true;
         this.toastr.success('If the account exists, a reset email has been sent.', 'Email Sent');
         this.cdr.detectChanges();
       }

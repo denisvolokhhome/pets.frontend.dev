@@ -299,3 +299,12 @@
   font-size: 0.875rem;
   flex-shrink: 0;
 }
+
+/* Disabled while submitting or while the Turnstile check runs */
+.auth-submit-btn:disabled,
+.auth-submit-btn:disabled:hover {
+  background: var(--clay);
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}

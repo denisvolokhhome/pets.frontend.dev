@@ -19,10 +19,13 @@
         <label class="input-label" for="gpm-login-password">Password</label>
         <input type="password" formControlName="password" placeholder="Enter your password" class="input-field" id="gpm-login-password" />
       </div>
-      <button type="submit" class="auth-submit-btn" [disabled]="loginForm.invalid || isLoggingIn">
-        <i [class]="isLoggingIn ? 'bi bi-arrow-repeat spin' : 'bi bi-box-arrow-in-right'"></i>
-        {{ isLoggingIn ? 'Signing in…' : 'Sign In' }}
-      </button>
+      <div>
+        <app-turnstile #captcha action="login"></app-turnstile>
+        <button type="submit" class="auth-submit-btn w-full" [disabled]="loginForm.invalid || isLoggingIn || !captcha.ready">
+          <i [class]="isLoggingIn ? 'bi bi-arrow-repeat spin' : 'bi bi-box-arrow-in-right'"></i>
+          {{ isLoggingIn ? 'Signing in…' : 'Sign In' }}
+        </button>
+      </div>
       <div class="auth-footer">
         <p class="auth-footer-text">Don't have an account? <a class="auth-link" (click)="closeModal(); router.navigate(['/register'], { queryParams: { type: 'pet_seeker', returnUrl: router.url } })">Register here</a></p>
       </div>
@@ -61,10 +64,13 @@
           I accept the <a href="/terms" target="_blank" class="auth-link">Terms</a> and <a href="/privacy" target="_blank" class="auth-link">Privacy Policy</a>
         </label>
       </div>
-      <button type="submit" class="auth-submit-btn" [disabled]="registerForm.invalid || isRegistering">
-        <i [class]="isRegistering ? 'bi bi-arrow-repeat spin' : 'bi bi-person-plus'"></i>
-        {{ isRegistering ? 'Creating…' : 'Create Account' }}
-      </button>
+      <div>
+        <app-turnstile #captcha action="register"></app-turnstile>
+        <button type="submit" class="auth-submit-btn w-full" [disabled]="registerForm.invalid || isRegistering || !captcha.ready">
+          <i [class]="isRegistering ? 'bi bi-arrow-repeat spin' : 'bi bi-person-plus'"></i>
+          {{ isRegistering ? 'Creating…' : 'Create Account' }}
+        </button>
+      </div>
       <div class="auth-footer">
         <p class="auth-footer-text">Already have an account? <a class="auth-link" (click)="switchToLogin()">Sign in here</a></p>
       </div>

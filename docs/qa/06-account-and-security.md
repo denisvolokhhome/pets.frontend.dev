@@ -46,6 +46,17 @@ Use a throwaway email — the lock applies to that address (and to your IP) for 
 | 18b | Submit an 11th time. | Red toast **"Sign-In Paused — Too many sign-in attempts. Please wait 15 minutes and try again."** and the same text in the Login Failed box. | |
 | 18c | Sign in as Jordan with the correct password (same browser). | Works — a successful sign-in is never blocked by another account's failures (unless 20+ failures came from your network). | |
 
+## C3. Bot check (Cloudflare Turnstile)
+
+Only where Turnstile is on (`enableTurnstile` in the frontend build and `ENABLE_TURNSTILE=true` on the backend; dev uses Cloudflare's always-pass test key). Where it is off, none of this shows and forms submit as before.
+
+| # | Action | Expected result | Pass |
+|---|--------|-----------------|------|
+| 18d | Signed out, open Sign In on a phone (~390px). | Under the fields a one-line "Running a quick security check…" shows for a moment, with **Sign In** greyed out; then the line disappears and the button unlocks. No checkbox box, no extra empty space, no horizontal scroll. | |
+| 18e | Enter a wrong password, submit, then submit again. | Each attempt shows "Invalid email or password"; the button greys out briefly between attempts while a fresh check runs. | |
+| 18f | Repeat 18d on Sign up (breeder and pet seeker), **Forgot password?**, the reset-password page, the "Sign In Required" dialog (both tabs) and Settings → **Send reset email**. | Same short check before submit; every request succeeds. | |
+| 18g | *(Dev team assists)* Block `challenges.cloudflare.com` in DevTools and reload Sign In. | Red "Security check didn't load." with **Try again**; the button stays greyed out. | |
+
 ## D. Role separation
 
 | # | Action | Expected result | Pass |
