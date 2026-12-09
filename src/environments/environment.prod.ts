@@ -11,8 +11,8 @@ export const environment = {
   enableServiceProviders: false,
   enableWaitlist: false,
   enableBilling: false,
-  // Cloudflare Turnstile: off until real keys exist. Must match ENABLE_TURNSTILE
-  // in delivery/docker-compose.prod.yml; set the real site key here when enabling.
-  enableTurnstile: false,
-  turnstileSiteKey: '',
+  // Cloudflare Turnstile: must match ENABLE_TURNSTILE in delivery/docker-compose.prod.yml.
+  // The site key is public; the secret lives only on the server (TURNSTILE_SECRET_KEY).
+  enableTurnstile: true,
+  turnstileSiteKey: '0x4AAAAAAGm2t9rV4vst9zeG',
 };
