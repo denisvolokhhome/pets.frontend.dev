@@ -1,9 +1,11 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ToastService } from '../../services/toast.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TurnstileComponent } from '../turnstile/turnstile.component';
+import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
 @Component({
   standalone: false,
@@ -12,6 +14,8 @@ import { HttpErrorResponse } from '@angular/common/http';
   styleUrls: ['./pet-seeker-registration.component.css'],
 })
 export class PetSeekerRegistrationComponent {
+  @ViewChild('captcha') captcha?: TurnstileComponent;
+
   constructor(
     private builder: FormBuilder,
     private toastr: ToastService,
@@ -81,7 +85,7 @@ export class PetSeekerRegistrationComponent {
         name: this.registerForm.value.name || undefined, // Send undefined if empty
       };
 
-      this.service.RegisterPetSeeker(formValue).subscribe({
+      this.service.RegisterPetSeeker(formValue, this.captcha?.consume()).subscribe({
         next: (response: any) => {
           // Store JWT token
           if (response.access_token) {
@@ -99,7 +103,9 @@ export class PetSeekerRegistrationComponent {
           console.error('Error detail:', error.error?.detail);
           console.error('Error status:', error.status);
 
-          if (error.error?.detail === 'REGISTER_SSO_ACCOUNT_EXISTS' || error.status === 409) {
+          if (isCaptchaError(error)) {
+            this.toastr.error(CAPTCHA_FAILED_MESSAGE, 'Security Check');
+          } else if (error.error?.detail === 'REGISTER_SSO_ACCOUNT_EXISTS' || error.status === 409) {
             this.toastr.info(
               'An account with this email was created using Google Sign-In. Please sign in with Google.',
               'Account Exists'

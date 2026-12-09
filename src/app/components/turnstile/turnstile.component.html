@@ -1,0 +1,15 @@
+<div *ngIf="enabled" class="turnstile" role="group" aria-label="Security check">
+  <div #host class="turnstile__widget" [class.turnstile__widget--open]="status === 'challenge'"></div>
+  <p class="turnstile__status" aria-live="polite" *ngIf="!token">
+    <ng-container [ngSwitch]="status">
+      <ng-container *ngSwitchCase="'error'">
+        <span class="turnstile__error">Security check didn't load.</span>
+        <button type="button" class="ui-link turnstile__retry" (click)="reset()">Try again</button>
+      </ng-container>
+      <ng-container *ngSwitchCase="'challenge'">Confirm you're human to continue.</ng-container>
+      <ng-container *ngSwitchDefault>
+        <span class="turnstile__spinner" aria-hidden="true"></span>Running a quick security check…
+      </ng-container>
+    </ng-container>
+  </p>
+</div>

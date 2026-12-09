@@ -67,6 +67,8 @@ import { OffspringModalComponent } from './components/offspring-modal/offspring-
 import { NotificationIconComponent } from './components/notification-icon/notification-icon.component';
 import { MessagesListComponent } from './components/settings/messages-list/messages-list.component';
 import { MessageDetailComponent } from './components/settings/message-detail/message-detail.component';
+import { TurnstileComponent } from './components/turnstile/turnstile.component';
+import { TurnstileInterceptor } from './services/turnstile.interceptor';
 import { PetSeekerRegistrationComponent } from './components/pet-seeker-registration/pet-seeker-registration.component';
 import { GuestToAccountComponent } from './components/guest-to-account/guest-to-account.component';
 import { AuthCallbackComponent } from './components/auth-callback/auth-callback.component';
@@ -257,6 +259,7 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     OffspringCardComponent,
     OffspringEditComponent,
     PageHeaderComponent,
+    TurnstileComponent,
     PetDocumentsComponent,
     OffspringDocumentsComponent,
     GuestPromptModalComponent,
@@ -268,6 +271,8 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     provideHttpClient(withInterceptorsFromDi()),
     // Attaches the JWT and signs the user out when the API answers 401
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
+    // Adds X-Turnstile-Token to the captcha-protected auth requests
+    { provide: HTTP_INTERCEPTORS, useClass: TurnstileInterceptor, multi: true },
     MessageService,
     // Sentry: replace the default Angular ErrorHandler so uncaught errors are reported
     {

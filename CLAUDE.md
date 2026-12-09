@@ -51,7 +51,9 @@ Feature flags are **build-time** and must match the backend's `.env`:
 - `enableWaitlist` ↔ `ENABLE_WAITLIST`
 - `enableBilling` ↔ `ENABLE_BILLING`: hides the home pricing section, the Pricing links in the top menu, Settings → Subscription (`BillingGuard`) and the import wizard's plan-limit check.
 
-All three flags are currently `false`. Hide flagged UI by checking `environment.<flag>` in components. Gate flagged routes with a guard like `WaitlistGuard`, composed before the role guard (`canActivate: [WaitlistGuard, BreederGuard]`). When you add or change a flag, update all four environment files, and keep `environment.prod.ts` in sync with the `ENABLE_*` values in the backend's `delivery/docker-compose.prod.yml`.
+- `enableTurnstile` + `turnstileSiteKey` ↔ `ENABLE_TURNSTILE` + `TURNSTILE_SECRET_KEY`: Cloudflare Turnstile on login, all registration variants, forgot/reset password. The dev, development and waitlist configs use Cloudflare's always-pass test site key; `prod` keeps it off with an empty key until real keys exist.
+
+The service provider, waitlist and billing flags are currently `false`. Turnstile works through the standalone `app-turnstile` component (renders nothing when the flag is off; `ready` gates the submit button; `consume()` hands out the single-use token and starts a fresh check) and `TurnstileInterceptor`, which sends the token as the `X-Turnstile-Token` header only on requests whose `HttpContext` carries it (`withTurnstile(token)` in `AuthService`). Backend answers 400 `captcha_failed` on a missing or bad token (`isCaptchaError`). In e2e, mock the API by host or path predicate, not `**/api/**`: Turnstile's own challenge URLs contain `/api/`. Hide flagged UI by checking `environment.<flag>` in components. Gate flagged routes with a guard like `WaitlistGuard`, composed before the role guard (`canActivate: [WaitlistGuard, BreederGuard]`). When you add or change a flag, update all four environment files, and keep `environment.prod.ts` in sync with the `ENABLE_*` values in the backend's `delivery/docker-compose.prod.yml`.
 
 ## Architecture
 

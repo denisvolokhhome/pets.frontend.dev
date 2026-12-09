@@ -9,6 +9,7 @@ import { OAuthService } from './oauth.service';
 
 
 import { MOBILE_SIGNIN_PATH } from '../models/mobile-signin';
+import { withTurnstile } from './turnstile.interceptor';
 
 @Injectable({
   providedIn: 'root',
@@ -28,27 +29,27 @@ export class AuthService {
   apiurl= environment.API_URL;
   response: any;
 
-  RegisterUser(input: any) {
+  RegisterUser(input: any, captchaToken?: string | null) {
     // FastAPI expects JSON format with email, password, and name
     const payload = {
       email: input.email,
       password: input.password,
       name: input.name
     };
-    return this.http.post(this.apiurl + '/auth/register', payload);
+    return this.http.post(this.apiurl + '/auth/register', payload, { context: withTurnstile(captchaToken) });
   }
 
-  RegisterPetSeeker(input: any) {
+  RegisterPetSeeker(input: any, captchaToken?: string | null) {
     // Register pet seeker with simplified form
     const payload = {
       email: input.email,
       password: input.password,
       name: input.name
     };
-    return this.http.post(this.apiurl + '/auth/register/pet-seeker', payload);
+    return this.http.post(this.apiurl + '/auth/register/pet-seeker', payload, { context: withTurnstile(captchaToken) });
   }
 
-  RegisterServiceProvider(input: any) {
+  RegisterServiceProvider(input: any, captchaToken?: string | null) {
     // Register service provider with category selections
     const payload = {
       email: input.email,
@@ -56,26 +57,26 @@ export class AuthService {
       name: input.name,
       category_ids: input.category_ids
     };
-    return this.http.post(this.apiurl + '/auth/register/service-provider', payload);
+    return this.http.post(this.apiurl + '/auth/register/service-provider', payload, { context: withTurnstile(captchaToken) });
   }
 
-  ConvertGuestToAccount(input: any) {
+  ConvertGuestToAccount(input: any, captchaToken?: string | null) {
     // Convert guest message sender to registered account
     const payload = {
       email: input.email,
       password: input.password,
       name: input.name
     };
-    return this.http.post(this.apiurl + '/auth/register/from-message', payload);
+    return this.http.post(this.apiurl + '/auth/register/from-message', payload, { context: withTurnstile(captchaToken) });
   }
 
-  LoginUser(input: any) {
+  LoginUser(input: any, captchaToken?: string | null) {
     // FastAPI expects form data for login
     const formData = new FormData();
     formData.append('username', input.email); // FastAPI uses 'username' field
     formData.append('password', input.password);
     
-    return this.http.post(this.apiurl + '/auth/jwt/login', formData).pipe(
+    return this.http.post(this.apiurl + '/auth/jwt/login', formData, { context: withTurnstile(captchaToken) }).pipe(
       tap((response: any) => {
         // Store the JWT token
         if (response.access_token) {
@@ -238,8 +239,8 @@ export class AuthService {
   /**
    * Request password reset email
    */
-  forgotPassword(email: string): Observable<any> {
-    return this.http.post(this.apiurl + '/auth/forgot-password', { email });
+  forgotPassword(email: string, captchaToken?: string | null): Observable<any> {
+    return this.http.post(this.apiurl + '/auth/forgot-password', { email }, { context: withTurnstile(captchaToken) });
   }
 
   /**
@@ -261,8 +262,11 @@ export class AuthService {
   /**
    * Reset password using token from email
    */
-  resetPassword(token: string, password: string): Observable<any> {
-    return this.http.post(this.apiurl + '/auth/reset-password', { token, password }, { responseType: 'text' });
+  resetPassword(token: string, password: string, captchaToken?: string | null): Observable<any> {
+    return this.http.post(this.apiurl + '/auth/reset-password', { token, password }, {
+      responseType: 'text',
+      context: withTurnstile(captchaToken),
+    });
   }
 
   /**

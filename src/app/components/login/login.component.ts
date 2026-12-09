@@ -1,9 +1,11 @@
-import { Component, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, ChangeDetectorRef, HostListener, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ToastService } from '../../services/toast.service';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { TurnstileComponent } from '../turnstile/turnstile.component';
+import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
 @Component({
   standalone: false,
@@ -13,6 +15,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 })
 export class LoginComponent {
+  @ViewChild('loginCaptcha') loginCaptcha?: TurnstileComponent;
+  @ViewChild('forgotCaptcha') forgotCaptcha?: TurnstileComponent;
+
   @HostListener('document:keydown.escape')
   onEscape() {
     if (this.showUserTypeModal) this.showUserTypeModal = false;
@@ -128,7 +133,7 @@ export class LoginComponent {
       this.isSubmitting = true;
       this.loginError = null;
       
-      this.service.LoginUser(this.loginForm.value).subscribe({
+      this.service.LoginUser(this.loginForm.value, this.loginCaptcha?.consume()).subscribe({
         next: (res: any) => {
           this.response = res;
 
@@ -180,6 +185,9 @@ export class LoginComponent {
                   tapToDismiss: true
                 }
               );
+            } else if (isCaptchaError(err)) {
+              this.loginError = CAPTCHA_FAILED_MESSAGE;
+              this.toastr.error(CAPTCHA_FAILED_MESSAGE, 'Security Check');
             } else if (err.status === 400 && err.error?.detail === 'LOGIN_BAD_CREDENTIALS') {
               this.loginError = 'Invalid email or password';
               this.toastr.error(
@@ -239,7 +247,7 @@ export class LoginComponent {
     if (!this.forgotPasswordEmail) return;
     this.forgotPasswordLoading = true;
     this.forgotPasswordError = null;
-    this.service.forgotPassword(this.forgotPasswordEmail).subscribe({
+    this.service.forgotPassword(this.forgotPasswordEmail, this.forgotCaptcha?.consume()).subscribe({
       next: () => {
         this.forgotPasswordSent = true;
         this.forgotPasswordLoading = false;
@@ -247,7 +255,9 @@ export class LoginComponent {
       },
       error: (err) => {
         this.forgotPasswordLoading = false;
-        if (err?.status === 422) {
+        if (isCaptchaError(err)) {
+          this.forgotPasswordError = CAPTCHA_FAILED_MESSAGE;
+        } else if (err?.status === 422) {
           // Malformed address — say so instead of pretending an email was sent
           this.forgotPasswordError = 'Please enter a valid email address.';
         } else {
