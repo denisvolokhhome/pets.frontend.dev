@@ -10,13 +10,14 @@
 <!-- PrimeNG Toast for notifications -->
 <p-toast position="top-right" [life]="5000"></p-toast>
 
-<!-- Cookie Consent Banner -->
-<div class="cookie-banner" *ngIf="!cookiesAccepted" role="dialog" aria-label="Cookie consent">
-  <div class="cookie-content">
-    <i class="bi bi-shield-check cookie-icon"></i>
-    <p>Breedly uses essential cookies and browser storage to keep you signed in and remember your choices. No ads, no tracking. <a routerLink="/cookie-policy">Cookie Policy</a></p>
-  </div>
-  <button class="cookie-accept-btn" (click)="acceptCookies()">Got it</button>
+<!-- Cookie notice: compact, below every modal overlay, and it reserves its own
+     height at the bottom of the page so it never covers a control (see .cookie-banner) -->
+<div #cookieBanner class="cookie-banner" *ngIf="!cookiesAccepted"
+     [class.cookie-banner--above-tabbar]="isAuthenticated && !isPublicPage()"
+     role="region" aria-label="Cookie notice">
+  <i class="bi bi-shield-check cookie-icon" aria-hidden="true"></i>
+  <p class="cookie-text">Only essential cookies to keep you signed in. No ads, no tracking. <a routerLink="/cookie-policy">Cookie Policy</a></p>
+  <button type="button" class="cookie-accept-btn" (click)="acceptCookies()">Got it</button>
 </div>
 
 <!-- App-styled replacement for window.confirm() (see ConfirmService) -->

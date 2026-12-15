@@ -14,6 +14,15 @@ export default defineConfig({
     baseURL: 'http://localhost:4200',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // Start every test with the cookie notice already dismissed, like a returning
+    // visitor. e2e/cookie-banner.spec.ts opts out to test the notice itself.
+    storageState: {
+      cookies: [],
+      origins: ['http://localhost:4200', process.env['WAITLIST_BASE_URL'] ?? 'http://localhost:4300'].map(origin => ({
+        origin,
+        localStorage: [{ name: 'cookies_accepted', value: '1' }],
+      })),
+    },
   },
 
   projects: [

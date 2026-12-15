@@ -118,6 +118,12 @@ body {
   font-weight: 400;
 }
 
+/* Space reserved under the page while the cookie notice is shown (set by AppComponent),
+   so the message composer and form footers can always be scrolled out from under it. */
+body {
+  padding-bottom: var(--cookie-banner-space, 0px);
+}
+
 /* Angular Material's prebuilt theme puts Roboto on body.mat-typography and its
    headings with a higher specificity than the rules here, so re-assert the
    brand fonts on top of it (sizes stay as Material sets them). */
