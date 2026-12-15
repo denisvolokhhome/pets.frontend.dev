@@ -95,14 +95,6 @@
   --transition: 0.3s ease;
 }
 
-.mat-mdc-radio-button.mat-accent{
-  --mdc-radio-selected-pressed-icon-color:var(--accent-color-1)!important;
-  --mat-mdc-radio-checked-ripple-color:var(--accent-color-1)!important;
-  --mdc-radio-selected-pressed-icon-color:var(--accent-color-1)!important;
-  --mdc-radio-selected-icon-color:var(--accent-color-1)!important;
-  --mdc-radio-selected-hover-icon-color:var(--accent-color-1)!important;
-  --mdc-radio-selected-focus-icon-color:var(--accent-color-1)!important;
-}
 @import "~bootstrap-icons/font/bootstrap-icons.css";
 
 /* ===== Typography System ===== */
@@ -124,9 +116,10 @@ body {
   padding-bottom: var(--cookie-banner-space, 0px);
 }
 
-/* Angular Material's prebuilt theme puts Roboto on body.mat-typography and its
-   headings with a higher specificity than the rules here, so re-assert the
-   brand fonts on top of it (sizes stay as Material sets them). */
+/* src/mat-typography.css (the typography Angular Material's theme used to apply)
+   puts Roboto on body.mat-typography and its headings with a higher specificity
+   than the rules here, so re-assert the brand fonts on top of it (sizes stay as
+   that file sets them). */
 body.mat-typography,
 body.mat-typography p,
 body.mat-typography button,
@@ -867,10 +860,6 @@ app-quick-breeding-add .cdk-overlay-pane {
 }
 
 /* Ensure modals don't have unnecessary scrollbars */
-.mat-mdc-dialog-container .mdc-dialog__surface {
-  overflow: visible !important;
-}
-
 @media (max-width: 1280px) {
   app-pet-add .cdk-overlay-pane,
   app-pet-edit .cdk-overlay-pane {
@@ -885,10 +874,6 @@ app-quick-breeding-add .cdk-overlay-pane {
     max-width: 100vw !important;
     width: 100vw !important;
   }
-}
-
-.mdc-text-field--filled:not(.mdc-text-field--disabled){
-  background-color: unset;
 }
 
 

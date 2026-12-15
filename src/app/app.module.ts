@@ -16,26 +16,14 @@ import { UserComponent } from './components/user/user.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AuthInterceptor } from './services/auth.interceptor';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { LogoutComponent } from './components/logout/logout.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { LeftMenuComponent } from './components/left-menu/left-menu.component';
 import { PetsComponent } from './components/pets/pets.component';
 import { PetCardComponent } from './components/pet-card/pet-card.component';
-import { SubMenuComponent } from './components/sub-menu/sub-menu.component';
 import { PetGridComponent } from './components/pet-grid/pet-grid.component';
-import {MatButtonModule} from '@angular/material/button';
 import { PetAddComponent } from './components/pet-add/pet-add.component';
 import { ModalComponent } from './components/modal/modal.component';
-import {FloatLabelType, MatFormFieldModule} from '@angular/material/form-field';
-import {MatIconModule} from '@angular/material/icon';
-import {MatSelectModule} from '@angular/material/select';
-import {MatInputModule} from '@angular/material/input';
-import {MatRadioModule} from '@angular/material/radio';
-import {MatCheckboxModule} from '@angular/material/checkbox';
-import {MatNativeDateModule} from '@angular/material/core';
-import {MatDatepickerModule} from '@angular/material/datepicker';
-import {MatCardModule} from '@angular/material/card';
 import { SearchPetsPipe } from './pipes/search-pets.pipe';
 import { PetDeleteComponent } from './components/pet-delete/pet-delete.component';
 import { PetEditComponent } from './components/pet-edit/pet-edit.component';
@@ -153,7 +141,6 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     LeftMenuComponent,
     PetsComponent,
     PetCardComponent,
-    SubMenuComponent,
     PetGridComponent,
     PetAddComponent,
     ModalComponent,
@@ -234,17 +221,6 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     FormsModule,
     DragDropModule,
     ReactiveFormsModule,
-    BrowserAnimationsModule,
-    MatButtonModule,
-    MatCheckboxModule,
-    MatRadioModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatIconModule,
-    MatNativeDateModule,
-    MatDatepickerModule,
-    MatCardModule,
     TableModule,
     ButtonModule,
     InputTextModule,
