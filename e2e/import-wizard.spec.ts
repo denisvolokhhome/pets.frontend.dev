@@ -2,6 +2,7 @@ import { test, expect, Page, Locator } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import { billingEnabled, BILLING_OFF_REASON } from './support/flags';
 
 /**
  * E2E Tests for Import Wizard Component
@@ -10,6 +11,7 @@ import * as os from 'os';
  *
  * Tests mock backend APIs, navigate to the pets page, and programmatically
  * open the wizard modal to verify its UI behavior through Playwright.
+ * Tests tagged @billing cover the plan-limit UI and are skipped while billing is off.
  */
 
 const MOCK_BREEDER = {
@@ -134,7 +136,7 @@ test.describe('Import Wizard Component', () => {
     await expect(steps.first()).toHaveClass(/active/);
 
     // Download Template button present
-    await expect(modal.locator('.btn-download')).toBeVisible();
+    await expect(modal.getByRole('button', { name: 'Download Template' })).toBeVisible();
   });
 
   test('should navigate from Step 1 → Step 2 via Next button', async ({ page }) => {
@@ -159,7 +161,7 @@ test.describe('Import Wizard Component', () => {
     // Go back
     await modal.locator('button:has-text("Back")').click();
     await expect(modal.locator('.modal-subtitle')).toContainText('Step 1 of 3');
-    await expect(modal.locator('.btn-download')).toBeVisible();
+    await expect(modal.getByRole('button', { name: 'Download Template' })).toBeVisible();
   });
 
   test('should advance to Step 3 after successful import', async ({ page }) => {
@@ -240,17 +242,21 @@ test.describe('Import Wizard Component', () => {
 
     await setWizardState(page, {
       importResult: { created_count: 5, skipped_count: 2, errors: [], plan_limit_applied: false },
+      // "Not imported" is counted from the parsed file: 7 rows, 5 created
+      parsedRows: Array.from({ length: 7 }, (_, i) => (
+        { rowNumber: i + 1, name: `Pet${i + 1}`, isValid: true, willBeImported: true, errors: [] }
+      )),
       currentStep: 3,
     });
 
     const modal = wizard(page);
     const createdCard = modal.locator('.result-created');
     await expect(createdCard.locator('.result-count')).toHaveText('5');
-    await expect(createdCard.locator('.result-label')).toHaveText('Pets Created');
+    await expect(createdCard.locator('.result-label')).toHaveText('Pets created');
 
     const skippedCard = modal.locator('.result-skipped');
     await expect(skippedCard.locator('.result-count')).toHaveText('2');
-    await expect(skippedCard.locator('.result-label')).toHaveText('Rows Skipped');
+    await expect(skippedCard.locator('.result-label')).toHaveText('Rows not imported');
   });
 
   // ── Error List ────────────────────────────────────────────────
@@ -276,7 +282,7 @@ test.describe('Import Wizard Component', () => {
     const modal = wizard(page);
 
     // Toggle button visible with correct count
-    const toggleBtn = modal.locator('.btn-toggle-errors');
+    const toggleBtn = modal.getByRole('button', { name: /rows with errors/ });
     await expect(toggleBtn).toBeVisible();
     await expect(toggleBtn).toContainText('3 rows with errors');
 
@@ -319,7 +325,8 @@ test.describe('Import Wizard Component', () => {
 
   // ── Plan Limit Notice ────────────────────────────────────────
 
-  test('should show plan limit notice when plan_limit_applied is true', async ({ page }) => {
+  test('should show plan limit notice when plan_limit_applied is true', { tag: '@billing' }, async ({ page }) => {
+    test.skip(!billingEnabled, BILLING_OFF_REASON);
     await openImportWizard(page);
 
     await setWizardState(page, {
@@ -386,7 +393,7 @@ test.describe('Import Wizard Component', () => {
     await expect(modal).toBeVisible();
 
     // Scope the close button to the import wizard modal
-    await modal.locator('.close-button').click();
+    await modal.locator('.modal-header').getByRole('button', { name: 'Close' }).click();
     await expect(modal).not.toBeVisible();
   });
 
@@ -401,7 +408,8 @@ test.describe('Import Wizard Component', () => {
 
   // ── Step 2: Billing Limit Warning ────────────────────────────
 
-  test('should show billing limit warning on Step 2 when over limit', async ({ page }) => {
+  test('should show billing limit warning on Step 2 when over limit', { tag: '@billing' }, async ({ page }) => {
+    test.skip(!billingEnabled, BILLING_OFF_REASON);
     await openImportWizard(page);
 
     await setWizardState(page, {
@@ -428,7 +436,8 @@ test.describe('Import Wizard Component', () => {
     await expect(warningBanner).toContainText('2');  // allowed
   });
 
-  test('should show all-fit confirmation on Step 2 when within limit', async ({ page }) => {
+  test('should show all-fit confirmation on Step 2 when within limit', { tag: '@billing' }, async ({ page }) => {
+    test.skip(!billingEnabled, BILLING_OFF_REASON);
     await openImportWizard(page);
 
     await setWizardState(page, {

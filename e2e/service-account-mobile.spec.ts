@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import { serviceProvidersEnabled, SERVICE_PROVIDERS_OFF_REASON } from './support/flags';
 
 /**
  * E2E Tests: Service Account — Mobile Bottom Navigation
@@ -9,6 +10,9 @@ import { test, expect, Page } from '@playwright/test';
  * - Service provider accounts show the Services tab in the mobile bottom nav
  * - Service provider accounts do NOT show Pets or Breedings tabs
  * - Breeder accounts show the Pets tab and do NOT show the Services tab
+ *
+ * The service-provider block needs a build with enableServiceProviders on; it is
+ * skipped otherwise (see e2e/support/flags.ts).
  */
 
 const MOCK_SERVICE_PROVIDER = {
@@ -56,6 +60,8 @@ test.describe('Service Account — Mobile Bottom Navigation (390×844)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test.describe('Service Provider account', () => {
+    test.skip(!serviceProvidersEnabled, SERVICE_PROVIDERS_OFF_REASON);
+
     test.beforeEach(async ({ page }) => {
       await setupAuthSession(page, MOCK_SERVICE_PROVIDER);
       await navigateToDashboard(page);
@@ -112,14 +118,14 @@ test.describe('Service Account — Mobile Bottom Navigation (390×844)', () => {
       await expect(servicesLink).not.toBeVisible();
     });
 
-    test('should show Home, Pets, Breedings, Messages, and Settings tabs', async ({ page }) => {
+    // Breeders have five tabs; Settings lives in the top-menu profile menu instead.
+    test('should show Dashboard, Pets, Breedings, Offspring and Messages tabs, and no Settings tab', async ({ page }) => {
       const mobileNav = page.locator('.mobile-bottom-nav');
       await expect(mobileNav).toBeVisible();
-      await expect(mobileNav.locator('a[aria-label="Dashboard"], a:has-text("Home")')).toBeVisible();
-      await expect(mobileNav.locator('a[aria-label="Pets"], a:has-text("Pets")')).toBeVisible();
-      await expect(mobileNav.locator('a[aria-label="Breedings"], a:has-text("Breedings")')).toBeVisible();
-      await expect(mobileNav.locator('a[aria-label="Messages"], a:has-text("Messages")')).toBeVisible();
-      await expect(mobileNav.locator('a[aria-label="Settings"], a:has-text("Settings")')).toBeVisible();
+      await expect(mobileNav.locator('a.mobile-nav-item')).toHaveText([
+        /Dashboard|Home/, /Pets/, /Breedings/, /Offspring/, /Messages/,
+      ]);
+      await expect(mobileNav.locator('a[aria-label="Settings"]')).toHaveCount(0);
     });
   });
 });

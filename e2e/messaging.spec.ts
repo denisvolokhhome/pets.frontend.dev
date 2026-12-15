@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import { serviceProvidersEnabled, SERVICE_PROVIDERS_OFF_REASON } from './support/flags';
 
 /**
  * E2E Tests: Messaging between all user types
@@ -159,8 +160,9 @@ async function openContactModal(page: Page) {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 test.describe('Messaging — Service Provider contact', () => {
-
-  test.use({ project: 'chromium' } as any);
+  // Contacting a provider starts from the search page's Services mode, which only
+  // exists in a build with enableServiceProviders on.
+  test.skip(!serviceProvidersEnabled, SERVICE_PROVIDERS_OFF_REASON);
 
   // ── 1. Unauthenticated → blocked ─────────────────────────────────────────
 
@@ -308,11 +310,10 @@ test.describe('Messaging — Service Provider contact', () => {
 
 test.describe('Messaging — Dashboard role isolation', () => {
 
-  test.use({ project: 'chromium' } as any);
-
   // ── 8. Service provider dashboard ────────────────────────────────────────
 
   test('service provider sees Service Provider Dashboard with correct quick actions', async ({ page }) => {
+    test.skip(!serviceProvidersEnabled, SERVICE_PROVIDERS_OFF_REASON);
     await loginAs(page, SERVICE_PROVIDER);
 
     await page.goto('/dashboard');
@@ -371,6 +372,7 @@ test.describe('Messaging — Dashboard role isolation', () => {
   // ── 11. Service provider left menu shows Services, not Pets ──────────────
 
   test('service provider left menu shows Services tab and hides Pets/Breedings', async ({ page }) => {
+    test.skip(!serviceProvidersEnabled, SERVICE_PROVIDERS_OFF_REASON);
     await loginAs(page, SERVICE_PROVIDER);
 
     await page.goto('/dashboard');

@@ -1,435 +1,316 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Route, Locator } from '@playwright/test';
 
 /**
  * E2E Tests for Pet Search with Map Feature
- * 
+ *
  * Tests cover:
  * - Complete search flow from home page
  * - Geolocation → search → results
  * - Manual ZIP entry → breed selection → filtered results
- * - Map interaction → card highlighting → zoom
+ * - Map interaction → card highlighting
  * - Mobile responsive behavior
  * - Error handling and recovery
+ *
+ * The API is mocked (by host, not by an `/api/` glob: Turnstile's own URLs contain
+ * `/api/`), so no backend or seed data is needed. Desktop and mobile use different
+ * controls: the desktop header has #zipCode / #breedSearch / .search-btn, phones get
+ * .mobile-zip-input / .mobile-search-btn and the breed field lives in the filter drawer.
  */
 
+const API_HOST = 'breedly.com:8000';
+
+// Frederick, MD (ZIP 21701) and three breeders inside the first view (zoom 12) but more
+// than the 80px cluster radius apart, so each gets its own marker.
+const CENTER = { latitude: 39.4143, longitude: -77.4105 };
+const BREEDERS = [
+  { user_id: 'b-1', location_id: 1, breeder_name: 'Golden Paws Kennel', latitude: 39.4543, longitude: -77.4105, distance: 3 },
+  { user_id: 'b-2', location_id: 2, breeder_name: 'Silk Road Cattery', latitude: 39.3843, longitude: -77.4555, distance: 3 },
+  { user_id: 'b-3', location_id: 3, breeder_name: 'Blue Ridge Labs', latitude: 39.3943, longitude: -77.3605, distance: 3 },
+].map(b => ({
+  ...b,
+  available_breeds: [{ breed_id: 7, breed_name: 'Labrador Retriever', breed_kind: 'dog', pet_count: 2 }],
+  thumbnail_url: null,
+  location_description: null,
+  rating: null,
+  review_count: 0,
+  available_offspring_count: 0,
+}));
+const BREEDS = [
+  { id: 7, name: 'Labrador Retriever', kind: 'dog' },
+  { id: 8, name: 'Golden Retriever', kind: 'dog' },
+];
+
+const TRANSPARENT_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+interface MockOptions {
+  breeders?: (route: Route) => Promise<void> | void;
+  breeds?: typeof BREEDS;
+}
+
+async function mockApi(page: Page, opts: MockOptions = {}) {
+  // Map tiles come from openstreetmap.org: serve blanks so page loads don't wait on the internet
+  await page.route(/tile\.openstreetmap\.org/, route =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(TRANSPARENT_PNG, 'base64') }));
+  await page.route(url => url.host === API_HOST, async route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    const json = (body: unknown, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+    if (path.endsWith('/geocode/zip')) return json(CENTER);
+    if (path.endsWith('/geocode/reverse')) return json({ zip_code: '21701', city: 'Frederick', state: 'MD', country: 'US' });
+    if (path.endsWith('/search/breeders')) return opts.breeders ? opts.breeders(route) : json(BREEDERS);
+    if (path.endsWith('/search/offsprings')) return json({ groups: [], total_breeders: 0, limit: 10, offset: 0 });
+    if (path.endsWith('/breeds/autocomplete')) {
+      const term = (url.searchParams.get('search_term') ?? '').toLowerCase();
+      return json((opts.breeds ?? BREEDS).filter(b => b.name.toLowerCase().includes(term)));
+    }
+    return json([]);
+  });
+}
+
+function zipInput(page: Page, isMobile: boolean): Locator {
+  return isMobile ? page.locator('.mobile-zip-input') : page.locator('#zipCode');
+}
+
+function searchButton(page: Page, isMobile: boolean): Locator {
+  return isMobile ? page.locator('.mobile-search-btn') : page.locator('.search-btn');
+}
+
+async function searchZip(page: Page, isMobile: boolean, zip: string) {
+  await zipInput(page, isMobile).fill(zip);
+  await searchButton(page, isMobile).click();
+}
+
+/** On phones the results live in the "Results" tab (the page switches to it after a search). */
+function breederCards(page: Page): Locator {
+  return page.locator('app-breeder-card-list .breeder-card');
+}
+
 test.describe('Pet Search Map - E2E Tests', () => {
-  
+
   test.beforeEach(async ({ page }) => {
-    // Grant geolocation permission for tests
-    await page.context().grantPermissions(['geolocation']);
+    // Location access is denied by default, so pages don't race a background
+    // geolocation search; the geolocation test grants it.
+    await mockApi(page);
   });
 
   test('should navigate to search page from home page', async ({ page }) => {
-    // Navigate to home page
     await page.goto('/');
-    
-    // Find and click "Find Pet" button
-    const findPetButton = page.locator('button:has-text("Find Pet"), a:has-text("Find Pet")');
+
+    const findPetButton = page.getByRole('button', { name: /find your pet/i }).first();
     await expect(findPetButton).toBeVisible({ timeout: 10000 });
     await findPetButton.click();
-    
-    // Verify navigation to search page
+
     await expect(page).toHaveURL(/\/search-pets/);
-    
-    // Verify search page components are visible
     await expect(page.locator('app-search-page')).toBeVisible();
-    await expect(page.locator('app-map')).toBeVisible();
+    await expect(page.locator('app-map')).toBeAttached();
   });
 
-  test('should handle geolocation → search → results flow', async ({ page }) => {
-    // Set mock geolocation
-    await page.context().setGeolocation({ latitude: 40.7128, longitude: -74.0060 }); // New York
-    
-    // Navigate to search page
+  test('should handle geolocation → search → results flow', async ({ page, context, isMobile }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation(CENTER);
+
+    const searched = page.waitForRequest(r => r.url().includes('/search/breeders'));
     await page.goto('/search-pets');
-    
-    // Wait for geolocation to be processed
-    await page.waitForTimeout(2000);
-    
-    // Verify ZIP code field is populated (if reverse geocoding works)
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await expect(zipInput).toBeVisible();
-    
-    // If ZIP is populated, verify it's a 5-digit number
-    const zipValue = await zipInput.inputValue();
-    if (zipValue) {
-      expect(zipValue).toMatch(/^\d{5}$/);
-    }
-    
-    // Verify map is centered on location
-    const mapContainer = page.locator('.leaflet-container');
-    await expect(mapContainer).toBeVisible();
-    
-    // Verify search radius circle is displayed
-    const radiusCircle = page.locator('.leaflet-interactive[stroke]');
-    await expect(radiusCircle.first()).toBeVisible({ timeout: 5000 });
+
+    // Reverse geocoding fills the ZIP and runs the first search around the user
+    await expect(zipInput(page, isMobile)).toHaveValue('21701');
+    const req = await searched;
+    expect(Number(new URL(req.url()).searchParams.get('latitude'))).toBeCloseTo(CENTER.latitude, 3);
+
+    if (isMobile) await page.locator('.mobile-tab', { hasText: 'Map' }).click();
+    await expect(page.locator('.leaflet-container')).toBeVisible();
+    // Radius circle and breeder markers
+    await expect(page.locator('path.leaflet-interactive').first()).toBeVisible();
+    await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible();
   });
 
-  test('should perform manual ZIP entry and breed selection search', async ({ page }) => {
-    // Navigate to search page
+  test('should perform manual ZIP entry and breed selection search', async ({ page, isMobile }) => {
     await page.goto('/search-pets');
-    
-    // Enter ZIP code manually
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('10001'); // New York ZIP
-    
-    // Wait for geocoding
-    await page.waitForTimeout(1000);
-    
-    // Open breed autocomplete
-    const breedInput = page.locator('input[placeholder*="breed"], input[name="breed"]');
-    await breedInput.click();
-    await breedInput.fill('Lab');
-    
-    // Wait for autocomplete suggestions
-    await page.waitForTimeout(500);
-    
-    // Select first breed suggestion if available
-    const breedSuggestion = page.locator('.p-autocomplete-item, .breed-suggestion').first();
-    if (await breedSuggestion.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await breedSuggestion.click();
+
+    await zipInput(page, isMobile).fill('21701');
+
+    if (isMobile) {
+      await page.locator('.mobile-filter-btn').click();
+      await page.locator('#search-drawer-breed').fill('Lab');
+      await page.locator('.drawer-breed-option', { hasText: 'Labrador Retriever' }).click();
+      await page.locator('.filter-pill', { hasText: '40 mi' }).click();
+    } else {
+      await page.locator('#breedSearch').fill('Lab');
+      await page.locator('.breed-option', { hasText: 'Labrador Retriever' }).click();
+      await page.locator('.radius-btn', { hasText: '40 mi' }).click();
     }
-    
-    // Select radius
-    const radius40Button = page.locator('button:has-text("40")');
-    if (await radius40Button.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await radius40Button.click();
+
+    const searched = page.waitForRequest(r => r.url().includes('/search/breeders'));
+    if (isMobile) {
+      await page.locator('.filter-apply-btn').click();
+    } else {
+      await searchButton(page, isMobile).click();
     }
-    
-    // Click search button
-    const searchButton = page.locator('button:has-text("Search"), button[type="submit"]');
-    if (await searchButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await searchButton.click();
-    }
-    
-    // Wait for results
-    await page.waitForTimeout(2000);
-    
-    // Verify map markers or "no results" message
-    const hasMarkers = await page.locator('.leaflet-marker-icon').count() > 0;
-    const hasNoResults = await page.locator('text=/no.*results/i').isVisible({ timeout: 1000 }).catch(() => false);
-    
-    expect(hasMarkers || hasNoResults).toBeTruthy();
+    const params = new URL((await searched).url()).searchParams;
+    expect(params.get('breed_id')).toBe('7');
+    expect(params.get('radius')).toBe('40');
+
+    await expect(breederCards(page)).toHaveCount(BREEDERS.length);
   });
 
-  test('should handle map interaction and card highlighting', async ({ page }) => {
-    // Navigate to search page with mock data
+  test('should highlight the breeder card when its marker is clicked', async ({ page, isMobile }) => {
     await page.goto('/search-pets');
-    
-    // Enter ZIP and trigger search
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('90210'); // Beverly Hills
-    await page.waitForTimeout(1000);
-    
-    // Trigger search
-    const searchButton = page.locator('button:has-text("Search"), button[type="submit"]');
-    if (await searchButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await searchButton.click();
-      await page.waitForTimeout(2000);
-    }
-    
-    // Check if markers exist
-    const markerCount = await page.locator('.leaflet-marker-icon').count();
-    
-    if (markerCount > 0) {
-      // Click first marker
-      const firstMarker = page.locator('.leaflet-marker-icon').first();
-      await firstMarker.click();
-      
-      // Verify corresponding card is highlighted
-      await page.waitForTimeout(500);
-      const highlightedCard = page.locator('.breeder-card.highlighted, .breeder-card.active');
-      await expect(highlightedCard.first()).toBeVisible({ timeout: 2000 });
-      
-      // Click breeder card
-      const breederCard = page.locator('.breeder-card').first();
-      if (await breederCard.isVisible({ timeout: 1000 }).catch(() => false)) {
-        await breederCard.click();
-        
-        // Verify map zooms (check zoom level change)
-        await page.waitForTimeout(1000);
-      }
-      
-      // Hover over card
-      await breederCard.hover();
-      await page.waitForTimeout(500);
-      
-      // Verify marker animation (bounce class or animation)
-      const animatedMarker = page.locator('.leaflet-marker-icon.bounce, .leaflet-marker-icon[style*="animation"]');
-      // Animation might be temporary, so we just check it doesn't error
-      await animatedMarker.count();
-    }
+    await searchZip(page, isMobile, '21701');
+
+    if (isMobile) await page.locator('.mobile-tab', { hasText: 'Map' }).click();
+    const markers = page.locator('.leaflet-marker-icon');
+    await expect(markers).toHaveCount(BREEDERS.length);
+    await markers.first().click();
+
+    // On phones a marker click switches to the Results tab
+    const highlighted = page.locator('app-breeder-card-list .breeder-card.highlighted');
+    await expect(highlighted).toHaveCount(1);
+    await expect(highlighted).toBeVisible();
   });
 
   test('should display responsive layout on mobile', async ({ page, isMobile }) => {
-    if (!isMobile) {
-      test.skip();
-    }
-    
-    // Navigate to search page
+    test.skip(!isMobile, 'mobile layout only');
+
     await page.goto('/search-pets');
-    
-    // Verify mobile layout
-    const searchPage = page.locator('app-search-page');
-    await expect(searchPage).toBeVisible();
-    
-    // Verify map is full width
-    const mapContainer = page.locator('.leaflet-container');
-    await expect(mapContainer).toBeVisible();
-    
-    // Verify bottom swipe panel for cards (if results exist)
-    await page.waitForTimeout(2000);
-    const cardList = page.locator('app-breeder-card-list, .breeder-card-list');
-    if (await cardList.isVisible({ timeout: 1000 }).catch(() => false)) {
-      // Check if it's positioned at bottom
-      const box = await cardList.boundingBox();
-      if (box) {
-        const viewportSize = page.viewportSize();
-        if (viewportSize) {
-          // Card list should be in lower portion of screen
-          expect(box.y).toBeGreaterThan(viewportSize.height * 0.3);
-        }
-      }
-    }
-    
-    // Verify touch targets are at least 44x44px
-    const buttons = page.locator('button');
-    const buttonCount = await buttons.count();
-    
-    for (let i = 0; i < Math.min(buttonCount, 5); i++) {
-      const button = buttons.nth(i);
-      if (await button.isVisible({ timeout: 500 }).catch(() => false)) {
-        const box = await button.boundingBox();
-        if (box) {
-          expect(box.width).toBeGreaterThanOrEqual(44);
-          expect(box.height).toBeGreaterThanOrEqual(44);
-        }
-      }
+    await expect(page.locator('.mobile-search-bar')).toBeVisible();
+    await expect(page.locator('.desktop-header')).toBeHidden();
+    await expect(page.locator('.mobile-tabs')).toBeVisible();
+
+    await searchZip(page, isMobile, '21701');
+    await expect(page.locator('.mobile-tab', { hasText: 'Results' }).locator('.mobile-tab-badge'))
+      .toHaveText(String(BREEDERS.length));
+    await expect(breederCards(page)).toHaveCount(BREEDERS.length);
+
+    // No horizontal scroll at 390px
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    // Touch targets of the compact bar are at least 44x44
+    for (const sel of ['.mobile-zip-input', '.mobile-filter-btn', '.mobile-search-btn']) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box, sel).not.toBeNull();
+      expect(box!.height, sel).toBeGreaterThanOrEqual(44);
+      expect(box!.width, sel).toBeGreaterThanOrEqual(44);
     }
   });
 
-  test('should handle error when geolocation is denied', async ({ page }) => {
-    // Deny geolocation permission
-    await page.context().clearPermissions();
-    
-    // Navigate to search page
+  test('should handle error when geolocation is denied', async ({ page, isMobile }) => {
     await page.goto('/search-pets');
-    
-    // Wait for error handling
-    await page.waitForTimeout(2000);
-    
-    // Verify error message or prompt for manual entry
-    const errorMessage = page.locator('text=/location.*denied/i, text=/enter.*zip/i, .error-message');
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    
-    // Either error message should be shown or ZIP input should be available
-    const hasError = await errorMessage.isVisible({ timeout: 2000 }).catch(() => false);
-    const hasZipInput = await zipInput.isVisible({ timeout: 2000 }).catch(() => false);
-    
-    expect(hasError || hasZipInput).toBeTruthy();
+
+    await expect(page.locator('.geolocation-error')).toContainText(/enter your zip code/i);
+    await expect(zipInput(page, isMobile)).toBeVisible();
+    await expect(zipInput(page, isMobile)).toBeEditable();
   });
 
-  test('should handle invalid ZIP code entry', async ({ page }) => {
-    // Navigate to search page
+  test('should handle invalid ZIP code entry', async ({ page, isMobile }) => {
     await page.goto('/search-pets');
-    
-    // Enter invalid ZIP code
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('ABCDE');
-    
-    // Trigger validation (blur or search)
-    await zipInput.blur();
-    await page.waitForTimeout(500);
-    
-    // Verify validation error message
-    const errorMessage = page.locator('text=/invalid.*zip/i, .error, .invalid-feedback');
-    
-    // Check if validation prevents non-numeric input or shows error
-    const zipValue = await zipInput.inputValue();
-    const hasError = await errorMessage.isVisible({ timeout: 1000 }).catch(() => false);
-    
-    // Either input should be empty/numeric only, or error should be shown
-    expect(zipValue === '' || /^\d+$/.test(zipValue) || hasError).toBeTruthy();
+
+    if (isMobile) {
+      // The compact bar validates on search
+      await searchZip(page, isMobile, 'ABCDE');
+      await expect(page.locator('.error-banner')).toContainText(/valid 5-digit zip/i);
+    } else {
+      await zipInput(page, isMobile).fill('ABCDE');
+      await expect(page.locator('.zip-group .error-message')).toHaveText(/only numbers/i);
+      await expect(searchButton(page, isMobile)).toBeDisabled();
+    }
   });
 
-  test('should handle API error with retry option', async ({ page }) => {
-    // Navigate to search page
-    await page.goto('/search-pets');
-    
-    // Mock API failure by entering invalid data or intercepting request
-    await page.route('**/api/search/breeders*', route => {
-      route.abort('failed');
+  test('should handle API error with retry option', async ({ page, isMobile }) => {
+    let fail = true;
+    await mockApi(page, {
+      breeders: route => fail
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"detail":"boom"}' })
+        : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(BREEDERS) }),
     });
-    
-    // Enter ZIP and search
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('10001');
-    await page.waitForTimeout(500);
-    
-    const searchButton = page.locator('button:has-text("Search"), button[type="submit"]');
-    if (await searchButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await searchButton.click();
-      await page.waitForTimeout(2000);
-    }
-    
-    // Verify error message with retry option
-    const errorToast = page.locator('.toast, .error-message, text=/error/i');
-    const retryButton = page.locator('button:has-text("Retry"), button:has-text("Try Again")');
-    
-    const hasError = await errorToast.isVisible({ timeout: 3000 }).catch(() => false);
-    const hasRetry = await retryButton.isVisible({ timeout: 3000 }).catch(() => false);
-    
-    // At least error indication should be present
-    expect(hasError || hasRetry).toBeTruthy();
+    await page.goto('/search-pets');
+    await searchZip(page, isMobile, '21701');
+
+    const banner = page.locator('.error-banner');
+    await expect(banner).toBeVisible({ timeout: 15000 });
+    // A failed search is an error, not an empty result
+    await expect(page.locator('.no-results-overlay')).toHaveCount(0);
+
+    fail = false;
+    await banner.getByRole('button', { name: 'Retry' }).click();
+    await expect(banner).toHaveCount(0);
+    await expect(breederCards(page)).toHaveCount(BREEDERS.length);
   });
 
-  test('should display no results message when search returns empty', async ({ page }) => {
-    // Navigate to search page
-    await page.goto('/search-pets');
-    
-    // Mock empty results
-    await page.route('**/api/search/breeders*', route => {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([])
-      });
+  test('should display no results message when search returns empty', async ({ page, isMobile }) => {
+    await mockApi(page, {
+      breeders: route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
     });
-    
-    // Enter ZIP and search
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('99999'); // Unlikely to have results
-    await page.waitForTimeout(500);
-    
-    const searchButton = page.locator('button:has-text("Search"), button[type="submit"]');
-    if (await searchButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await searchButton.click();
-      await page.waitForTimeout(2000);
-    }
-    
-    // Verify "no results" message
-    const noResultsMessage = page.locator('text=/no.*results/i, text=/no.*breeders/i, .no-results');
-    await expect(noResultsMessage).toBeVisible({ timeout: 3000 });
+    await page.goto('/search-pets');
+    await searchZip(page, isMobile, '99999');
+
+    if (isMobile) await page.locator('.mobile-tab', { hasText: 'Map' }).click();
+    await expect(page.locator('.no-results-overlay')).toContainText('No breeders found');
   });
 
-  test('should handle breed autocomplete with no matches', async ({ page }) => {
-    // Navigate to search page
+  test('should handle breed autocomplete with no matches', async ({ page, isMobile }) => {
+    await mockApi(page, { breeds: [] });
     await page.goto('/search-pets');
-    
-    // Mock empty breed results
-    await page.route('**/api/breeds/autocomplete*', route => {
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify([])
-      });
+
+    if (isMobile) {
+      await page.locator('.mobile-filter-btn').click();
+      await page.locator('#search-drawer-breed').fill('XYZInvalidBreed');
+      await expect(page.locator('.drawer-breed-empty')).toHaveText(/No breeds found/);
+    } else {
+      await page.locator('#breedSearch').fill('XYZInvalidBreed');
+      await expect(page.locator('.breed-option.no-results')).toHaveText(/No breeds found/);
+    }
+  });
+
+  test('should maintain search state during map interactions', async ({ page, isMobile }) => {
+    await page.goto('/search-pets');
+
+    if (!isMobile) await page.locator('.radius-btn', { hasText: '20 mi' }).click();
+    await searchZip(page, isMobile, '21701');
+    if (isMobile) await page.locator('.mobile-tab', { hasText: 'Map' }).click();
+
+    const map = page.locator('.leaflet-container');
+    await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible();
+    await map.click({ position: { x: 20, y: 20 } });
+    await page.locator('.leaflet-control-zoom-in').click();
+
+    await expect(zipInput(page, isMobile)).toHaveValue('21701');
+    if (!isMobile) await expect(page.locator('.radius-btn.active')).toHaveText(/20 mi/);
+    await expect(page.locator('path.leaflet-interactive').first()).toBeVisible();
+  });
+
+  test('should handle rapid search parameter changes', async ({ page, isMobile }) => {
+    await page.goto('/search-pets');
+    const zip = zipInput(page, isMobile);
+
+    await zip.fill('10001');
+    await zip.fill('90210');
+    await zip.fill('21701');
+    await searchButton(page, isMobile).click();
+
+    await expect(zip).toHaveValue('21701');
+    await expect(breederCards(page)).toHaveCount(BREEDERS.length);
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+  });
+
+  test('should display loading indicators during search', async ({ page, isMobile }) => {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    await mockApi(page, {
+      breeders: async route => {
+        await gate;
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(BREEDERS) });
+      },
     });
-    
-    // Enter breed search term
-    const breedInput = page.locator('input[placeholder*="breed"], input[name="breed"]');
-    await breedInput.click();
-    await breedInput.fill('XYZInvalidBreed');
-    
-    // Wait for autocomplete
-    await page.waitForTimeout(1000);
-    
-    // Verify "no breeds found" message
-    const noBreedMessage = page.locator('text=/no.*breed/i, text=/no.*match/i, .no-results');
-    const hasMessage = await noBreedMessage.isVisible({ timeout: 2000 }).catch(() => false);
-    
-    // Message should be shown or dropdown should be empty
-    expect(hasMessage).toBeTruthy();
-  });
-
-  test('should maintain search state during map interactions', async ({ page }) => {
-    // Navigate to search page
     await page.goto('/search-pets');
-    
-    // Set search parameters
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('10001');
-    await page.waitForTimeout(500);
-    
-    // Select radius
-    const radius20Button = page.locator('button:has-text("20")');
-    if (await radius20Button.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await radius20Button.click();
-    }
-    
-    // Perform search
-    const searchButton = page.locator('button:has-text("Search"), button[type="submit"]');
-    if (await searchButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await searchButton.click();
-      await page.waitForTimeout(2000);
-    }
-    
-    // Interact with map (zoom, pan)
-    const mapContainer = page.locator('.leaflet-container');
-    await mapContainer.click({ position: { x: 100, y: 100 } });
-    
-    // Verify search parameters are still set
-    const zipValue = await zipInput.inputValue();
-    expect(zipValue).toBe('10001');
-    
-    // Verify radius circle is still visible
-    const radiusCircle = page.locator('.leaflet-interactive[stroke]');
-    await expect(radiusCircle.first()).toBeVisible({ timeout: 2000 });
-  });
+    if (isMobile) await page.locator('.mobile-tab', { hasText: 'Map' }).click();
+    await searchZip(page, isMobile, '21701');
 
-  test('should handle rapid search parameter changes', async ({ page }) => {
-    // Navigate to search page
-    await page.goto('/search-pets');
-    
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    
-    // Rapidly change ZIP codes
-    await zipInput.fill('10001');
-    await page.waitForTimeout(100);
-    await zipInput.fill('90210');
-    await page.waitForTimeout(100);
-    await zipInput.fill('60601');
-    
-    // Wait for debouncing/processing
-    await page.waitForTimeout(2000);
-    
-    // Verify final ZIP is set
-    const finalZip = await zipInput.inputValue();
-    expect(finalZip).toBe('60601');
-    
-    // Verify no errors occurred
-    const errorMessage = page.locator('.error, .toast-error');
-    const hasError = await errorMessage.isVisible({ timeout: 1000 }).catch(() => false);
-    expect(hasError).toBeFalsy();
-  });
-
-  test('should display loading indicators during search', async ({ page }) => {
-    // Navigate to search page
-    await page.goto('/search-pets');
-    
-    // Slow down network to see loading state
-    await page.route('**/api/search/breeders*', async route => {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      route.continue();
-    });
-    
-    // Enter ZIP and search
-    const zipInput = page.locator('input[placeholder*="ZIP"], input[name="zipCode"]');
-    await zipInput.fill('10001');
-    await page.waitForTimeout(500);
-    
-    const searchButton = page.locator('button:has-text("Search"), button[type="submit"]');
-    if (await searchButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await searchButton.click();
-      
-      // Verify loading indicator appears
-      const loadingIndicator = page.locator('.loading, .spinner, [role="progressbar"], text=/loading/i');
-      const hasLoading = await loadingIndicator.isVisible({ timeout: 1000 }).catch(() => false);
-      
-      // Loading indicator should appear during request
-      expect(hasLoading).toBeTruthy();
-      
-      // Wait for request to complete
-      await page.waitForTimeout(3000);
-    }
+    await expect(page.locator('.map-loading-overlay')).toBeVisible();
+    release();
+    await expect(page.locator('.map-loading-overlay')).toHaveCount(0);
   });
 });
