@@ -20,7 +20,7 @@
 | 5 | Fix the form: Last name `Harper`, your Ellie email, Password and Confirm `Breeder2026!`, tick the terms. Click **Create Account**. | "Check your email" page showing the address. | |
 | 6 | Open the inbox for that address. | Two emails: **Welcome to Breedly!** and **Verify your Breedly email address**. | |
 | 7 | Click the button/link in the verification email. | App opens, shows a "verified" confirmation, then signs you in and opens the **Breeder Dashboard**. | |
-| 8 | Look at the dashboard. | Greeting uses the name **Ellie Harper** (not the email). A **Welcome to Breedly! 🎉** dialog explains two setup steps (breeder profile, location). | |
+| 8 | Look at the dashboard. | Greeting uses the name **Ellie Harper** (not the email). A **Welcome to Breedly! 🎉** dialog explains two setup steps (breeder profile, location). If the cookie notice has not been accepted yet, it stays **behind** the dialog (dimmed by the backdrop) and never covers the dialog's buttons; on a phone it is a one- or two-line strip just above the bottom tab bar. | |
 
 ## C. Breedery profile
 
