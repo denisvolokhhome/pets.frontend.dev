@@ -171,12 +171,15 @@
             autocomplete="off"
           />
           <button *ngIf="drawerBreedTerm" class="drawer-input-clear" (click)="clearDrawerBreed()" aria-label="Clear breed"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen && drawerBreedSuggestions.length > 0">
+          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen">
             <div
               class="drawer-breed-option"
               *ngFor="let b of drawerBreedSuggestions"
               (mousedown)="selectDrawerBreed(b)">
               {{ b.name }}
+            </div>
+            <div class="drawer-breed-option drawer-breed-empty" *ngIf="drawerBreedSuggestions.length === 0">
+              <i class="bi bi-search" aria-hidden="true"></i>&nbsp;No breeds found
             </div>
           </div>
         </div>

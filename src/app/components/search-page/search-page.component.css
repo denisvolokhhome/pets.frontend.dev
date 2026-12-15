@@ -46,7 +46,7 @@
   border: 1px solid var(--n-300);
   border-radius: 10px;
   font-size: 0.9375rem;
-  min-height: 42px;
+  min-height: 44px; /* touch target */
   background: var(--n-50);
   transition: border-color 0.2s, background 0.2s;
 }
@@ -279,6 +279,13 @@
 }
 
 .drawer-breed-option:hover { background: var(--n-100); }
+
+.drawer-breed-empty,
+.drawer-breed-empty:hover {
+  cursor: default;
+  color: var(--n-500);
+  background: transparent;
+}
 
 .filter-drawer-footer {
   display: flex;

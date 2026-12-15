@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, OnChanges, SimpleChanges, Output, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, switchMap, catchError } from 'rxjs/operators';
+import { debounceTime, switchMap, catchError, map } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SearchService } from '../../services/search.service';
 import { Breed } from '../../models/search';
@@ -47,22 +47,23 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
       debounceTime(400),
       switchMap(term => {
         if (term.length < 2) {
-          this.breedSearchError = null;
-          return of([]);
+          return of({ breeds: [] as Breed[], error: null as string | null });
         }
         return this.searchService.searchBreeds(term, this.selectedAnimalKind || undefined).pipe(
+          map(breeds => ({ breeds, error: null as string | null })),
           catchError(error => {
-            this.breedSearchError = 'Failed to load breed suggestions';
             console.error('Breed search error:', error);
-            return of([]);
+            return of({ breeds: [] as Breed[], error: 'Failed to load breed suggestions' as string | null });
           })
         );
       })
-    ).subscribe(breeds => {
+    ).subscribe(({ breeds, error }) => {
       this.ngZone.run(() => {
-        this.breedSearchError = null;
+        this.breedSearchError = error;
         this.breedSuggestions = breeds;
-        this.showBreedDropdown = breeds.length > 0 || this.breedSearchError !== null;
+        // Open for matches, for an error, and for the "No breeds found" row once
+        // the term is long enough to search (it used to stay closed on 0 matches).
+        this.showBreedDropdown = breeds.length > 0 || error !== null || this.breedSearchTerm.length >= 2;
         this.cdr.detectChanges();
       });
     });

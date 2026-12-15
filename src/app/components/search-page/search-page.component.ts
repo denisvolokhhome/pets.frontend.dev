@@ -113,7 +113,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       })
     ).subscribe(breeds => {
       this.drawerBreedSuggestions = breeds;
-      this.drawerBreedOpen = breeds.length > 0;
+      // Also open on 0 matches, to show "No breeds found"
+      this.drawerBreedOpen = breeds.length > 0 || this.drawerBreedTerm.length >= 2;
       this.cdr.detectChanges();
     });
   }
@@ -290,7 +291,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       ? this.searchService.searchBreeders(
           coordinates.latitude, coordinates.longitude, this.radius,
           this.selectedBreed?.id, this.selectedAnimalKind || undefined, this.onlyWithOffspring
-        ).pipe(catchError(() => of([])))
+        )
+        // No catchError here: a failed breeder search must reach the error branch below
+        // (error banner with Retry), not pass for an empty result ("No breeders found").
       : of([]);
 
     const services$ = (this.serviceProvidersEnabled && (this.searchMode === 'services' || this.searchMode === 'both'))
@@ -500,7 +503,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * Check if there are no search results
    */
   hasNoResults(): boolean {
-    return this.hasSearched && !this.isLoading &&
+    return this.hasSearched && !this.isLoading && !this.error &&
       this.searchResults.length === 0 && this.serviceResults.length === 0;
   }
 
