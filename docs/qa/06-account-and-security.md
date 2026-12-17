@@ -9,7 +9,7 @@
 |---|--------|-----------------|------|
 | 1 | Signed out, open a listing directly (e.g. Shadow via the search → Sunny Meadow → Offsprings → Shadow). | Public listing loads without signing in. No console errors other than `401` for the session check. | |
 | 2 | Click **Contact Breeder**. | "Sign In Required" dialog with email/password and **Register here**. | |
-| 3 | Click **Register here**. | Sign-up form opens as **Pet Seeker**. | |
+| 3 | Click **Register here**. | Sign-up form opens as **Looking for a pet**. | |
 | 4 | Sign up as Jordan Lee (`Jordan2026!`), then open the verification email link **in a new tab**. | After the "verified" message you land back on **Shadow's listing** (not the dashboard), signed in as Jordan. | |
 | 5 | Click **Contact Breeder**, send `Hello! Is Shadow good with other dogs?`. | Message sent; conversation with **Ellie Harper** appears in the list. | |
 | 6 | From the search page, click **Contact** on a breeder card while signed out (use another browser). | Same "Sign In Required" dialog. | |

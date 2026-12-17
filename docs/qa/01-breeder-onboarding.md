@@ -8,7 +8,7 @@
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 1 | Open the home page. Click **Get Started** in the top bar. | A menu opens with **I'm a Breeder** and **I'm a Pet Seeker** only (no "Service Provider"). Clicking the button opens it; clicking outside closes it. | |
+| 1 | Open the home page. Click **Get Started** in the top bar. | A menu opens with **I’m a breeder** and **I’m looking for a pet** only (the same names as the sign-in dialog and the sign-up cards) (no "Service Provider"). Clicking the button opens it; clicking outside closes it. | |
 | 2 | Click **Register as Breeder** in the hero. | Sign-up form opens directly at step 2 ("Create Account"); the stepper shows **Breeder ✓**. | |
 | 3 | Fill First name `Ellie`, leave Last name empty, Email `not-an-email`, Password `short`, Confirm `different`. Don't tick the terms. Click **Create Account**. | No account is created. Red messages appear under each field: "Last name is required", "Enter a valid email address", password rules (8+ characters, a digit), "Passwords don't match", "You must accept the Privacy Policy and Terms of Use". Focus jumps to the first invalid field. | |
 | 4 | Type in the Password field slowly. | The password rule messages update while typing. | |

@@ -8,7 +8,7 @@
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 1 | Open the home page. **Get Started → I'm a Pet Seeker**. | Sign-up form at step 2, stepper shows **Pet Seeker ✓**. A **Continue with Google** option is shown below the form. | |
+| 1 | Open the home page. **Get Started → I’m looking for a pet**. | Sign-up form at step 2, stepper shows **Looking for a pet ✓**; the tab title is *Create an account to find a pet \| Breedly*. The agreement lists Privacy Policy and Terms of Use (no Breeder Agreement). A **Continue with Google** option is shown below the form. | |
 | 2 | Also open `/register/pet-seeker` directly. | Redirects to the same form (old link still works). | |
 | 3 | Fill Marcus Reed, your Marcus email, `Seeker2026!` twice, accept terms, **Create Account**. | "Check your email" page. | |
 | 4 | Open the verification email, click the link. | Signed in; **Pet Seeker Dashboard** with "Welcome, Marcus Reed!", cards **Unread Messages 0** and **Favorites 0**. Left menu: Dashboard, Messages, Favorites. | |
@@ -55,4 +55,16 @@
 | X4 | Offspring view → scroll down → open a puppy → **Back**. | Same breeders loaded and the same scroll position. A new search starts at the top. | |
 | X5 | Puppy whose litter has an application form. | **Message breeder** next to **Apply for Offspring**; no "Record Information" for seekers. | |
 | X6 | Contact a breeder. | The message screen says "New message to <breeder>" with **View their offspring**. | |
+
+## Search, keyboard and sign-up checks (QA 2026-12-17)
+
+| # | Do | Expect | ✓ |
+|---|---|---|---|
+| Q1 | Search: ZIP `21701`, type `Golden Retriever` in Breed without picking a suggestion, press **Search**; then press Enter in the field; then pick it from the list. Clear the field with × and search. | The three searches return the same breeders (Golden Retriever only). After clearing, all breeders return. Typing `Golden` alone shows "Pick a breed from the list" and does not search. | |
+| Q2 | Search `21701`, then `00000`. Switch to **Offspring**. Fix the ZIP. | "We couldn't find ZIP code 00000…" with no cards, markers, "No breeders found" or "No available offspring nearby". The fixed ZIP shows only new results. | |
+| Q3 | Search a ZIP whose only breeder is ~20 mi away; change the radius. | The marker and the ZIP area are on screen without zooming, also after changing the radius. | |
+| Q4 | Keyboard only: Tab after **Search**; Tab to a map marker, Enter, Esc; open **Profile**, Tab, Esc. | Tab never lands in the hidden filter panel. The marker is read as "<breeder>, <breeds>, about N mi away"; Enter opens its details, Esc returns to the marker. The profile keeps focus inside; Esc closes it and focus returns to **Profile**. | |
+| Q5 | `/register?type=breeder` → **Back** → **I’m looking for a pet** → **Continue** → reload. Repeat the other way. | The URL shows the new `type`, and after reload the role and its agreements stay. | |
+| Q6 | On `/register?type=pet_seeker` and `/terms-of-use`, press Tab, then Enter on **Skip to main content**, then Tab. | Same page and URL (typed data kept); the next Tab goes into the page, past the header. | |
+| Q7 | Sign in page: **Forgot password?** and **Create one now**, use Tab / Shift+Tab, then Esc. | Focus stays in the dialog; Esc closes it and focus returns to the link that opened it. Both dialogs have a visible ×. | |
 
