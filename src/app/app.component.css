@@ -26,6 +26,11 @@
   text-decoration: none;
 }
 
+/* Focus target of the skip link; it is not interactive, so no focus ring */
+#page-content:focus {
+  outline: none;
+}
+
 .skip-to-main:focus {
   left: 50%;
   transform: translateX(-50%);

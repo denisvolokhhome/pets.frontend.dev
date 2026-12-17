@@ -101,6 +101,10 @@ import { ReviewFormComponent } from './components/review-form/review-form.compon
 import { ReviewPromptComponent } from './components/review-prompt/review-prompt.component';
 import { ImportWizardComponent } from './components/import-wizard/import-wizard.component';
 import { PhoneMaskDirective } from './directives/phone-mask.directive';
+import { DialogDirective } from './directives/dialog.directive';
+import { PageTitleStrategy } from './services/page-title.strategy';
+import { TitleStrategy } from '@angular/router';
+import { FieldErrorDirective } from './directives/field-error.directive';
 import { PrivacyPolicyComponent } from './components/privacy-policy/privacy-policy.component';
 import { TermsOfUseComponent } from './components/terms-of-use/terms-of-use.component';
 import { CookiePolicyComponent } from './components/cookie-policy/cookie-policy.component';
@@ -236,6 +240,8 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     OffspringEditComponent,
     PageHeaderComponent,
     TurnstileComponent,
+    DialogDirective,
+    FieldErrorDirective,
     PetDocumentsComponent,
     OffspringDocumentsComponent,
     GuestPromptModalComponent,
@@ -244,6 +250,8 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
   ],
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
+    // "<page> | Breedly" tab titles from each route's `title` (see app-routing.module.ts)
+    { provide: TitleStrategy, useClass: PageTitleStrategy },
     provideHttpClient(withInterceptorsFromDi()),
     // Attaches the JWT and signs the user out when the API answers 401
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },

@@ -1,3 +1,4 @@
+import { TitleByQuery } from './services/page-title.strategy';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { HomeComponent } from './components/home/home.component';
@@ -60,62 +61,77 @@ const routes: Routes = [
   { path: '', component: HomeNextComponent },
   { path: 'home-old', component: HomeComponent }, // previous design, kept for comparison
   { path: 'home-next', redirectTo: '', pathMatch: 'full' },
-  { path: 'search-pets', component: SearchPageComponent },
-  { path: 'auth/callback', component: AuthCallbackComponent },
-  { path: MOBILE_SIGNIN_PATH.slice(1), component: MobileSigninComponent }, // QR sign-in on the phone (instant mobile switch)
-  { path: 'reset-password', component: ResetPasswordComponent },
-  { path: 'verify-email', component: VerifyEmailComponent },
-  { path: 'privacy-policy', component: PrivacyPolicyComponent },
-  { path: 'terms-of-use', component: TermsOfUseComponent },
-  { path: 'cookie-policy', component: CookiePolicyComponent },
-  { path: 'acceptable-use-policy', component: AcceptableUsePolicyComponent },
-  { path: 'breeder-agreement', component: BreederAgreementComponent },
-  { path: 'refund-policy', component: RefundPolicyComponent },
+  { path: 'search-pets', component: SearchPageComponent, title: 'Find a pet' },
+  { path: 'auth/callback', component: AuthCallbackComponent, title: 'Signing in' },
+  { path: MOBILE_SIGNIN_PATH.slice(1), component: MobileSigninComponent, title: 'Sign in on your phone' }, // QR sign-in on the phone (instant mobile switch)
+  { path: 'reset-password', component: ResetPasswordComponent, title: 'Reset password' },
+  { path: 'verify-email', component: VerifyEmailComponent, title: 'Verify your email' },
+  { path: 'privacy-policy', component: PrivacyPolicyComponent, title: 'Privacy Policy' },
+  { path: 'terms-of-use', component: TermsOfUseComponent, title: 'Terms of Use' },
+  { path: 'cookie-policy', component: CookiePolicyComponent, title: 'Cookie Policy' },
+  { path: 'acceptable-use-policy', component: AcceptableUsePolicyComponent, title: 'Acceptable Use Policy' },
+  { path: 'breeder-agreement', component: BreederAgreementComponent, title: 'Breeder Agreement' },
+  { path: 'refund-policy', component: RefundPolicyComponent, title: 'Refund Policy' },
   {
     path: 'dashboard',
     component: DashboardComponent,
+    title: 'Dashboard',
     canActivate: [AuthGuard],
   },
-  { path: 'register', component: RegisterComponent },
+  {
+    path: 'register',
+    component: RegisterComponent,
+    title: 'Create an account',
+    data: {
+      titleByQuery: {
+        param: 'type',
+        values: {
+          breeder: 'Create a breeder account',
+          pet_seeker: 'Create an account to find a pet',
+          service: 'Create a service provider account',
+        },
+      } satisfies TitleByQuery,
+    },
+  },
   // One sign-up flow for everyone (with terms acceptance + password confirmation)
   { path: 'register/pet-seeker', redirectTo: '/register?type=pet_seeker', pathMatch: 'full' },
-  { path: 'register/from-message', component: GuestToAccountComponent },
-  { path: 'login', component: LoginComponent },
-  { path: 'logout', component: LogoutComponent },
-  { path: 'user', component: UserComponent, canActivate: [AuthGuard] },
-  { path: 'pets', component: PetsComponent, canActivate: [BreederGuard] },
-  { path: 'breedings', component: BreedingsComponent, canActivate: [BreederGuard] },
-  { path: 'breeding/:id', component: BreedingDetailComponent, canActivate: [BreederGuard] },
+  { path: 'register/from-message', component: GuestToAccountComponent, title: 'Create your account' },
+  { path: 'login', component: LoginComponent, title: 'Sign in' },
+  { path: 'logout', component: LogoutComponent, title: 'Signing out' },
+  { path: 'user', component: UserComponent, title: 'Profile', canActivate: [AuthGuard] },
+  { path: 'pets', component: PetsComponent, title: 'Pets', canActivate: [BreederGuard] },
+  { path: 'breedings', component: BreedingsComponent, title: 'Breedings', canActivate: [BreederGuard] },
+  { path: 'breeding/:id', component: BreedingDetailComponent, title: 'Breeding', canActivate: [BreederGuard] },
   { path: 'milestones/:id', component: MilestoneRedirectComponent, canActivate: [BreederGuard] },
-  { path: 'offsprings', component: OffspringListComponent, canActivate: [BreederGuard] },
-  { path: 'offsprings/:id', component: OffspringDetailComponent, canActivate: [BreederGuard] },
-  { path: 'breeder/:id/offsprings', component: OffspringGridComponent },
-  { path: 'offspring/:id', component: OffspringDetailComponent }, // Public offspring detail
-  { path: 'litter/:id', component: LitterPublicComponent }, // Public litter page (Apply for this litter)
-  { path: 'waitlist', component: WaitlistComponent, canActivate: [WaitlistGuard, BreederGuard] },
-  { path: 'my-waitlists', component: MyWaitlistsComponent, canActivate: [WaitlistGuard, PetSeekerGuard] },
-  { path: 'favorites/offsprings', component: FavoritesListComponent, canActivate: [PetSeekerGuard] },
-  { path: 'genealogy', component: GenealogyComponent, canActivate: [BreederGuard] },
-  { path: 'calendar', component: BreederCalendarComponent, canActivate: [BreederGuard] },
-  { path: 'services', component: ServicesComponent, canActivate: [ServiceProviderGuard] },
-  { path: 'messages', component: MessagesListComponent, canActivate: [AuthGuard] },
-  { path: 'messages/new', component: MessageNewComponent, canActivate: [AuthGuard] },
-  { path: 'messages/:id', component: MessageDetailComponent, canActivate: [AuthGuard] },
+  { path: 'offsprings', component: OffspringListComponent, title: 'Offspring', canActivate: [BreederGuard] },
+  { path: 'offsprings/:id', component: OffspringDetailComponent, title: 'Offspring details', canActivate: [BreederGuard] },
+  { path: 'breeder/:id/offsprings', component: OffspringGridComponent, title: 'Available offspring' },
+  { path: 'offspring/:id', component: OffspringDetailComponent, title: 'Offspring details' }, // Public offspring detail
+  { path: 'litter/:id', component: LitterPublicComponent, title: 'Litter' }, // Public litter page (Apply for this litter)
+  { path: 'waitlist', component: WaitlistComponent, title: 'Waitlist', canActivate: [WaitlistGuard, BreederGuard] },
+  { path: 'my-waitlists', component: MyWaitlistsComponent, title: 'My waitlists', canActivate: [WaitlistGuard, PetSeekerGuard] },
+  { path: 'favorites/offsprings', component: FavoritesListComponent, title: 'Favorites', canActivate: [PetSeekerGuard] },
+  { path: 'genealogy', component: GenealogyComponent, title: 'Genealogy', canActivate: [BreederGuard] },
+  { path: 'calendar', component: BreederCalendarComponent, title: 'Calendar', canActivate: [BreederGuard] },
+  { path: 'services', component: ServicesComponent, title: 'Services', canActivate: [ServiceProviderGuard] },
+  { path: 'messages', component: MessagesListComponent, title: 'Messages', canActivate: [AuthGuard] },
+  { path: 'messages/new', component: MessageNewComponent, title: 'New message', canActivate: [AuthGuard] },
+  { path: 'messages/:id', component: MessageDetailComponent, title: 'Conversation', canActivate: [AuthGuard] },
   {
     path: 'settings',
     component: SettingsComponent,
     canActivate: [AuthGuard],
     children: [
       { path: '', redirectTo: 'general', pathMatch: 'full' },
-      { path: 'general', component: GeneralSettingsComponent },
-      { path: 'breedery', component: BreederySettingsComponent, canActivate: [BreederGuard] },
-      { path: 'locations', component: BreedingLocationsComponent },
-      { path: 'notifications', component: NotificationSettingsComponent, canActivate: [BreederGuard] },
-      { path: 'subscription', component: SubscriptionSettingsComponent, canActivate: [BillingGuard, BreederGuard] },
-      { path: 'waitlist', component: WaitlistSettingsComponent, canActivate: [WaitlistGuard, BreederGuard] },
-      { path: 'export', component: ExportSettingsComponent, canActivate: [BreederGuard] },
-      { path: 'support', component: SupportSettingsComponent },
-      { path: 'service-categories', component: ServiceCategoriesSettingsComponent, canActivate: [ServiceProviderGuard] }
+      { path: 'general', component: GeneralSettingsComponent, title: 'Settings' },
+      { path: 'breedery', component: BreederySettingsComponent, title: 'Breedery settings', canActivate: [BreederGuard] },
+      { path: 'locations', component: BreedingLocationsComponent, title: 'Locations' },
+      { path: 'notifications', component: NotificationSettingsComponent, title: 'Notification settings', canActivate: [BreederGuard] },
+      { path: 'subscription', component: SubscriptionSettingsComponent, title: 'Subscription', canActivate: [BillingGuard, BreederGuard] },
+      { path: 'waitlist', component: WaitlistSettingsComponent, title: 'Waitlist settings', canActivate: [WaitlistGuard, BreederGuard] },
+      { path: 'export', component: ExportSettingsComponent, title: 'Export data', canActivate: [BreederGuard] },
+      { path: 'support', component: SupportSettingsComponent, title: 'Support' },
+      { path: 'service-categories', component: ServiceCategoriesSettingsComponent, title: 'Service categories', canActivate: [ServiceProviderGuard] }
     ]
   },
 ];

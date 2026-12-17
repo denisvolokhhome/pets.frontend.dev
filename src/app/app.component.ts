@@ -65,6 +65,19 @@ export class AppComponent implements OnDestroy {
     }
   }
 
+  /**
+   * "Skip to main content": stay on the current page (a bare #fragment would resolve against
+   * <base href="/"> and open the home page) and move focus to the page content, past the
+   * header and the side menu, so the next Tab lands in the page itself.
+   */
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    const target = document.getElementById('page-content');
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  }
+
   acceptCookies(): void {
     localStorage.setItem('cookies_accepted', '1');
     this.cookiesAccepted = true;
