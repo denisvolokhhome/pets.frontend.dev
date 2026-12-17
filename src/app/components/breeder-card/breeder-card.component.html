@@ -65,7 +65,7 @@
 
     <!-- Inline action links -->
     <div class="breeder-card__actions">
-      <button class="breeder-card__link breeder-card__link--primary" (click)="onViewProfile($event)">Profile</button>
+      <button type="button" class="breeder-card__link breeder-card__link--primary" aria-haspopup="dialog" [attr.aria-label]="'Profile of ' + breeder.breeder_name" (click)="onViewProfile($event)">Profile</button>
       <span class="breeder-card__divider">·</span>
       <span class="breeder-card__available" *ngIf="!showOffspringButton && offspringCount !== null">{{ offspringCount }} available</span>
       <button class="breeder-card__link"
@@ -98,7 +98,8 @@
        (touchstart)="onProfileDragStart($event)"
        (touchmove)="onProfileDragMove($event)"
        (touchend)="onProfileDragEnd()"
-       role="dialog" aria-modal="true" aria-label="Breeder profile">
+       role="dialog" aria-modal="true" aria-label="Breeder profile"
+       appDialog (dialogClose)="closeProfilePopup()">
 
     <!-- Drag handle (mobile visual cue) -->
     <div class="profile-handle"></div>
@@ -106,7 +107,7 @@
     <!-- Header -->
     <div class="profile-popup__header">
       <span class="profile-popup__title">Breeder Profile</span>
-      <button class="profile-close" (click)="closeProfilePopup()" aria-label="Close profile">
+      <button type="button" class="profile-close" (click)="closeProfilePopup()" aria-label="Close profile">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>

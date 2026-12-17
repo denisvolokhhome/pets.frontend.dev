@@ -40,13 +40,17 @@ export class RegisterComponent implements OnInit {
         // e.g. the listing a visitor was enquiring about — verification brings them back
         rememberPostSignupRedirect(params['returnUrl']);
       }
+      // The URL is the source of truth for the role: Continue and Back keep ?type= in sync,
+      // so a reload or a copied link opens the same role and agreements.
       if (params['type'] === 'service' && this.serviceProvidersEnabled) {
         this.selectAccountType('service');
-        this.currentStep = 1;
+        this.currentStep = 2;
       } else if (params['type'] === 'breeder' || params['type'] === 'pet_seeker') {
         // The user already chose on the previous page — go straight to the form
         this.selectAccountType(params['type']);
         this.currentStep = 2;
+      } else {
+        this.currentStep = 1;
       }
     });
   }
@@ -85,6 +89,7 @@ export class RegisterComponent implements OnInit {
         return;
       }
       this.currentStep = 2;
+      this.syncTypeParam(this.selectedAccountType);
       return;
     }
   }
@@ -92,7 +97,46 @@ export class RegisterComponent implements OnInit {
   goToPrevStep(): void {
     if (this.currentStep > 1) {
       this.currentStep--;
+      // Step 1 has no role in the URL; the choice stays selected on the cards.
+      this.syncTypeParam(null, true);
     }
+  }
+
+  /** Keep ?type= equal to the role of the form on screen (other params such as returnUrl stay). */
+  private syncTypeParam(type: string | null, replaceUrl = false): void {
+    if ((this.route.snapshot.queryParamMap.get('type') ?? null) === type) return;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { type },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
+
+  /** Display name of each role, shared with the login dialog and the Get Started menu. */
+  get roleLabel(): string {
+    switch (this.selectedAccountType) {
+      case 'breeder': return 'Breeder';
+      case 'pet_seeker': return 'Looking for a pet';
+      case 'service': return 'Service provider';
+      default: return 'Account type';
+    }
+  }
+
+  /** Documents the role has to accept: one list for the checkbox label and its error. */
+  get agreements(): { label: string; url: string }[] {
+    const docs = [
+      { label: 'Privacy Policy', url: '/privacy-policy' },
+      { label: 'Terms of Use', url: '/terms-of-use' },
+    ];
+    if (this.selectedAccountType === 'breeder') docs.push({ label: 'Breeder Agreement', url: '/breeder-agreement' });
+    return docs;
+  }
+
+  /** "A and B" / "A, B and C" */
+  get agreementsText(): string {
+    const names = this.agreements.map(a => a.label);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
   }
 
   // ── Categories — removed from registration flow ───────────────────────────
@@ -146,7 +190,10 @@ export class RegisterComponent implements OnInit {
   validatePassword(): boolean {
     this.passwordErrors = [];
     const password = this.registerForm.value.password || '';
-    const email = this.registerForm.value.email || '';
+    const email = (this.registerForm.value.email || '').trim();
+
+    // An empty password gets only "Password is required" (the required validator).
+    if (!password) return true;
 
     if (password.length < 8) {
       this.passwordErrors.push('Password must be at least 8 characters long');
@@ -160,7 +207,7 @@ export class RegisterComponent implements OnInit {
     if (!/\d/.test(password)) {
       this.passwordErrors.push('Password must contain at least one digit');
     }
-    if (password.toLowerCase() === email.toLowerCase()) {
+    if (email && password.toLowerCase() === email.toLowerCase()) {
       this.passwordErrors.push('Password cannot be the same as email');
     }
 

@@ -1,5 +1,5 @@
 <div class="modal-backdrop" *ngIf="visible" (click)="closeModal()">
-  <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="guest-modal-title" (click)="$event.stopPropagation()">
+  <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="guest-modal-title" appDialog (dialogClose)="closeModal()" (click)="$event.stopPropagation()">
     <button type="button" class="ui-icon-btn gpm-close" (click)="closeModal()" aria-label="Close dialog"><i class="bi bi-x-lg"></i></button>
 
     <!-- Header -->

@@ -4,8 +4,8 @@
       <div class="auth-logo">
         <i class="material-icons">pets</i>
       </div>
-      <h1 class="auth-title">Welcome Back to Breedly</h1>
-      <p class="auth-subtitle">Sign in to manage your breeding program</p>
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-subtitle">Sign in to your Breedly account</p>
     </div>
 
     <form [formGroup]="loginForm" (ngSubmit)="proceedLogin()" class="auth-form">
@@ -64,7 +64,7 @@
           placeholder="Enter your password"
           aria-label="Password"
         />
-        <a href="javascript:void(0)" (click)="showForgotPassword = true" class="forgot-password-link">Forgot password?</a>
+        <button type="button" (click)="openForgotPassword()" class="forgot-password-link" aria-haspopup="dialog">Forgot password?</button>
       </div>
 
       <div>
@@ -91,7 +91,7 @@
       <div class="auth-footer">
         <p class="auth-footer-text">
           Don't have an account? 
-          <a href="javascript:void(0)" (click)="showUserTypeModal = true" class="auth-link">Create one now</a>
+          <button type="button" (click)="showUserTypeModal = true" class="auth-link" aria-haspopup="dialog">Create one now</button>
         </p>
       </div>
     </form>
@@ -100,30 +100,32 @@
 
 <!-- User Type Selection Modal -->
 <div class="modal-overlay" *ngIf="showUserTypeModal" (click)="showUserTypeModal = false">
-  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="user-type-title" (click)="$event.stopPropagation()">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="user-type-title" aria-describedby="user-type-subtitle"
+       appDialog (dialogClose)="showUserTypeModal = false" (click)="$event.stopPropagation()">
+    <button type="button" class="ui-icon-btn modal-close" (click)="showUserTypeModal = false" aria-label="Close dialog"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     <div class="modal-header">
       <div class="modal-logo">
         <i class="material-icons">pets</i>
       </div>
-      <h2 class="modal-title" id="user-type-title">How are you?</h2>
-      <p class="modal-subtitle">Choose your account type to get started</p>
+      <h2 class="modal-title" id="user-type-title">Choose your account type</h2>
+      <p class="modal-subtitle" id="user-type-subtitle">Tell us how you’ll use Breedly.</p>
     </div>
     
     <div class="user-type-options">
-      <a href="/register?type=breeder" class="user-type-card">
+      <a routerLink="/register" [queryParams]="{ type: 'breeder' }" class="user-type-card">
         <div class="user-type-icon">
           <i class="bi bi-person-badge"></i>
         </div>
-        <h3 class="user-type-title">I'm Breeder</h3>
-        <p class="user-type-description">Manage your breeding program and connect with pet seekers</p>
+        <h3 class="user-type-title">I’m a breeder</h3>
+        <p class="user-type-description">Manage your breeding program and connect with families</p>
       </a>
       
-      <a href="/register?type=pet_seeker" class="user-type-card">
+      <a routerLink="/register" [queryParams]="{ type: 'pet_seeker' }" class="user-type-card">
         <div class="user-type-icon">
           <i class="bi bi-search-heart"></i>
         </div>
-        <h3 class="user-type-title">I'm Pet seeker</h3>
-        <p class="user-type-description">Find your perfect companion from verified breeders</p>
+        <h3 class="user-type-title">I’m looking for a pet</h3>
+        <p class="user-type-description">Find your companion from verified breeders</p>
       </a>
     </div>
   </div>
@@ -131,7 +133,9 @@
 
 <!-- Forgot Password Modal -->
 <div class="modal-overlay" *ngIf="showForgotPassword" (click)="showForgotPassword = false">
-  <div class="modal-content forgot-modal" role="dialog" aria-modal="true" aria-labelledby="forgot-pw-title" (click)="$event.stopPropagation()">
+  <div class="modal-content forgot-modal" role="dialog" aria-modal="true" aria-labelledby="forgot-pw-title"
+       appDialog (dialogClose)="showForgotPassword = false" (click)="$event.stopPropagation()">
+    <button type="button" class="ui-icon-btn modal-close" (click)="showForgotPassword = false" aria-label="Close dialog"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     <div class="modal-header">
       <div class="modal-logo">
         <i class="bi bi-envelope" style="font-size: 32px; color: white;"></i>

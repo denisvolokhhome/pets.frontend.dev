@@ -205,6 +205,9 @@
   background: rgba(180, 70, 30, 0.04);
 }
 
+/* The cards sit in a grid with its own gap: cancel the global `button + button` margin */
+.account-type-card + .account-type-card { margin-left: 0; }
+
 .account-type-card.selected {
   border-color: var(--primary-color);
   background: rgba(180, 70, 30, 0.08);
@@ -507,7 +510,8 @@
 }
 
 .terms-checkbox { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; accent-color: var(--primary-color); cursor: pointer; }
-.terms-link { color: var(--primary-strong); font-weight: 600; text-decoration: none; }
+/* Links inside the sentence stay inline (WCAG target-size exception for inline links) */
+.terms-link { color: var(--primary-strong); font-weight: 600; text-decoration: none; display: inline; min-height: 0; min-width: 0; }
 .terms-link:hover { color: var(--secondary-strong); text-decoration: underline; }
 
 /* ── Footer ── */
@@ -541,8 +545,20 @@
   .auth-logo i { font-size: 30px; }
 
   .account-type-cards { grid-auto-flow: row; grid-template-columns: 1fr; }
-  .account-type-card { flex-direction: row; text-align: left; gap: 0.75rem; padding: 0.875rem 1rem; }
-  .account-type-icon { font-size: 1.5rem; flex-shrink: 0; }
+  /* Icon left, role name over its description */
+  .account-type-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "icon name" "icon desc";
+    align-items: center;
+    column-gap: 0.875rem;
+    row-gap: 0.125rem;
+    text-align: left;
+    padding: 0.875rem 1rem;
+  }
+  .account-type-icon { grid-area: icon; font-size: 1.5rem; }
+  .account-type-name { grid-area: name; font-size: 0.9375rem; align-self: end; }
+  .account-type-desc { grid-area: desc; font-size: 0.8125rem; align-self: start; }
 
   .category-grid { grid-template-columns: repeat(2, 1fr); }
 
