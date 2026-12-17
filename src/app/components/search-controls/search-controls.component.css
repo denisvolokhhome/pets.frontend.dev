@@ -174,3 +174,33 @@
 @media (prefers-reduced-motion: reduce) {
   .form-control, .radius-btn, .search-btn { transition: none; }
 }
+
+/* Clear (x) inside the breed field */
+.breed-autocomplete { position: relative; }
+.form-control.has-clear { padding-right: 2.25rem; }
+button.breed-clear[class] {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  transform: translateY(-50%);
+  min-width: 0;
+  min-height: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--stone);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+button.breed-clear[class]:hover { background: var(--n-100); color: var(--ink); }
+button.breed-clear[class]:focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 1px; }
+
+/* Keep the "Pick a breed from the list" hint readable above the suggestions */
+.breed-dropdown.breed-dropdown--below-hint { top: calc(100% + 18px); }

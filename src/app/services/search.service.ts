@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
-import { Observable, throwError, timer } from 'rxjs';
-import { catchError, retry, retryWhen, mergeMap, finalize } from 'rxjs/operators';
+import { Observable, of, throwError, timer } from 'rxjs';
+import { catchError, retry, retryWhen, mergeMap, finalize, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import { OffspringGroupsResponse } from 'src/app/models/search';
 
@@ -37,6 +37,11 @@ export interface BreederSearchResult {
   location_description: string | null;
   rating: number | null;
   review_count: number;
+}
+
+/** Lower-case, trimmed, single-spaced: how typed and listed breed names are compared. */
+export function normalizeBreedName(name: string | null | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 export interface BreedAutocomplete {
@@ -139,6 +144,22 @@ export class SearchService {
     ).pipe(
       retry(this.maxRetries),
       catchError(this.handleError)
+    );
+  }
+
+  /**
+   * Match a typed breed name to the breed list, for a search the user started without
+   * picking a suggestion. Only an exact name (case and extra spaces ignored) counts;
+   * anything else resolves to null so the caller can ask the user to pick a breed.
+   */
+  resolveBreed(term: string, kind?: string): Observable<BreedAutocomplete | null> {
+    const wanted = normalizeBreedName(term);
+    if (wanted.length < 2) return of(null);
+    return this.searchBreeds(term.trim(), kind).pipe(
+      map(breeds => {
+        const exact = breeds.filter(b => normalizeBreedName(b.name) === wanted);
+        return exact.length === 1 ? exact[0] : null;
+      })
     );
   }
 
