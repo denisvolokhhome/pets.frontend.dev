@@ -16,6 +16,8 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
   @Input() radius: number = 40;
   /** Show a Contact button in marker popups */
   @Input() showContact: boolean = true;
+  /** The signed-in user: their own marker gets no Contact button. */
+  @Input() ownUserId: string | null | undefined = null;
 
   @Output() markerClick = new EventEmitter<string>();
   @Output() markerHover = new EventEmitter<string>();
@@ -54,6 +56,11 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
       iconAnchor: [20, 32],
       popupAnchor: [0, -30]
     });
+  }
+
+  /** Contact goes on every breeder's popup but the signed-in user's own. */
+  showContactFor(breederUserId: string): boolean {
+    return this.showContact && breederUserId !== this.ownUserId;
   }
 
   /** Escape user-provided text before it goes into popup HTML */
@@ -107,7 +114,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.isInitialized) {
-      if (changes['markers'] || changes['showContact']) {
+      if (changes['markers'] || changes['showContact'] || changes['ownUserId']) {
         this.updateMarkers();
       }
       if (changes['radius'] || changes['center']) {
@@ -241,7 +248,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
           ${b.available_breeds.length > 0
             ? `<p>Breeds: ${b.available_breeds.map(br => this.escapeHtml(br.breed_name)).join(', ')}</p>`
             : ''}
-          ${this.showContact
+          ${this.showContactFor(b.user_id)
             ? '<button type="button" class="popup-contact-btn"><i class="bi bi-chat-dots" aria-hidden="true"></i> Contact</button>'
             : ''}
         </div>

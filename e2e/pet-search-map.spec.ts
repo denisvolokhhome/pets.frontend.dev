@@ -46,6 +46,13 @@ const TRANSPARENT_PNG =
 interface MockOptions {
   breeders?: (route: Route) => Promise<void> | void;
   breeds?: typeof BREEDS;
+  /** Signed-in account returned by /auth/users/me (pair with signIn()). */
+  me?: Record<string, unknown>;
+}
+
+/** Sign in before the app boots: a token in storage plus a mocked /auth/users/me. */
+async function signIn(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('id_token', 'e2e-token'));
 }
 
 async function mockApi(page: Page, opts: MockOptions = {}) {
@@ -58,6 +65,7 @@ async function mockApi(page: Page, opts: MockOptions = {}) {
     const json = (body: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
+    if (path.endsWith('/auth/users/me')) return opts.me ? json(opts.me) : json({ detail: 'Unauthorized' }, 401);
     if (path.endsWith('/geocode/zip')) return json(CENTER);
     if (path.endsWith('/geocode/reverse')) return json({ zip_code: '21701', city: 'Frederick', state: 'MD', country: 'US' });
     if (path.endsWith('/search/breeders')) return opts.breeders ? opts.breeders(route) : json(BREEDERS);
@@ -313,4 +321,31 @@ test.describe('Pet Search Map - E2E Tests', () => {
     release();
     await expect(page.locator('.map-loading-overlay')).toHaveCount(0);
   });
+
+  test.describe('signed in as a breeder', () => {
+    // b-2 is the signed-in breeder's own listing
+    const ME = { id: 'b-2', email: 'kennel@example.com', name: 'Silk Road', is_breeder: true,
+      account_type: 'breeder', is_active: true, is_verified: true };
+
+    test.beforeEach(async ({ page }) => {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await mockApi(page, { me: ME });
+      await signIn(page);
+    });
+
+    test('can contact another breeder but not their own listing', async ({ page, isMobile }) => {
+      await page.goto('/search-pets');
+      await searchZip(page, isMobile, '21701');
+      await expect(breederCards(page)).toHaveCount(BREEDERS.length);
+
+      const card = (name: string) => breederCards(page).filter({ hasText: name });
+      await expect(card('Silk Road Cattery').getByRole('button', { name: 'Contact', exact: true })).toHaveCount(0);
+      const contact = card('Golden Paws Kennel').getByRole('button', { name: 'Contact', exact: true });
+      await expect(contact).toBeVisible();
+
+      await contact.click();
+      await expect(page).toHaveURL(/\/messages\/new\?.*breederId=b-1/);
+    });
+  });
 });
+

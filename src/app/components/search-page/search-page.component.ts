@@ -456,9 +456,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         this.showGuestModal = true;
         return;
       }
-      // Same rule as after a guest signs in: breeders and service accounts don't message breeders
+      // Any signed-in account may message a breeder, just not itself
       const user = this.authService.currentUser;
-      if (user && (user.is_breeder || user.account_type === 'service')) return;
+      if (user && user.id === breeder.user_id) return;
       this.openBreederConversation(breeder);
       return;
     }
@@ -471,13 +471,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     const breeder = this.pendingContactBreeder;
     if (!breeder) return;
     this.pendingContactBreeder = null;
-    // The user's profile loads a moment after the token; breeders and
-    // service accounts stay on the map (same rule as the breeder card).
+    // The user's profile loads a moment after the token; then open the
+    // conversation unless the account that signed in is that breeder.
     this.pendingContactSub?.unsubscribe();
     this.pendingContactSub = this.authService.currentUser$
       .pipe(filter(user => !!user), take(1))
       .subscribe(user => {
-        if (!user!.is_breeder && user!.account_type !== 'service') this.openBreederConversation(breeder);
+        if (user!.id !== breeder.user_id) this.openBreederConversation(breeder);
       });
   }
 

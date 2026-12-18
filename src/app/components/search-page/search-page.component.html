@@ -317,7 +317,7 @@
         [center]="mapCenter"
         [markers]="breederMarkers"
         [radius]="radius"
-        [showContact]="!authService.isBreeder"
+        [ownUserId]="authService.currentUser?.id"
         (markerClick)="onMarkerClick($event)"
         (contactClick)="onMarkerContact($event)"
         (markerHover)="onMarkerHover($event)">

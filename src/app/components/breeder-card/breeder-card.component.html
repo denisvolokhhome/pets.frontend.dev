@@ -15,7 +15,7 @@
   </div>
   <div class="breeder-line__actions">
     <button type="button" class="breeder-line__link" (click)="onViewProfile($event)">Profile</button>
-    <button type="button" class="breeder-line__link" *ngIf="!authService.isBreeder" (click)="onContactBreeder($event)">Contact</button>
+    <button type="button" class="breeder-line__link" *ngIf="canContact" (click)="onContactBreeder($event)">Contact</button>
   </div>
 </div>
 
@@ -76,8 +76,8 @@
               (click)="onViewOffsprings($event)">
         Offspring<span *ngIf="offspringCount !== null" class="breeder-card__count">&nbsp;· {{ offspringCount }}</span>
       </button>
-      <span class="breeder-card__divider" *ngIf="!authService.isBreeder">·</span>
-      <button class="breeder-card__link" (click)="onContactBreeder($event)" *ngIf="!authService.isBreeder">Contact</button>
+      <span class="breeder-card__divider" *ngIf="canContact">·</span>
+      <button class="breeder-card__link" (click)="onContactBreeder($event)" *ngIf="canContact">Contact</button>
     </div>
   </div>
 </div>
@@ -233,7 +233,7 @@
   [center]="searchCenter"
   [radius]="searchRadius"
   [breedIds]="suggestionBreedIds"
-  [showContact]="!authService.isBreeder"
+  [showContact]="canContact"
   (contact)="onContactFromModal()"
   (closed)="closeOffspringModal()">
 </app-breeder-offspring-modal>

@@ -17,7 +17,11 @@ describe('BreederCardComponent contact after sign-in', () => {
 
   beforeEach(async () => {
     user$ = new BehaviorSubject<any>(null);
-    const auth = { currentUser$: user$.asObservable(), get isBreeder() { return !!user$.value?.is_breeder; } };
+    const auth = {
+      currentUser$: user$.asObservable(),
+      get currentUser() { return user$.value; },
+      get isBreeder() { return !!user$.value?.is_breeder; },
+    };
     await TestBed.configureTestingModule({
       declarations: [BreederCardComponent],
       imports: [RouterTestingModule],
@@ -54,10 +58,41 @@ describe('BreederCardComponent contact after sign-in', () => {
     });
   });
 
-  it('stays on the map when the account that signed in is a breeder', () => {
+  it('opens the conversation when the account that signed in is another breeder', () => {
     component.onContactBreeder(new Event('click'));
     component.onGuestAuthSuccess();
-    user$.next({ is_breeder: true, account_type: 'breeder' });
+    user$.next({ id: 'b2', is_breeder: true, account_type: 'breeder' });
+    expect(router.navigate).toHaveBeenCalledWith(['/messages/new'], {
+      queryParams: { breederId: 'b1', breederName: 'Quiet Creek' },
+    });
+  });
+
+  it('stays on the map when the account that signed in is this breeder', () => {
+    component.onContactBreeder(new Event('click'));
+    component.onGuestAuthSuccess();
+    user$.next({ id: 'b1', is_breeder: true, account_type: 'breeder' });
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows Contact to a signed-in breeder on another breeder\'s card', () => {
+    user$.next({ id: 'b2', is_breeder: true, account_type: 'breeder' });
+    fixture.detectChanges();
+    expect(component.canContact).toBeTrue();
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('button'))
+      .map((b: any) => b.textContent.trim());
+    expect(labels).toContain('Contact');
+  });
+
+  it('shows Contact to guests', () => {
+    expect(component.canContact).toBeTrue();
+  });
+
+  it('hides Contact on the breeder\'s own card', () => {
+    user$.next({ id: 'b1', is_breeder: true, account_type: 'breeder' });
+    fixture.detectChanges();
+    expect(component.canContact).toBeFalse();
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('button'))
+      .map((b: any) => b.textContent.trim());
+    expect(labels).not.toContain('Contact');
   });
 });

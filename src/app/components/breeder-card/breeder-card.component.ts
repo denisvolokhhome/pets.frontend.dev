@@ -234,6 +234,15 @@ export class BreederCardComponent implements OnDestroy {
   }
 
   /**
+   * Anyone may contact a breeder (guests are asked to sign in first), except
+   * the breeder themselves: their own card has no Contact button.
+   */
+  get canContact(): boolean {
+    const me = this.authService.currentUser;
+    return !me || me.id !== this.breeder?.user_id;
+  }
+
+  /**
    * Handle contact breeder button click
    */
   onContactBreeder(event: Event): void {
@@ -258,13 +267,13 @@ export class BreederCardComponent implements OnDestroy {
     if (!this.pendingContact) return;
     this.pendingContact = false;
     // The signed-in user's profile loads a moment after the token arrives.
-    // Carry on to the conversation for seekers; a breeder account stays on the
-    // map (breeders don't message breeders from here).
+    // Carry on to the conversation for any account (breeders included), unless
+    // the account that signed in is this breeder.
     this.pendingContactSub?.unsubscribe();
     this.pendingContactSub = this.authService.currentUser$
       .pipe(filter(user => !!user), take(1))
       .subscribe(user => {
-        if (!user!.is_breeder && user!.account_type !== 'service') this.openConversation();
+        if (user!.id !== this.breeder.user_id) this.openConversation();
       });
   }
 
