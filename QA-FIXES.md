@@ -38,6 +38,6 @@ None of the items was already fixed on develop or failed to reproduce. The devel
 
 ## Needs the owner's decision
 
-1. **Guest messages (Terms of Use 3.1).** Section 3.1 says guests can send messages and are then registered automatically as Pet Seekers. The frontend does not allow this anywhere. For a guest, every contact action opens "Sign In Required": on the pet card (Contact, Message, Apply, Favorite in `offspring-detail`), on the breeder card and in the map popup. Only remnants remain: `/register/from-message` (`GuestToAccountComponent`) and the backend endpoint that converts a guest message sender into a user (`auth.py`). Nothing in the UI creates a guest message. The owner should decide whether to rewrite Terms 3.1 to match the code or bring guest messages back. Nothing was changed.
+1. **Guest messages (Terms of Use 3.1): decided.** Only registered, signed-in users can send messages. Terms 3.1 and Privacy Policy section 2 now say that guests can browse and search, and that contacting, messaging, applying and favoriting require an account. This matches the app. Both documents are dated December 17, 2026.
 2. **The radius circle after an unknown ZIP.** After the error the map keeps the previous center and radius circle, with no markers and no results. Hiding the circle too is an option.
 3. **The Offspring view after an unknown ZIP** shows "Find puppies near you. Enter your ZIP code…" instead of the error. The error banner is shown above it.
