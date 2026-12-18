@@ -71,13 +71,13 @@
                   [class.show]="showGetStartedDropdown"
                   role="menu">
                   <a href="/register?type=breeder" class="dropdown-item" role="menuitem">
-                    <i class="bi bi-person-badge mr-2"></i>I'm a Breeder
+                    <i class="bi bi-person-badge mr-2"></i>I’m a breeder
                   </a>
                   <a href="/register?type=pet_seeker" class="dropdown-item" role="menuitem">
-                    <i class="bi bi-search-heart mr-2"></i>I'm a Pet Seeker
+                    <i class="bi bi-search-heart mr-2"></i>I’m looking for a pet
                   </a>
                   <a *ngIf="serviceProvidersEnabled" href="/register?type=service" class="dropdown-item" role="menuitem">
-                    <i class="bi bi-briefcase mr-2"></i>I'm a Service Provider
+                    <i class="bi bi-briefcase mr-2"></i>I’m a service provider
                   </a>
                 </div>
               </li>
@@ -130,13 +130,13 @@
               <li *ngIf="!isOnRegister">
                 <div class="px-3 py-2 text-gray-400 text-sm font-semibold">Get Started</div>
                 <a href="/register?type=breeder" class="block px-6 py-2 text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors">
-                  <i class="bi bi-person-badge mr-2"></i>I'm a Breeder
+                  <i class="bi bi-person-badge mr-2"></i>I’m a breeder
                 </a>
                 <a href="/register?type=pet_seeker" class="block px-6 py-2 text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors">
-                  <i class="bi bi-search-heart mr-2"></i>I'm a Pet Seeker
+                  <i class="bi bi-search-heart mr-2"></i>I’m looking for a pet
                 </a>
                 <a *ngIf="serviceProvidersEnabled" href="/register?type=service" class="block px-6 py-2 text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors">
-                  <i class="bi bi-briefcase mr-2"></i>I'm a Service Provider
+                  <i class="bi bi-briefcase mr-2"></i>I’m a service provider
                 </a>
               </li>
             </ul>

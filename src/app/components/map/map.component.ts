@@ -16,6 +16,8 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
   @Input() radius: number = 40;
   /** Show a Contact button in marker popups */
   @Input() showContact: boolean = true;
+  /** The signed-in user: their own marker gets no Contact button. */
+  @Input() ownUserId: string | null | undefined = null;
 
   @Output() markerClick = new EventEmitter<string>();
   @Output() markerHover = new EventEmitter<string>();
@@ -54,6 +56,11 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
       iconAnchor: [20, 32],
       popupAnchor: [0, -30]
     });
+  }
+
+  /** Contact goes on every breeder's popup but the signed-in user's own. */
+  showContactFor(breederUserId: string): boolean {
+    return this.showContact && breederUserId !== this.ownUserId;
   }
 
   /** Escape user-provided text before it goes into popup HTML */
@@ -107,16 +114,40 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.isInitialized) {
-      if (changes['markers'] || changes['showContact']) {
+      if (changes['markers'] || changes['showContact'] || changes['ownUserId']) {
         this.updateMarkers();
       }
       if (changes['radius'] || changes['center']) {
         this.updateRadiusCircle();
       }
-      if (changes['center']) {
-        this.updateMapCenter();
+      if (changes['markers'] || changes['center'] || changes['radius']) {
+        this.fitToResults();
       }
     }
+  }
+
+  /** Closest zoom when the view is fitted to a single result (street level is too close). */
+  static readonly MAX_FIT_ZOOM = 12;
+
+  /**
+   * Frame the search after it changes: the searched ZIP and every result, with padding,
+   * so a lone breeder 20 miles out is on screen without zooming by hand. With no results
+   * the whole search radius is shown.
+   */
+  fitToResults(): void {
+    if (!this.map || !this.center) return;
+    const center = L.latLng(this.center.latitude, this.center.longitude);
+    const points = Array.from(this.markerMap.values()).map(m => m.getLatLng());
+    const bounds = points.length
+      ? L.latLngBounds([center, ...points])
+      : (this.radiusCircle?.getBounds() ?? L.latLngBounds([center, center]));
+    // Leaflet needs the container size; a hidden map (Offspring view) has none.
+    const size = this.map.getSize();
+    if (!size.x || !size.y) {
+      this.map.setView(center, this.map.getZoom(), { animate: false });
+      return;
+    }
+    this.map.fitBounds(bounds, { padding: [48, 48], maxZoom: MapComponent.MAX_FIT_ZOOM, animate: false });
   }
 
   private initializeMap(): void {
@@ -150,6 +181,10 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
 
     this.map.addLayer(this.markerClusterGroup);
 
+    // Markers and clusters are keyboard buttons (Leaflet gives them role="button"): give
+    // each one a name when it is drawn, since clusters are created and dropped on zoom.
+    this.map.on('layeradd', (e: L.LayerEvent) => this.labelLayer(e.layer));
+
     // Draw initial radius circle
     this.drawRadiusCircle(this.center, this.radius);
 
@@ -159,17 +194,13 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
     // Fixes gray tiles when the container size isn't final at init time
     setTimeout(() => {
       this.map.invalidateSize();
+      if (this.markers.length > 0) this.fitToResults();
     }, 200);
 
-    // Update markers if they were set before initialization
+    // Update markers if they were set before initialization (restored search)
     if (this.markers.length > 0) {
       this.updateMarkers();
-    }
-  }
-
-  private updateMapCenter(): void {
-    if (this.map && this.center) {
-      this.map.setView(L.latLng(this.center.latitude, this.center.longitude), this.map.getZoom());
+      this.fitToResults();
     }
   }
 
@@ -192,8 +223,9 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
 
       const marker = L.marker(
         L.latLng(offsetPosition.latitude, offsetPosition.longitude),
-        { icon: this.createAnimalKindIcon(breederMarker) }
+        { icon: this.createAnimalKindIcon(breederMarker), keyboard: true }
       );
+      (marker as any)._a11yLabel = MapComponent.markerLabel(breederMarker);
 
       // Add click event
       marker.on('click', () => {
@@ -216,7 +248,7 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
           ${b.available_breeds.length > 0
             ? `<p>Breeds: ${b.available_breeds.map(br => this.escapeHtml(br.breed_name)).join(', ')}</p>`
             : ''}
-          ${this.showContact
+          ${this.showContactFor(b.user_id)
             ? '<button type="button" class="popup-contact-btn"><i class="bi bi-chat-dots" aria-hidden="true"></i> Contact</button>'
             : ''}
         </div>
@@ -224,13 +256,16 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
 
       // Wire the popup's Contact button each time the popup opens
       marker.on('popupopen', (e: L.PopupEvent) => {
-        const btn = e.popup.getElement()?.querySelector<HTMLButtonElement>('.popup-contact-btn');
+        const popupEl = e.popup.getElement();
+        const btn = popupEl?.querySelector<HTMLButtonElement>('.popup-contact-btn');
         if (btn) {
+          btn.setAttribute('aria-label', `Contact ${b.breeder_name}`);
           btn.onclick = (ev) => {
             ev.stopPropagation();
             this.ngZone.run(() => this.contactClick.emit(breederMarker.id));
           };
         }
+        this.wirePopupKeyboard(marker, popupEl);
       });
 
       this.markerClusterGroup.addLayer(marker);
@@ -279,6 +314,54 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
       latitude: lat + distance * Math.cos(angle),
       longitude: lng + distance * Math.sin(angle)
     };
+  }
+
+  /** Accessible name of a breeder marker: name, breeds and approximate distance. */
+  static markerLabel(m: BreederMarker): string {
+    const b = m.breeder;
+    const breeds = b.available_breeds.map(br => br.breed_name).filter(Boolean).join(', ');
+    const distance = Number.isFinite(b.distance) ? `about ${Math.round(b.distance)} mi away` : '';
+    return [b.breeder_name || 'Breeder', breeds, distance].filter(Boolean).join(', ');
+  }
+
+  /** Name markers (from their breeder) and clusters (from their size) as they are drawn. */
+  private labelLayer(layer: L.Layer): void {
+    const el = (layer as L.Marker).getElement?.();
+    if (!el) return;
+    const label = (layer as any)._a11yLabel
+      ?? ((layer as any).getChildCount
+        ? `${(layer as any).getChildCount()} breeders here, zoom in`
+        : null);
+    if (label) el.setAttribute('aria-label', label);
+  }
+
+  /**
+   * Keyboard use of an opened popup: focus moves into it (heading, then Contact), and
+   * Escape closes it and returns focus to its marker.
+   */
+  private wirePopupKeyboard(marker: L.Marker, popupEl: HTMLElement | undefined): void {
+    if (!popupEl) return;
+    const content = popupEl.querySelector<HTMLElement>('.breeder-popup');
+    const markerEl = marker.getElement();
+    if (content) {
+      content.setAttribute('tabindex', '-1');
+      content.setAttribute('role', 'group');
+      content.setAttribute('aria-label', markerEl?.getAttribute('aria-label') ?? 'Breeder');
+    }
+    const close = popupEl.querySelector<HTMLElement>('.leaflet-popup-close-button');
+    close?.setAttribute('aria-label', 'Close breeder details');
+    popupEl.onkeydown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        marker.closePopup();
+        markerEl?.focus();
+      }
+    };
+    // Only when the popup was opened from the keyboard: a mouse user keeps focus where it was.
+    if (markerEl && document.activeElement === markerEl) {
+      requestAnimationFrame(() => content?.focus({ preventScroll: true }));
+    }
   }
 
   /**

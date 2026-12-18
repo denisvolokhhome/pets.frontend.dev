@@ -9,7 +9,7 @@ import { downloadTextFile, policyTextFromPage } from '../shared/policy-text';
   styleUrls: ['./terms-of-use.component.css']
 })
 export class TermsOfUseComponent {
-  lastUpdated = 'November 22, 2026';
+  lastUpdated = 'December 17, 2026';
 
   constructor(private el: ElementRef<HTMLElement>) {}
 

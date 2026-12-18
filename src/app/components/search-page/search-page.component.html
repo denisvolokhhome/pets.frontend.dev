@@ -107,8 +107,11 @@
     />
     <button
       class="mobile-filter-btn"
+      type="button"
       (click)="openMobileFilters()"
       aria-label="Open filters"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="isMobileFilterOpen"
       [class.has-filters]="hasActiveFilters()">
       <i class="bi bi-sliders"></i>
       <span class="filter-dot" *ngIf="hasActiveFilters()"></span>
@@ -123,6 +126,7 @@
 
   <!-- ===== MOBILE Filter Drawer ===== -->
   <div class="filter-drawer-backdrop"
+       data-dialog-backdrop
        [class.open]="isMobileFilterOpen"
        (click)="closeMobileFilters()"
        aria-hidden="true">
@@ -130,11 +134,13 @@
   <div class="filter-drawer"
        [class.open]="isMobileFilterOpen"
        role="dialog"
-       aria-label="Search filters"
-       aria-modal="true">
+       aria-labelledby="filter-drawer-title"
+       aria-modal="true"
+       [appDialog]="isMobileFilterOpen"
+       (dialogClose)="closeMobileFilters()">
     <div class="filter-drawer-header">
-      <h2 class="filter-drawer-title">Filters</h2>
-      <button class="filter-drawer-close" (click)="closeMobileFilters()" aria-label="Close filters">
+      <h2 class="filter-drawer-title" id="filter-drawer-title">Filters</h2>
+      <button type="button" class="filter-drawer-close" (click)="closeMobileFilters()" aria-label="Close filters">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>
@@ -167,19 +173,26 @@
             (input)="onDrawerBreedInput($any($event.target).value)"
             (focus)="drawerBreedOpen = drawerBreedSuggestions.length > 0"
             (blur)="onDrawerBreedBlur()"
+            (keydown.enter)="applyMobileFilters()"
             placeholder="Search breed (optional)"
             autocomplete="off"
+            [class.drawer-input--error]="drawerBreedError"
+            [appFieldError]="drawerBreedError ? 'search-drawer-breed-error' : null"
           />
           <button *ngIf="drawerBreedTerm" class="drawer-input-clear" (click)="clearDrawerBreed()" aria-label="Clear breed"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen && drawerBreedSuggestions.length > 0">
+          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen">
             <div
               class="drawer-breed-option"
               *ngFor="let b of drawerBreedSuggestions"
               (mousedown)="selectDrawerBreed(b)">
               {{ b.name }}
             </div>
+            <div class="drawer-breed-option drawer-breed-empty" *ngIf="drawerBreedSuggestions.length === 0">
+              <i class="bi bi-search" aria-hidden="true"></i>&nbsp;No breeds found
+            </div>
           </div>
         </div>
+        <p class="drawer-field-error" id="search-drawer-breed-error" *ngIf="drawerBreedError" role="alert">{{ drawerBreedError }}</p>
       </div>
 
       <!-- Availability -->
@@ -232,11 +245,11 @@
   </div>
 
   <!-- Error Banner -->
-  <div class="error-banner" *ngIf="error">
+  <div class="error-banner" *ngIf="error" role="alert" data-testid="search-error">
     <div class="error-content">
       <i class="bi bi-exclamation-triangle error-icon" aria-hidden="true"></i>
       <span class="error-message">{{ error }}</span>
-      <button class="retry-button" (click)="retrySearch()">Retry</button>
+      <button *ngIf="errorRetryable" type="button" class="retry-button" (click)="retrySearch()">Retry</button>
     </div>
   </div>
 
@@ -304,7 +317,7 @@
         [center]="mapCenter"
         [markers]="breederMarkers"
         [radius]="radius"
-        [showContact]="!authService.isBreeder"
+        [ownUserId]="authService.currentUser?.id"
         (markerClick)="onMarkerClick($event)"
         (contactClick)="onMarkerContact($event)"
         (markerHover)="onMarkerHover($event)">

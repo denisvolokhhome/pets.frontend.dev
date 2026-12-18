@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { debounceTime, switchMap, catchError, filter, take } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
-import { SearchService } from '../../services/search.service';
+import { SearchService, normalizeBreedName } from '../../services/search.service';
 import { ServiceProviderService } from '../../services/service-provider.service';
 import { ToastService } from '../../services/toast.service';
 import { MapComponent } from '../map/map.component';
@@ -64,6 +64,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   // UI state
   isLoading: boolean = false;
   error: string | null = null;
+  /** The error can be fixed by trying again (network/server), not by changing the ZIP. */
+  errorRetryable = true;
   geolocationError: string | null = null;
   hasSearched: boolean = false;
   isMapFullscreen: boolean = false;
@@ -78,6 +80,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   drawerBreedTerm: string = '';
   drawerBreedSuggestions: Breed[] = [];
   drawerBreedOpen: boolean = false;
+  /** Drawer breed text that matches no single breed */
+  drawerBreedError: string | null = null;
   private drawerBreedSearch$ = new Subject<string>();
   private drawerBreedSub!: Subscription;
 
@@ -113,7 +117,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       })
     ).subscribe(breeds => {
       this.drawerBreedSuggestions = breeds;
-      this.drawerBreedOpen = breeds.length > 0;
+      // Also open on 0 matches, to show "No breeds found"
+      this.drawerBreedOpen = breeds.length > 0 || this.drawerBreedTerm.length >= 2;
       this.cdr.detectChanges();
     });
   }
@@ -245,9 +250,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   onSearch(): void {
     // Validate ZIP code
     if (!SearchValidators.isValidZipCode(this.zipCode)) {
-      const message = 'Please enter a valid 5-digit ZIP code';
-      this.error = message;
-      this.toastService.error(message);
+      this.showSearchError('Please enter a valid 5-digit ZIP code.', false);
       return;
     }
 
@@ -266,11 +269,12 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           this.performSearch(coordinates);
         },
         error: (err) => {
-          this.isLoading = false;
-          const message = err.message || 'Failed to geocode ZIP code. Please try again.';
-          this.error = message;
-          this.toastService.error(message);
           console.error('Geocoding error:', err);
+          if (err?.status === 404 || err?.status === 400 || err?.status === 422) {
+            this.showSearchError(`We couldn't find ZIP code ${this.zipCode}. Check the number and search again.`, false);
+          } else {
+            this.showSearchError(err?.message || 'Failed to look up the ZIP code. Please try again.', true);
+          }
         }
       });
   }
@@ -290,7 +294,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       ? this.searchService.searchBreeders(
           coordinates.latitude, coordinates.longitude, this.radius,
           this.selectedBreed?.id, this.selectedAnimalKind || undefined, this.onlyWithOffspring
-        ).pipe(catchError(() => of([])))
+        )
+        // No catchError here: a failed breeder search must reach the error branch below
+        // (error banner with Retry), not pass for an empty result ("No breeders found").
       : of([]);
 
     const services$ = (this.serviceProvidersEnabled && (this.searchMode === 'services' || this.searchMode === 'both'))
@@ -354,16 +360,27 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         localStorage.setItem('last_zip_code', this.zipCode);
       },
       error: (err) => {
-        this.isLoading = false;
-        const message = err.message || 'Search failed. Please try again.';
-        this.error = message;
-        this.searchResults = [];
-        this.serviceResults = [];
-        this.breederMarkers = [];
-        this.cdr.detectChanges();
-        this.toastService.error(message);
+        this.showSearchError(err?.message || 'Search failed. Please try again.', true);
       }
     });
+  }
+
+  /**
+   * A failed search is its own state, not an empty result: drop the previous results,
+   * markers and the Offspring view's search (hasSearched = false), so nothing on screen
+   * suggests there are, or are not, animals near a ZIP that was never searched.
+   */
+  private showSearchError(message: string, retryable: boolean): void {
+    this.isLoading = false;
+    this.error = message;
+    this.errorRetryable = retryable;
+    this.hasSearched = false;
+    this.searchResults = [];
+    this.serviceResults = [];
+    this.breederMarkers = [];
+    this.highlightedBreederId = null;
+    sessionStorage.removeItem('search_page_state');
+    this.cdr.detectChanges();
   }
 
   setSearchMode(mode: SearchMode): void {
@@ -396,6 +413,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       setTimeout(() => {
         if (this.mapComponent && (this.mapComponent as any).map) {
           (this.mapComponent as any).map.invalidateSize();
+          this.mapComponent.fitToResults();
         }
       }, 50);
     }
@@ -409,7 +427,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.saveSearchState();
     if (mode === 'map') {
       // The map was hidden; let Leaflet re-measure its container
-      setTimeout(() => (this.mapComponent as any)?.map?.invalidateSize(), 50);
+      setTimeout(() => {
+        (this.mapComponent as any)?.map?.invalidateSize();
+        this.mapComponent?.fitToResults();
+      }, 50);
     }
   }
 
@@ -435,9 +456,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         this.showGuestModal = true;
         return;
       }
-      // Same rule as after a guest signs in: breeders and service accounts don't message breeders
+      // Any signed-in account may message a breeder, just not itself
       const user = this.authService.currentUser;
-      if (user && (user.is_breeder || user.account_type === 'service')) return;
+      if (user && user.id === breeder.user_id) return;
       this.openBreederConversation(breeder);
       return;
     }
@@ -450,13 +471,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     const breeder = this.pendingContactBreeder;
     if (!breeder) return;
     this.pendingContactBreeder = null;
-    // The user's profile loads a moment after the token; breeders and
-    // service accounts stay on the map (same rule as the breeder card).
+    // The user's profile loads a moment after the token; then open the
+    // conversation unless the account that signed in is that breeder.
     this.pendingContactSub?.unsubscribe();
     this.pendingContactSub = this.authService.currentUser$
       .pipe(filter(user => !!user), take(1))
       .subscribe(user => {
-        if (!user!.is_breeder && user!.account_type !== 'service') this.openBreederConversation(breeder);
+        if (user!.id !== breeder.user_id) this.openBreederConversation(breeder);
       });
   }
 
@@ -500,7 +521,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * Check if there are no search results
    */
   hasNoResults(): boolean {
-    return this.hasSearched && !this.isLoading &&
+    return this.hasSearched && !this.isLoading && !this.error &&
       this.searchResults.length === 0 && this.serviceResults.length === 0;
   }
 
@@ -566,9 +587,31 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     document.body.style.overflow = '';
   }
 
+  /** Drawer Search: a typed breed is matched to the breed list first (same rule as the desktop bar). */
   applyMobileFilters(): void {
-    this.closeMobileFilters();
-    this.onSearch();
+    const term = normalizeBreedName(this.drawerBreedTerm);
+    if (!term || (this.selectedBreed && normalizeBreedName(this.selectedBreed.name) === term)) {
+      this.closeMobileFilters();
+      this.onSearch();
+      return;
+    }
+    this.searchService.resolveBreed(this.drawerBreedTerm, this.selectedAnimalKind || undefined).subscribe({
+      next: breed => {
+        if (breed) {
+          this.selectDrawerBreed(breed);
+          this.closeMobileFilters();
+          this.onSearch();
+        } else {
+          this.drawerBreedError = 'Pick a breed from the list';
+          this.drawerBreedSearch$.next(this.drawerBreedTerm);
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.drawerBreedError = 'Could not check the breed. Pick one from the list';
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   clearMobileFilters(): void {
@@ -577,6 +620,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.radius = 40;
     this.onlyWithOffspring = false;
     this.drawerBreedTerm = '';
+    this.drawerBreedError = null;
     this.drawerBreedSuggestions = [];
   }
 
@@ -591,6 +635,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   // Drawer breed autocomplete
   onDrawerBreedInput(value: string): void {
     this.drawerBreedTerm = value;
+    this.drawerBreedError = null;
+    if (this.selectedBreed && normalizeBreedName(value) !== normalizeBreedName(this.selectedBreed.name)) {
+      this.selectedBreed = null;
+    }
     if (!value) {
       this.selectedBreed = null;
       this.drawerBreedSuggestions = [];
@@ -605,6 +653,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   selectDrawerBreed(breed: Breed): void {
+    this.drawerBreedError = null;
     this.selectedBreed = breed;
     this.drawerBreedTerm = breed.name;
     this.drawerBreedSuggestions = [];
@@ -612,6 +661,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   clearDrawerBreed(): void {
+    this.drawerBreedError = null;
     this.selectedBreed = null;
     this.drawerBreedTerm = '';
     this.drawerBreedSuggestions = [];

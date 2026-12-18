@@ -9,11 +9,14 @@
         class="form-control"
         [value]="zipCode"
         (input)="onZipCodeInput($any($event.target).value)"
+        (keydown.enter)="onSearch()"
         placeholder="ZIP code"
         maxlength="5"
+        inputmode="numeric"
         [class.error]="zipError"
+        [appFieldError]="zipError ? 'zipCode-error' : null"
       />
-      <div class="error-message" *ngIf="zipError">{{ zipError }}</div>
+      <div class="error-message" id="zipCode-error" *ngIf="zipError">{{ zipError }}</div>
     </div>
 
     <!-- Breed Autocomplete Input -->
@@ -27,15 +30,24 @@
         (input)="onBreedSearchInput($any($event.target).value)"
         (focus)="onBreedFocus()"
         (blur)="onBreedBlur()"
+        (keydown.enter)="showBreedDropdown = false; onSearch()"
+        (keydown.escape)="showBreedDropdown = false"
         placeholder="Breed (optional)"
         autocomplete="off"
-        [class.error]="breedSearchError"
+        [class.error]="breedSearchError || breedPickError"
+        [class.has-clear]="!!breedSearchTerm"
         role="combobox"
         [attr.aria-expanded]="showBreedDropdown"
+        aria-controls="breed-listbox"
         aria-autocomplete="list"
         aria-haspopup="listbox"
+        [appFieldError]="breedPickError ? 'breedSearch-error' : null"
       />
-      <div class="breed-dropdown" *ngIf="showBreedDropdown" role="listbox">
+      <button *ngIf="breedSearchTerm" type="button" class="breed-clear" (click)="clearBreed()" aria-label="Clear breed">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+      <div class="error-message" id="breedSearch-error" *ngIf="breedPickError" role="alert">{{ breedPickError }}</div>
+      <div class="breed-dropdown" *ngIf="showBreedDropdown" [class.breed-dropdown--below-hint]="!!breedPickError" role="listbox" id="breed-listbox" aria-label="Breeds">
         <div class="breed-option error-option" *ngIf="breedSearchError" role="option">
           <i class="bi bi-exclamation-triangle error-icon" aria-hidden="true"></i>
           {{ breedSearchError }}
@@ -43,8 +55,10 @@
         <div
           class="breed-option"
           *ngFor="let breed of breedSuggestions"
+          (mousedown)="$event.preventDefault()"
           (click)="selectBreed(breed)"
-          role="option">
+          role="option"
+          [attr.aria-selected]="selectedBreed?.id === breed.id">
           {{ breed.name }}
         </div>
         <div class="breed-option no-results" *ngIf="!breedSearchError && breedSuggestions.length === 0 && breedSearchTerm.length >= 2" role="option">
@@ -81,7 +95,7 @@
         class="btn btn-primary search-btn"
         aria-label="Search"
         (click)="onSearch()"
-        [disabled]="!!zipError || !!radiusError">
+        [disabled]="!!zipError || !!radiusError || resolvingBreed">
         <i class="bi bi-search" aria-hidden="true"></i>
         <span class="search-btn-label">Search</span>
       </button>

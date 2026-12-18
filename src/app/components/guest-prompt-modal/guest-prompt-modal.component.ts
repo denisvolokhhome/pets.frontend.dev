@@ -1,10 +1,11 @@
-import { Component, Input, Output, EventEmitter, OnInit, HostListener, ElementRef, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, ElementRef, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { TurnstileComponent } from '../turnstile/turnstile.component';
+import { DialogDirective } from '../../directives/dialog.directive';
 import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
 @Component({
@@ -13,7 +14,8 @@ import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    TurnstileComponent
+    TurnstileComponent,
+    DialogDirective
   ],
   templateUrl: './guest-prompt-modal.component.html',
   styleUrls: ['./guest-prompt-modal.component.css']
@@ -33,10 +35,6 @@ export class GuestPromptModalComponent implements OnInit, OnChanges {
   isRegistering = false;
   showRegisterForm = false; // Toggle between login and register
 
-  @HostListener('document:keydown.escape')
-  onEscape() {
-    if (this.visible) this.closeModal();
-  }
 
   constructor(
     private fb: FormBuilder,

@@ -18,7 +18,7 @@
             <i *ngIf="currentStep > 1" class="bi bi-check-lg"></i>
             <span *ngIf="currentStep <= 1">1</span>
           </div>
-          <span class="stepper-label">{{ currentStep > 1 && selectedAccountType ? (selectedAccountType === 'pet_seeker' ? 'Pet Seeker' : selectedAccountType === 'breeder' ? 'Breeder' : 'Service Provider') : 'Account Type' }}</span>
+          <span class="stepper-label">{{ currentStep > 1 ? roleLabel : 'Account type' }}</span>
         </div>
         <div class="stepper-item" [class.stepper-item--active]="currentStep === 2" [class.stepper-item--done]="currentStep > 2">
           <div class="stepper-circle" [attr.aria-current]="currentStep === 2 ? 'step' : null">
@@ -33,7 +33,7 @@
     <!-- ── STEP 1: Account Type ── -->
     <div *ngIf="currentStep === 1" class="step-panel" role="region" aria-label="Step 1: Choose account type">
       <div class="account-type-section">
-        <p class="account-type-label">I am joining as a…</p>
+        <p class="account-type-label">Choose your account type</p>
         <div class="account-type-cards" role="radiogroup" aria-label="Account type">
 
           <button
@@ -44,8 +44,8 @@
             [attr.aria-pressed]="selectedAccountType === 'breeder'"
           >
             <span class="account-type-icon"><i class="bi bi-house-heart"></i></span>
-            <span class="account-type-name">Breeder</span>
-            <span class="account-type-desc">I breed and sell pets</span>
+            <span class="account-type-name">I’m a breeder</span>
+            <span class="account-type-desc">Manage your breeding program and connect with families</span>
           </button>
 
           <button
@@ -56,8 +56,8 @@
             [attr.aria-pressed]="selectedAccountType === 'pet_seeker'"
           >
             <span class="account-type-icon"><i class="bi bi-search-heart"></i></span>
-            <span class="account-type-name">Pet Seeker</span>
-            <span class="account-type-desc">I'm looking for a pet</span>
+            <span class="account-type-name">I’m looking for a pet</span>
+            <span class="account-type-desc">Find your companion from verified breeders</span>
           </button>
 
           <button
@@ -69,7 +69,7 @@
             [attr.aria-pressed]="selectedAccountType === 'service'"
           >
             <span class="account-type-icon"><i class="bi bi-briefcase"></i></span>
-            <span class="account-type-name">Service Provider</span>
+            <span class="account-type-name">I’m a service provider</span>
             <span class="account-type-desc">I offer pet-related services</span>
           </button>
 
@@ -116,14 +116,16 @@
           <div class="input-field-group">
             <label for="firstName" class="input-label">First Name</label>
             <input type="text" id="firstName" class="input-field" formControlName="firstName" placeholder="Enter your first name"
-              autocomplete="given-name" [class.is-invalid]="showError('firstName')" />
-            <small *ngIf="showError('firstName')" class="error-text"><i class="bi bi-x-circle"></i> First name is required</small>
+              autocomplete="given-name" [class.is-invalid]="showError('firstName')"
+              [appFieldError]="showError('firstName') ? 'firstName-error' : null" />
+            <small *ngIf="showError('firstName')" id="firstName-error" class="error-text"><i class="bi bi-x-circle" aria-hidden="true"></i> First name is required</small>
           </div>
           <div class="input-field-group">
             <label for="lastName" class="input-label">Last Name</label>
             <input type="text" id="lastName" class="input-field" formControlName="lastName" placeholder="Enter your last name"
-              autocomplete="family-name" [class.is-invalid]="showError('lastName')" />
-            <small *ngIf="showError('lastName')" class="error-text"><i class="bi bi-x-circle"></i> Last name is required</small>
+              autocomplete="family-name" [class.is-invalid]="showError('lastName')"
+              [appFieldError]="showError('lastName') ? 'lastName-error' : null" />
+            <small *ngIf="showError('lastName')" id="lastName-error" class="error-text"><i class="bi bi-x-circle" aria-hidden="true"></i> Last name is required</small>
           </div>
         </div>
 
@@ -131,13 +133,14 @@
           <label for="email" class="input-label">Email Address</label>
           <input type="email" id="email" class="input-field" formControlName="email" placeholder="your.email@example.com"
             autocomplete="email" [class.is-invalid]="showError('email') || emailServerError"
+            [appFieldError]="showError('email') || emailServerError ? 'email-error' : null"
             (input)="emailServerError = null" />
-          <small *ngIf="showError('email')" class="error-text">
-            <i class="bi bi-x-circle"></i>
+          <small *ngIf="showError('email')" id="email-error" class="error-text">
+            <i class="bi bi-x-circle" aria-hidden="true"></i>
             {{ registerForm.get('email')?.hasError('required') ? 'Email is required' : 'Enter a valid email address' }}
           </small>
-          <small *ngIf="!showError('email') && emailServerError" class="error-text">
-            <i class="bi bi-x-circle"></i>
+          <small *ngIf="!showError('email') && emailServerError" id="email-error" class="error-text">
+            <i class="bi bi-x-circle" aria-hidden="true"></i>
             {{ emailServerError }}
           </small>
         </div>
@@ -154,43 +157,44 @@
               autocomplete="new-password"
               (input)="onPasswordInput()"
               [class.is-invalid]="passwordErrors.length > 0 || showError('password')"
-              [attr.aria-describedby]="passwordErrors.length > 0 ? 'pw-errors' : null"
+              aria-describedby="pw-hint"
+              [appFieldError]="passwordErrors.length > 0 ? 'pw-errors' : showError('password') ? 'password-error' : null"
             />
-            <small *ngIf="passwordErrors.length === 0 && !showError('password')" class="field-hint">At least 8 characters, with a letter and a number</small>
-            <small *ngIf="showError('password') && passwordErrors.length === 0" class="error-text"><i class="bi bi-x-circle"></i> Password is required</small>
+            <small *ngIf="passwordErrors.length === 0 && !showError('password')" id="pw-hint" class="field-hint">At least 8 characters, with a letter and a number</small>
+            <small *ngIf="showError('password') && passwordErrors.length === 0" id="password-error" class="error-text"><i class="bi bi-x-circle" aria-hidden="true"></i> Password is required</small>
             <div *ngIf="passwordErrors.length > 0" class="validation-errors" id="pw-errors">
               <small *ngFor="let err of passwordErrors" class="error-text">
-                <i class="bi bi-x-circle"></i> {{ err }}
+                <i class="bi bi-x-circle" aria-hidden="true"></i> {{ err }}
               </small>
             </div>
           </div>
           <div class="input-field-group">
             <label for="password_confirmation" class="input-label">Confirm Password</label>
             <input type="password" id="password_confirmation" class="input-field" formControlName="password_confirmation" placeholder="Re-enter your password"
-              autocomplete="new-password" [class.is-invalid]="showError('password_confirmation') || showMismatch" />
-            <small *ngIf="showError('password_confirmation')" class="error-text"><i class="bi bi-x-circle"></i> Please confirm your password</small>
-            <small *ngIf="showMismatch" class="error-text"><i class="bi bi-x-circle"></i> Passwords don't match</small>
+              autocomplete="new-password" [class.is-invalid]="showError('password_confirmation') || showMismatch"
+              [appFieldError]="showError('password_confirmation') || showMismatch ? 'confirm-error' : null" />
+            <small *ngIf="showError('password_confirmation')" id="confirm-error" class="error-text"><i class="bi bi-x-circle" aria-hidden="true"></i> Please confirm your password</small>
+            <small *ngIf="!showError('password_confirmation') && showMismatch" id="confirm-error" class="error-text"><i class="bi bi-x-circle" aria-hidden="true"></i> Passwords don't match</small>
           </div>
         </div>
 
         <div class="terms-checkbox-group mt-6">
           <label class="terms-label">
-            <input type="checkbox" formControlName="acceptTerms" class="terms-checkbox" />
+            <input type="checkbox" id="acceptTerms" formControlName="acceptTerms" class="terms-checkbox"
+              [appFieldError]="showError('acceptTerms') ? 'terms-error' : null" />
             <span class="terms-text">
-              I agree to the <a href="/privacy-policy" target="_blank" class="terms-link">Privacy Policy</a><ng-container *ngIf="selectedAccountType === 'breeder'">,
-              <a href="/terms-of-use" target="_blank" class="terms-link">Terms of Use</a>
-              and <a href="/breeder-agreement" target="_blank" class="terms-link">Breeder Agreement</a></ng-container><ng-container *ngIf="selectedAccountType !== 'breeder'">
-              and <a href="/terms-of-use" target="_blank" class="terms-link">Terms of Use</a></ng-container>
+              I agree to the<ng-container *ngFor="let doc of agreements; let i = index; let last = last"
+                >{{ i === 0 ? ' ' : last ? ' and ' : ', ' }}<a [href]="doc.url" target="_blank" class="terms-link">{{ doc.label }}</a></ng-container>
             </span>
           </label>
+          <small *ngIf="showError('acceptTerms')" id="terms-error" class="error-text">
+            <i class="bi bi-x-circle" aria-hidden="true"></i> You must accept the {{ agreementsText }}
+          </small>
           <p class="terms-free-note">
             <i class="bi bi-gift" aria-hidden="true"></i>
             Breedly is free to use. If that ever changes, we'll email you at least 60 days before, and you'll
             never be charged unless you choose a paid plan.
           </p>
-          <small *ngIf="showError('acceptTerms')" class="error-text">
-            <i class="bi bi-x-circle"></i> You must accept the Privacy Policy and Terms of Use
-          </small>
         </div>
 
         <div class="mt-6">

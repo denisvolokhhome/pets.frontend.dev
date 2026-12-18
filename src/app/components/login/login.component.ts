@@ -18,10 +18,10 @@ export class LoginComponent {
   @ViewChild('loginCaptcha') loginCaptcha?: TurnstileComponent;
   @ViewChild('forgotCaptcha') forgotCaptcha?: TurnstileComponent;
 
-  @HostListener('document:keydown.escape')
-  onEscape() {
-    if (this.showUserTypeModal) this.showUserTypeModal = false;
-    else if (this.showForgotPassword) this.showForgotPassword = false;
+  /** Opens the reset dialog with the email already typed into the sign-in form. */
+  openForgotPassword(): void {
+    if (!this.forgotPasswordEmail) this.forgotPasswordEmail = this.loginForm?.value?.email || '';
+    this.showForgotPassword = true;
   }
 
   /**

@@ -1,0 +1,44 @@
+/*
+ * Typography that Angular Material's prebuilt theme used to apply through the
+ * `mat-typography` class on <body> (copied from @angular/material 21
+ * deeppurple-amber.css, typography rules only). Material itself is gone, but
+ * many headings and paragraphs still rely on these sizes and margins, so they
+ * stay, loaded before styles.css as the theme was. styles.css re-asserts the
+ * brand fonts on body.mat-typography. Fold into styles.css when convenient.
+ */
+.mat-typography .mat-h1,
+.mat-typography .mat-headline-5,
+.mat-typography h1 {font:400 24px/32px Roboto, sans-serif;letter-spacing:normal;margin:0 0 16px}
+
+.mat-typography .mat-h2,
+.mat-typography .mat-headline-6,
+.mat-typography h2 {font:500 20px/32px Roboto, sans-serif;letter-spacing:.0125em;margin:0 0 16px}
+
+.mat-typography .mat-h3,
+.mat-typography .mat-subtitle-1,
+.mat-typography h3 {font:400 16px/28px Roboto, sans-serif;letter-spacing:.009375em;margin:0 0 16px}
+
+.mat-typography .mat-h4,
+.mat-typography .mat-body-1,
+.mat-typography h4 {font:400 16px/24px Roboto, sans-serif;letter-spacing:.03125em;margin:0 0 16px}
+
+.mat-typography .mat-h5,
+.mat-typography h5 {font:400 calc(14px*.83)/20px Roboto, sans-serif;margin:0 0 12px}
+
+.mat-typography .mat-h6,
+.mat-typography h6 {font:400 calc(14px*.67)/20px Roboto, sans-serif;margin:0 0 12px}
+
+.mat-typography .mat-body-strong,
+.mat-typography .mat-subtitle-2 {font:500 14px/22px Roboto, sans-serif;letter-spacing:.0071428571em}
+
+.mat-typography .mat-body,
+.mat-typography .mat-body-2,
+.mat-typography {font:400 14px/20px Roboto, sans-serif;letter-spacing:.0178571429em}
+
+.mat-typography .mat-body p,
+.mat-typography .mat-body-2 p,
+.mat-typography p {margin:0 0 12px}
+
+.mat-typography .mat-small,
+.mat-typography .mat-caption {font:400 12px/20px Roboto, sans-serif;letter-spacing:.0333333333em}
+

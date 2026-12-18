@@ -26,55 +26,70 @@
   text-decoration: none;
 }
 
+/* Focus target of the skip link; it is not interactive, so no focus ring */
+#page-content:focus {
+  outline: none;
+}
+
 .skip-to-main:focus {
   left: 50%;
   transform: translateX(-50%);
   top: 1em;
 }
 
-/* Cookie Consent Banner */
+/* Cookie notice.
+   Informational (essential storage only), so it stays small and out of the way:
+   - z-index 450 sits above page content, sticky bars (100) and the mobile tab bar (200),
+     but below every modal overlay (legacy .modal 500/501, app modals 1000+, PrimeNG 1100+),
+     so an open dialog always covers it instead of the other way round;
+   - while it is shown, AppComponent sets --cookie-banner-space on <html> and styles.css
+     pads <body> by that much, so in-flow controls at the bottom of a page (the message
+     composer, form footers) can always be scrolled clear of it. */
 .cookie-banner {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 2rem;
-  background: var(--ink);
-  color: var(--oat);
-  box-shadow: 0 -4px 20px rgba(48, 38, 28, 0.15);
-  animation: slideUp 0.4s ease-out;
-}
-
-@keyframes slideUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-.cookie-content {
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 450;
+  max-width: 28rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  flex: 1;
+  padding: 0.625rem 0.625rem 0.625rem 0.875rem;
+  background: var(--ink);
+  color: var(--oat);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(48, 38, 28, 0.22);
+  animation: cookieSlideUp 0.3s ease-out;
+}
+
+@keyframes cookieSlideUp {
+  from { transform: translateY(calc(100% + 1rem)); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cookie-banner { animation: none; }
 }
 
 .cookie-icon {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   color: var(--apricot);
   flex-shrink: 0;
 }
 
-.cookie-content p {
+.cookie-text {
   margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: 0.8125rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
-.cookie-content a {
+/* Inline text link: opt out of the global mobile 44px touch-target rule for links,
+   which would turn this sentence into three tall lines (WCAG 2.5.8 exempts inline links). */
+.cookie-text a {
+  display: inline;
+  min-height: 0;
   color: var(--apricot);
   text-decoration: underline;
   white-space: nowrap;
@@ -82,7 +97,8 @@
 
 .cookie-accept-btn {
   flex-shrink: 0;
-  padding: 0.5rem 1.5rem;
+  min-height: 40px;
+  padding: 0 1.125rem;
   background: var(--apricot);
   color: var(--ink);
   border: none;
@@ -90,33 +106,45 @@
   font-weight: 600;
   font-size: 0.8125rem;
   cursor: pointer;
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  transition-duration: 0.2s;
-  transition-timing-function: ease;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cookie-accept-btn:hover {
-  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(242, 149, 91, 0.35);
 }
 
-.cookie-accept-btn:active {
-  transform: translateY(0);
+.cookie-accept-btn:focus-visible {
+  outline: 2px solid var(--oat);
+  outline-offset: 2px;
 }
 
-@media (max-width: 576px) {
+/* Phones: a full-width strip of one or two lines at the very bottom, or directly
+   above the breeder's bottom tab bar (56px + 1px border + safe area). */
+@media (max-width: 768px) {
   .cookie-banner {
-    flex-direction: column;
-    text-align: center;
-    padding: 1rem;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    border-radius: 0;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 16px rgba(48, 38, 28, 0.15);
   }
 
-  .cookie-content {
-    flex-direction: column;
+  .cookie-banner--above-tabbar {
+    bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.5rem;
   }
+
+  .cookie-icon { display: none; }
+
+  .cookie-text { font-size: 0.75rem; }
 
   .cookie-accept-btn {
-    width: 100%;
+    min-height: 44px;
+    padding: 0 1rem;
   }
 }
 
