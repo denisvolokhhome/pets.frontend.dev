@@ -92,7 +92,6 @@ import { BreederHelpWidgetComponent } from './components/breeder-help-widget/bre
 import { PageHeaderComponent } from './components/page-header/page-header.component';
 import { PetDocumentsComponent } from './components/pet-documents/pet-documents.component';
 import { OffspringDocumentsComponent } from './components/offspring-documents/offspring-documents.component';
-import { OffspringWeightCardComponent } from './components/offspring-weight-card/offspring-weight-card.component';
 import { GuestPromptModalComponent } from './components/guest-prompt-modal/guest-prompt-modal.component';
 import { ResetPasswordComponent } from './components/reset-password/reset-password.component';
 import { GenealogyComponent } from './components/genealogy/genealogy.component';
@@ -245,7 +244,6 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     FieldErrorDirective,
     PetDocumentsComponent,
     OffspringDocumentsComponent,
-    OffspringWeightCardComponent,
     GuestPromptModalComponent,
     ReviewFormComponent,
     ReviewPromptComponent,

@@ -22,7 +22,7 @@ import {
   template: `
     <section class="owc" aria-labelledby="owc-title" data-testid="offspring-weight-card">
       <div class="owc__head">
-        <h2 id="owc-title" class="owc__title">Weight</h2>
+        <h2 id="owc-title" class="owc__title text-lg font-semibold">Weight</h2>
         <a class="ui-btn ui-btn--secondary ui-btn--sm" [routerLink]="['/breeding', breedingId, 'weights']"
            [queryParams]="{ offspring: offspringId }" data-testid="open-weight-log">
           <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
@@ -47,7 +47,7 @@ import {
   `,
   styles: [`
     .owc__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
-    .owc__title { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+    .owc__title { margin: 0; }
     .owc__now { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; }
     .owc__value { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
     .owc__delta { padding: 0.0625rem 0.5rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }

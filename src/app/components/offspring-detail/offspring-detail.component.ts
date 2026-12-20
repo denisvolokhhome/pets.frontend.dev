@@ -21,12 +21,14 @@ import { canJoinWaitlist } from 'src/app/models/waitlist';
 import { JoinWaitlistModalComponent } from '../join-waitlist-modal/join-waitlist-modal.component';
 import { LitterApplicationService } from 'src/app/services/litter-application.service';
 
+import { OffspringWeightCardComponent } from '../offspring-weight-card/offspring-weight-card.component';
+
 @Component({
   standalone: true,
   selector: 'app-offspring-detail',
   templateUrl: './offspring-detail.component.html',
   styleUrls: ['./offspring-detail.component.css'],
-  imports: [CommonModule, GalleriaModule, GuestPromptModalComponent, OffspringEditComponent, OffspringDocumentsComponent, ApplicationFormModalComponent, OffspringCardComponent, JoinWaitlistModalComponent]
+  imports: [CommonModule, GalleriaModule, GuestPromptModalComponent, OffspringEditComponent, OffspringDocumentsComponent, ApplicationFormModalComponent, OffspringCardComponent, JoinWaitlistModalComponent, OffspringWeightCardComponent]
 })
 export class OffspringDetailComponent implements OnInit {
   readonly apiHost = environment.API_HOST;

@@ -164,6 +164,13 @@ async function mockApi(page: Page) {
       api.rows = api.rows.filter(r => r.weighing_id !== m![1]);
       return route.fulfill({ status: 204 });
     }
+    if (path === '/api/offsprings/p1' && method === 'GET') {
+      return json(route, {
+        id: 'p1', breeding_id: 42, user_id: 'u-1', breed_id: 1, name: 'Red', gender: 'Female', date_of_birth: dob,
+        status: 'Available', price: null, description: null, color_markings: null, is_published: true,
+        created_at: '2026-12-08T12:00:00Z', updated_at: null, age: '1 week', favorites_count: 0, thread_count: 0, images: [],
+      });
+    }
     m = path.match(/^\/api\/offsprings\/([^/]+)\/weights$/);
     if (m) return json(route, api.history(m[1]));
     m = path.match(/^\/api\/offspring-weights\/([^/]+)$/);
@@ -342,6 +349,17 @@ test.describe('Litter weight log', () => {
     await page.getByTestId('open-weight-log').click();
     await expect(page).toHaveURL(/\/breeding\/42\/weights$/);
     await expect(page.getByRole('heading', { name: 'Weight log' })).toBeVisible();
+  });
+
+  test('entry point: the offspring page shows the latest weight and opens its history', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/offsprings/p1');
+    const card = page.getByTestId('offspring-weight-card');
+    await expect(card).toContainText('430 g');
+    await expect(card).toContainText('+30 g');
+    await card.getByTestId('open-weight-log').click();
+    await expect(page).toHaveURL(/\/breeding\/42\/weights\?offspring=p1$/);
+    await expect(page.getByTestId('history-dialog')).toBeVisible();
   });
 
   test('fits a 390px phone without horizontal scroll', async ({ page }, info) => {
