@@ -42,7 +42,7 @@
   display: block; margin-bottom: 0.25rem;
   font-size: 0.75rem; font-weight: 600; color: var(--stone);
 }
-.wl-when .ui-input { width: 14.5rem; height: 2.5rem; }
+.wl-when .ui-input { width: 15.5rem; padding-left: 0.625rem; padding-right: 0.625rem; }
 .wl-unit .ui-segmented { min-width: 12rem; }
 .wl-unit .ui-segmented__option { min-height: 2rem; }
 
@@ -281,4 +281,83 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wl-overlay, .wl-dialog { animation: none; }
+}
+
+/* ── Field alignment (owner review): values sit in the exact middle of every control ── */
+
+/* Date/time: WebKit (iOS Safari) draws datetime-local with its own inner box
+   that sticks to the top-left; flatten it and centre the value. */
+input[type="datetime-local"].ui-input {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  /* Height comes from the content: equal top/bottom padding centres the value */
+  height: auto;
+  min-height: 2.75rem;
+  padding-top: 0.5625rem;
+  padding-bottom: 0.5625rem;
+  line-height: 1.3;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+input[type="datetime-local"].ui-input::-webkit-date-and-time-value {
+  text-align: center;
+  margin: 0;
+  min-height: 1.3em;
+  line-height: 1.3;
+}
+input[type="datetime-local"].ui-input::-webkit-datetime-edit,
+input[type="datetime-local"].ui-input::-webkit-datetime-edit-fields-wrapper { padding: 0; line-height: 1.3; }
+input[type="datetime-local"].ui-input::-webkit-calendar-picker-indicator { margin: 0 0 0 0.25rem; padding: 0; }
+@media (min-width: 641px) {
+  .wl-when input[type="datetime-local"].ui-input { min-height: 2.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+}
+
+/* Weights: centred between equal side paddings, the unit stays at the right edge */
+.wl-input,
+#wl-edit-weight {
+  padding-left: 2.25rem;
+  padding-right: 2.25rem;
+  text-align: center;
+  line-height: normal;
+  font-variant-numeric: tabular-nums;
+}
+.ui-input-wrap > .wl-input,
+.ui-input-wrap > #wl-edit-weight { padding-left: 2.25rem; padding-right: 2.25rem; }
+.wl-input::placeholder { text-align: center; }
+
+/* Unit switch: every option the same box, text centred; the selected one gets an
+   inset ring so it never grows past its neighbours or touches the track border. */
+.wl .ui-segmented,
+.wl-dialog .ui-segmented { align-items: stretch; }
+.wl .ui-segmented__option[class],
+.wl-dialog .ui-segmented__option[class] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  min-height: 2rem;
+  min-width: 0;
+  padding: 0 0.5rem;
+  line-height: 1;
+  text-align: center;
+}
+.wl .ui-segmented__option.is-selected,
+.wl-dialog .ui-segmented__option.is-selected {
+  box-shadow: var(--shadow-sm), inset 0 0 0 1.5px var(--clay);
+}
+.wl-dialog .ui-segmented__option[class] { height: 2.25rem; min-height: 2.25rem; }
+
+/* Text fields (note): same height and vertical centring as the rest */
+.wl-cell--note .ui-input,
+#wl-edit-note { line-height: normal; }
+
+/* Phones: a focused weight is scrolled clear of the sticky header, the sticky
+   Save bar and the bottom tab bar (see focus() in the component). */
+@media (max-width: 768px) {
+  .wl-input,
+  .wl-cell--note .ui-input {
+    scroll-margin-top: 5rem;
+    scroll-margin-bottom: calc(57px + 4.75rem + env(safe-area-inset-bottom, 0px));
+  }
 }

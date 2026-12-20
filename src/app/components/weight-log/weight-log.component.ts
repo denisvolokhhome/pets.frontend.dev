@@ -253,9 +253,12 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   private focus(selector: string, select = false): void {
     const run = () => {
       const el = this.host.nativeElement.querySelector<HTMLInputElement>(selector);
-      el?.focus();
-      if (select) el?.select();
-      return !!el;
+      if (!el) return false;
+      el.focus({ preventScroll: true });
+      // Honours scroll-margin, so the field is never left under the sticky Save bar
+      el.scrollIntoView?.({ block: 'nearest' });
+      if (select) el.select();
+      return true;
     };
     if (!run()) setTimeout(run);
   }
