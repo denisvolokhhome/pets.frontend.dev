@@ -112,6 +112,12 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     this.subs.add(
       this.route.paramMap.subscribe(params => {
         this.breedingId = params.get('id') || '';
+        // Litters have integer ids; anything else never reaches the API.
+        if (!/^[1-9]\d*$/.test(this.breedingId)) {
+          this.isLoading = false;
+          this.loadError = 'This litter was not found.';
+          return;
+        }
         this.load(true);
         this.loadBreedingTitle();
       }),

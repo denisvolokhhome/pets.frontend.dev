@@ -27,46 +27,46 @@ export class OffspringWeightService {
   /** Litter log: every offspring with its latest entry, and all weighings (newest first). */
   getLitterLog(breedingId: number | string): Observable<LitterWeightLog> {
     return this.http
-      .get<LitterWeightLog>(`${this.api}/breedings/${breedingId}/weights`, this.options)
+      .get<LitterWeightLog>(`${this.api}/breedings/${seg(breedingId)}/weights`, this.options)
       .pipe(catchError(toError));
   }
 
   /** Weigh the litter in one pass. */
   createWeighing(breedingId: number | string, data: WeighingCreate): Observable<Weighing> {
     return this.http
-      .post<Weighing>(`${this.api}/breedings/${breedingId}/weighings`, data, this.options)
+      .post<Weighing>(`${this.api}/breedings/${seg(breedingId)}/weighings`, data, this.options)
       .pipe(catchError(toError));
   }
 
   /** Move a whole weighing to another time. */
   updateWeighing(breedingId: number | string, weighingId: string, measuredAt: string): Observable<Weighing> {
     return this.http
-      .patch<Weighing>(`${this.api}/breedings/${breedingId}/weighings/${weighingId}`, { measured_at: measuredAt }, this.options)
+      .patch<Weighing>(`${this.api}/breedings/${seg(breedingId)}/weighings/${seg(weighingId)}`, { measured_at: measuredAt }, this.options)
       .pipe(catchError(toError));
   }
 
   deleteWeighing(breedingId: number | string, weighingId: string): Observable<void> {
     return this.http
-      .delete<void>(`${this.api}/breedings/${breedingId}/weighings/${weighingId}`, this.options)
+      .delete<void>(`${this.api}/breedings/${seg(breedingId)}/weighings/${seg(weighingId)}`, this.options)
       .pipe(catchError(toError));
   }
 
   /** One offspring's history, oldest first. */
   getOffspringHistory(offspringId: string): Observable<OffspringWeightHistory> {
     return this.http
-      .get<OffspringWeightHistory>(`${this.api}/offsprings/${offspringId}/weights`, this.options)
+      .get<OffspringWeightHistory>(`${this.api}/offsprings/${seg(offspringId)}/weights`, this.options)
       .pipe(catchError(toError));
   }
 
   updateEntry(entryId: string, data: WeightEntryUpdate): Observable<WeightEntry> {
     return this.http
-      .patch<WeightEntry>(`${this.api}/offspring-weights/${entryId}`, data, this.options)
+      .patch<WeightEntry>(`${this.api}/offspring-weights/${seg(entryId)}`, data, this.options)
       .pipe(catchError(toError));
   }
 
   deleteEntry(entryId: string): Observable<void> {
     return this.http
-      .delete<void>(`${this.api}/offspring-weights/${entryId}`, this.options)
+      .delete<void>(`${this.api}/offspring-weights/${seg(entryId)}`, this.options)
       .pipe(catchError(toError));
   }
 }
@@ -81,6 +81,11 @@ export function weightApiErrorMessage(error: HttpErrorResponse | any): string {
   if (error?.status === 0) return 'Cannot reach the server. Check your connection.';
   if (error?.status === 404) return 'Not found.';
   return 'Something went wrong. Please try again.';
+}
+
+/** One URL path segment: route values are encoded so they can never add or climb path segments. */
+function seg(value: number | string): string {
+  return encodeURIComponent(String(value));
 }
 
 function toError(error: HttpErrorResponse) {

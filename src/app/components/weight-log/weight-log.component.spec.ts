@@ -33,7 +33,7 @@ describe('WeightLogComponent', () => {
   let weights: jasmine.SpyObj<OffspringWeightService>;
   let toast: jasmine.SpyObj<ToastService>;
 
-  function create() {
+  function create(id = '42') {
     localStorage.removeItem('weight_log_unit');
     weights = jasmine.createSpyObj('OffspringWeightService', ['getLitterLog', 'createWeighing', 'getOffspringHistory']);
     weights.getLitterLog.and.returnValue(of(LOG as any));
@@ -51,7 +51,7 @@ describe('WeightLogComponent', () => {
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ id: '42' })), snapshot: { queryParamMap: convertToParamMap({}) } },
+          useValue: { paramMap: of(convertToParamMap({ id })), snapshot: { queryParamMap: convertToParamMap({}) } },
         },
       ],
     });
@@ -97,6 +97,12 @@ describe('WeightLogComponent', () => {
     c.save();
     expect(weights.createWeighing).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalled();
+  });
+
+  it('never calls the API with a non-numeric litter id', () => {
+    const c = create('42/../../auth');
+    expect(weights.getLitterLog).not.toHaveBeenCalled();
+    expect(c.loadError).toBe('This litter was not found.');
   });
 
   it('builds oldest-first series for sparklines', () => {
