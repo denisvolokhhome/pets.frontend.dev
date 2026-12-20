@@ -243,7 +243,8 @@
 }
 
 /* Application Form */
-.form-actions { display: flex; gap: 0.5rem; align-items: center; }
+.form-actions,
+.section-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 
 .form-preview { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
 .form-preview-hint { font-size: 0.875rem; color: var(--n-500); margin-bottom: 0.5rem; }

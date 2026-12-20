@@ -182,6 +182,14 @@
           </div>
         </div>
 
+        <!-- Weight Card (Breeder View) -->
+        <div class="card mt-4" *ngIf="isBreederView() && offspring?.breeding_id">
+          <app-offspring-weight-card
+            [offspringId]="offspring.id"
+            [breedingId]="offspring.breeding_id">
+          </app-offspring-weight-card>
+        </div>
+
         <!-- Documents Card (Breeder View) -->
         <div class="card mt-4" *ngIf="isBreederView() && offspring">
           <app-offspring-documents

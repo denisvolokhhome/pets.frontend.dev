@@ -36,6 +36,21 @@
 | 16 | Click an offspring's **Delete** (trash) then **Cancel** in the dialog. | In-app dialog "Delete offspring?" with **Cancel** focused; Cancel keeps the row. | |
 | 17 | Open **Genealogy** again. | Each family now shows "3 offsprings" / "2 offsprings". | |
 
+## D. Weight log (weigh the whole litter)
+
+Uses the **Spring 2026 Goldens — Maple x Cooper** litter (Sunny, Honey, Biscuit).
+
+| # | Action | Expected result | Pass |
+|---|--------|-----------------|------|
+| W1 | Breeding page → Offspring section → **Weight log**. | Page **Weight log** with the litter name under the title and the same back button as other pages. Card **Weigh the litter**: **Weighed at** (now), unit **g · kg · oz · lb**, one row per puppy (Sold/Archived hidden behind **Show sold and archived (N)**). History says "No weighings yet". | |
+| W2 | Set **Weighed at** to yesterday, then type `450` for Sunny, press **Enter**, type `430`, **Enter**, type `410`, **Enter**. | Enter jumps to the next puppy; on a phone the keypad is numeric with a **Next** key. On the last puppy Enter saves. Toast "Weighing saved — 3 weighed." Rows show the new weight with **Yesterday**; History has one weighing. | |
+| W3 | Leave **Weighed at** as now, type `480`, `425`, `440` → **Save weighing**. | While typing, each row shows a dashed change chip "vs last": Sunny **↗ +30 g +6.7%** green, Honey **↘ −5 g −1.2%** red. After saving the chips turn solid with "just saved"; the toast says "1 lost weight since last time". | |
+| W4 | Click **Sunny**'s name. | Dialog (bottom sheet on a phone) with a line chart and the list of entries, newest first, each with its change. | |
+| W5 | ✎ on the newest entry → change to `485`, note `weighed again` → **Save**. | The entry and its change update in place (+35 g). **Delete** in the same dialog asks for confirmation and removes the entry; the next entry's change is recalculated. | |
+| W6 | In History, 🕑 on a weighing → change the time → **Save**; 🗑 on a weighing → confirm. | Time change recalculates the changes; delete removes all entries of that weighing. | |
+| W7 | Switch the unit to **oz**, reload. | Weights and changes show in ounces, the choice is remembered; `16,5` (decimal comma) is accepted. `200` with **kg** shows "Too heavy: check the unit" and nothing is saved. | |
+| W8 | Open **Sunny**'s offspring page. | Card **Weight**: latest weight, its change, a small chart and a **Weight log** button that opens the log with Sunny's history. | |
+
 ## Guidance when a breeder has nothing to add offspring to
 
 Use a brand-new breeder account (no location, pets or breedings).

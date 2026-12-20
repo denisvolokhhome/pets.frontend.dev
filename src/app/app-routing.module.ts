@@ -17,6 +17,7 @@ import { GeneralSettingsComponent } from './components/settings/general-settings
 import { BreedingLocationsComponent } from './components/settings/breeding-locations/breeding-locations.component';
 import { SearchPageComponent } from './components/search-page/search-page.component';
 import { BreedingDetailComponent } from './components/breeding-detail/breeding-detail.component';
+import { WeightLogComponent } from './components/weight-log/weight-log.component';
 import { MilestoneRedirectComponent } from './components/milestone-redirect/milestone-redirect.component';
 import { MessagesListComponent } from './components/settings/messages-list/messages-list.component';
 import { MessageDetailComponent } from './components/settings/message-detail/message-detail.component';
@@ -102,6 +103,7 @@ const routes: Routes = [
   { path: 'pets', component: PetsComponent, title: 'Pets', canActivate: [BreederGuard] },
   { path: 'breedings', component: BreedingsComponent, title: 'Breedings', canActivate: [BreederGuard] },
   { path: 'breeding/:id', component: BreedingDetailComponent, title: 'Breeding', canActivate: [BreederGuard] },
+  { path: 'breeding/:id/weights', component: WeightLogComponent, title: 'Weight log', canActivate: [BreederGuard] },
   { path: 'milestones/:id', component: MilestoneRedirectComponent, canActivate: [BreederGuard] },
   { path: 'offsprings', component: OffspringListComponent, title: 'Offspring', canActivate: [BreederGuard] },
   { path: 'offsprings/:id', component: OffspringDetailComponent, title: 'Offspring details', canActivate: [BreederGuard] },

@@ -86,15 +86,26 @@
   <div class="section-card">
     <div class="section-header">
       <h2 class="section-title">Offspring</h2>
-      <button 
-        (click)="openOffspringModal()" 
-        type="button"
-        class="ui-btn ui-btn--primary"
-        *ngIf="canAddOffspring()"
-      >
-        <i class="bi bi-plus-lg"></i>
-        Add Offspring
-      </button>
+      <div class="section-actions">
+        <a
+          *ngIf="breeding.puppies?.length"
+          class="ui-btn ui-btn--secondary"
+          [routerLink]="['/breeding', breeding.id, 'weights']"
+          data-testid="open-weight-log"
+        >
+          <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+          Weight log
+        </a>
+        <button 
+          (click)="openOffspringModal()" 
+          type="button"
+          class="ui-btn ui-btn--primary"
+          *ngIf="canAddOffspring()"
+        >
+          <i class="bi bi-plus-lg"></i>
+          Add Offspring
+        </button>
+      </div>
     </div>
 
     <div class="hidden-puppies-hint" *ngIf="hiddenPuppyCount > 0" data-testid="hidden-puppies-hint">

@@ -1,0 +1,105 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
+
+import { WeightLogComponent, buildSeries } from './weight-log.component';
+import { OffspringWeightService } from '../../services/offspring-weight.service';
+import { DataService } from '../../services/data.service';
+import { ToastService } from '../../services/toast.service';
+import { ConfirmService } from '../../services/confirm.service';
+
+const entry = (o: string, w: string, grams: number, prev: number | null) => ({
+  id: `${w}-${o}`, weighing_id: w, offspring_id: o, offspring_name: o, weight: grams, unit: 'g', weight_grams: grams,
+  measured_at: w === 'w1' ? '2026-12-18T09:00:00Z' : '2026-12-19T09:00:00Z', note: null as string | null,
+  previous_entry_id: null as string | null, previous_weight_grams: prev, previous_measured_at: prev ? '2026-12-18T09:00:00Z' : null,
+  delta: prev === null ? null : grams - prev, delta_grams: prev === null ? null : grams - prev,
+  delta_percent: prev === null ? null : Math.round(((grams - prev) / prev) * 1000) / 10,
+});
+
+const LOG = {
+  breeding_id: 42,
+  offspring: [
+    { offspring_id: 'a', name: 'Red', gender: 'Female', status: 'Available', date_of_birth: '2026-12-01', latest: entry('a', 'w2', 430, 400) },
+    { offspring_id: 'b', name: 'Blue', gender: 'Male', status: 'Available', date_of_birth: '2026-12-01', latest: null },
+    { offspring_id: 'c', name: 'Old', gender: 'Male', status: 'Sold', date_of_birth: '2026-12-01', latest: null },
+  ],
+  weighings: [
+    { weighing_id: 'w2', breeding_id: 42, measured_at: '2026-12-19T09:00:00Z', entries: [entry('a', 'w2', 430, 400)] },
+    { weighing_id: 'w1', breeding_id: 42, measured_at: '2026-12-18T09:00:00Z', entries: [entry('a', 'w1', 400, null)] },
+  ],
+};
+
+describe('WeightLogComponent', () => {
+  let weights: jasmine.SpyObj<OffspringWeightService>;
+  let toast: jasmine.SpyObj<ToastService>;
+
+  function create() {
+    localStorage.removeItem('weight_log_unit');
+    weights = jasmine.createSpyObj('OffspringWeightService', ['getLitterLog', 'createWeighing', 'getOffspringHistory']);
+    weights.getLitterLog.and.returnValue(of(LOG as any));
+    weights.createWeighing.and.returnValue(of({ weighing_id: 'w3', breeding_id: 42, measured_at: '', entries: [] } as any));
+    toast = jasmine.createSpyObj('ToastService', ['success', 'error', 'warning']);
+    const data = jasmine.createSpyObj('DataService', ['getBreeding']);
+    data.getBreeding.and.returnValue(of({ description: 'Honey × Rex', parent_pets: [] }));
+    TestBed.configureTestingModule({
+      imports: [WeightLogComponent],
+      providers: [
+        { provide: OffspringWeightService, useValue: weights },
+        { provide: DataService, useValue: data },
+        { provide: ToastService, useValue: toast },
+        { provide: ConfirmService, useValue: { isOpen: false } },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ id: '42' })), snapshot: { queryParamMap: convertToParamMap({}) } },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(WeightLogComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('lists active offspring and hides sold ones until asked', () => {
+    const c = create();
+    expect(c.rows.map(r => r.name)).toEqual(['Red', 'Blue']);
+    expect(c.inactiveCount).toBe(1);
+    c.showInactive = true;
+    expect(c.rows.length).toBe(3);
+  });
+
+  it('previews the change while typing and falls back to the saved change', () => {
+    const c = create();
+    const red = c.rows[0];
+    expect(c.rowChange(red)).toEqual({ grams: 30, percent: 7.5, kind: 'saved' });
+    c.values['a'] = '409';
+    expect(c.rowChange(red)).toEqual({ grams: -21, percent: -4.9, kind: 'preview' });
+    c.values['b'] = '300';
+    expect(c.isFirstWeighing(c.rows[1])).toBeTrue();
+  });
+
+  it('saves only the entered weights in one request', () => {
+    const c = create();
+    c.values['b'] = '312,5';
+    c.notes['b'] = '  runt ';
+    c.save();
+    const [id, body] = weights.createWeighing.calls.mostRecent().args;
+    expect(id).toBe('42');
+    expect(body.unit).toBe('g');
+    expect(body.entries).toEqual([{ offspring_id: 'b', weight: 312.5, note: 'runt' }]);
+    expect(c.values['b']).toBeUndefined();
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('does not send invalid weights', () => {
+    const c = create();
+    c.values['a'] = 'abc';
+    c.save();
+    expect(weights.createWeighing).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
+  });
+
+  it('builds oldest-first series for sparklines', () => {
+    expect(buildSeries(LOG.weighings as any)).toEqual({ a: [400, 430] });
+  });
+});

@@ -1,0 +1,323 @@
+<div class="wl">
+  <app-page-header class="wl-header" [config]="{ title: 'Weight log', icon: 'bi bi-clipboard2-pulse', subtitle: breedingTitle }">
+    <button pageHeaderLead type="button" (click)="goBack()" class="ui-back-btn" aria-label="Back to the litter" title="Back to the litter">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    </button>
+  </app-page-header>
+
+  <!-- Loading -->
+  <div class="wl-card wl-state" *ngIf="isLoading">
+    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+    <p>Loading the weight log…</p>
+  </div>
+
+  <!-- Error -->
+  <div class="wl-card wl-state" *ngIf="!isLoading && loadError" role="alert">
+    <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+    <p>{{ loadError }}</p>
+    <button type="button" class="ui-btn ui-btn--secondary" (click)="load(true)">Try again</button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && !loadError && log">
+    <!-- No offspring yet -->
+    <div class="wl-card wl-state" *ngIf="!log.offspring.length">
+      <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+      <p>Add offspring to this litter to start weighing them.</p>
+      <button type="button" class="ui-btn ui-btn--primary" (click)="goBack()">Back to the litter</button>
+    </div>
+
+    <!-- ── Weigh the litter ── -->
+    <form class="wl-card wl-entry" *ngIf="log.offspring.length" (ngSubmit)="save()" novalidate autocomplete="off" data-testid="weighing-form">
+      <div class="wl-card__head">
+        <div class="wl-card__heading">
+          <h2 class="wl-card__title">Weigh the litter</h2>
+          <p class="wl-card__hint">Type each weight and press Enter to go to the next one.</p>
+        </div>
+        <div class="wl-controls">
+          <label class="wl-when">
+            <span class="wl-controls__label">Weighed at</span>
+            <input type="datetime-local" class="ui-input" name="measuredAt" [(ngModel)]="measuredAt" data-testid="measured-at" />
+          </label>
+          <div class="wl-unit">
+            <span class="wl-controls__label" id="wl-unit-label">Unit</span>
+            <div class="ui-segmented" role="radiogroup" aria-labelledby="wl-unit-label">
+              <button *ngFor="let u of units" type="button" role="radio" class="ui-segmented__option"
+                      [class.is-selected]="unit === u" [attr.aria-checked]="unit === u"
+                      [attr.data-testid]="'unit-' + u" (click)="setUnit(u)">{{ u }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wl-table" role="table" aria-label="Offspring weights">
+        <div class="wl-row wl-row--head" role="row">
+          <span role="columnheader">Offspring</span>
+          <span role="columnheader">Last weighing</span>
+          <span role="columnheader">New weight</span>
+          <span role="columnheader">Change</span>
+          <span role="columnheader" class="sr-only">Note</span>
+        </div>
+
+        <div class="wl-row" role="row" *ngFor="let o of rows; let i = index; trackBy: trackById"
+             [class.is-invalid]="inputError(o) && (submitted || values[o.offspring_id])" [attr.data-testid]="'weight-row-' + i">
+          <!-- Name -->
+          <div class="wl-cell wl-cell--name" role="cell">
+            <i class="bi wl-gender" [ngClass]="o.gender === 'Male' ? 'bi-gender-male is-male' : 'bi-gender-female is-female'"
+               [attr.aria-label]="o.gender"></i>
+            <div class="wl-name">
+              <button type="button" class="wl-name__btn" (click)="openHistory(o)" [title]="'History of ' + name(o)">{{ name(o) }}</button>
+              <span class="wl-name__meta">
+                {{ age(o) }}<ng-container *ngIf="o.status && o.status !== 'Available'"><span *ngIf="age(o)"> · </span>{{ o.status }}</ng-container>
+              </span>
+            </div>
+          </div>
+
+          <!-- Last weighing -->
+          <div class="wl-cell wl-cell--last" role="cell">
+            <ng-container *ngIf="o.latest; else neverWeighed">
+              <span class="wl-last__value">{{ weight(o.latest.weight_grams) }}</span>
+              <span class="wl-last__when">{{ formatDay(o.latest.measured_at) }}</span>
+              <svg *ngIf="sparkline(o) as d" class="wl-spark" viewBox="0 0 56 18" aria-hidden="true"><path [attr.d]="d" /></svg>
+            </ng-container>
+            <ng-template #neverWeighed><span class="wl-last__none">Not weighed yet</span></ng-template>
+          </div>
+
+          <!-- New weight -->
+          <div class="wl-cell wl-cell--input" role="cell">
+            <div class="ui-input-wrap">
+              <input class="ui-input wl-input" [id]="'wl-weight-' + i" [name]="'w-' + o.offspring_id"
+                     type="text" inputmode="decimal" [attr.enterkeyhint]="i < rows.length - 1 ? 'next' : 'done'"
+                     autocomplete="off" placeholder="—" maxlength="10"
+                     [(ngModel)]="values[o.offspring_id]"
+                     (keydown.enter)="onEnter($event, i)"
+                     [class.is-invalid]="inputError(o) && (submitted || values[o.offspring_id])"
+                     [attr.aria-invalid]="!!inputError(o)"
+                     [attr.aria-describedby]="inputError(o) ? 'wl-err-' + i : null"
+                     [attr.aria-label]="'New weight of ' + name(o) + ' in ' + unit" />
+              <span class="ui-input-wrap__suffix">{{ unit }}</span>
+            </div>
+            <span class="wl-error" [id]="'wl-err-' + i" *ngIf="inputError(o) && (submitted || values[o.offspring_id])">{{ inputError(o) }}</span>
+          </div>
+
+          <!-- Change -->
+          <div class="wl-cell wl-cell--change" role="cell" aria-live="polite">
+            <ng-container *ngIf="rowChange(o) as c; else noChange">
+              <span class="wl-delta" [attr.data-tone]="tone(c.grams)" [class.is-preview]="c.kind === 'preview'">
+                <i class="bi" aria-hidden="true"
+                   [ngClass]="tone(c.grams) === 'gain' ? 'bi-arrow-up-right' : tone(c.grams) === 'loss' ? 'bi-arrow-down-right' : 'bi-dash'"></i>
+                <span class="wl-delta__value">{{ delta(c.grams) }}</span>
+                <span class="wl-delta__pct" *ngIf="percent(c.percent)">{{ percent(c.percent) }}</span>
+              </span>
+              <span class="wl-delta__caption">
+                <ng-container *ngIf="c.kind === 'preview'">vs last</ng-container>
+                <ng-container *ngIf="c.kind === 'saved'">{{ justSaved(o) ? 'just saved' : 'since ' + formatDay(o.latest?.previous_measured_at) }}</ng-container>
+              </span>
+            </ng-container>
+            <ng-template #noChange>
+              <span class="wl-delta__caption" *ngIf="isFirstWeighing(o)">first weighing</span>
+            </ng-template>
+          </div>
+
+          <!-- Note toggle -->
+          <div class="wl-cell wl-cell--note-btn" role="cell">
+            <button type="button" class="ui-icon-btn" [class.has-note]="notes[o.offspring_id]"
+                    (click)="toggleNote(o, i)" [attr.aria-expanded]="!!noteOpen[o.offspring_id]"
+                    [attr.aria-label]="'Note for ' + name(o)" [title]="notes[o.offspring_id] ? 'Edit note' : 'Add note'">
+              <i class="bi" [ngClass]="notes[o.offspring_id] ? 'bi-chat-left-text-fill' : 'bi-chat-left-text'" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="wl-cell wl-cell--note" role="cell" *ngIf="noteOpen[o.offspring_id]">
+            <input class="ui-input" [id]="'wl-note-' + i" [name]="'n-' + o.offspring_id" type="text" maxlength="500"
+                   placeholder="Note, e.g. ate poorly" [(ngModel)]="notes[o.offspring_id]"
+                   (keydown.enter)="onEnter($event, i)" [attr.aria-label]="'Note for ' + name(o)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="wl-inactive" *ngIf="inactiveCount">
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="showInactive = !showInactive" data-testid="toggle-inactive">
+          <i class="bi" [ngClass]="showInactive ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+          {{ showInactive ? 'Hide' : 'Show' }} sold and archived ({{ inactiveCount }})
+        </button>
+      </div>
+
+      <div class="wl-entry__footer">
+        <span class="wl-count" aria-live="polite">
+          <strong>{{ enteredCount }}</strong> of {{ rows.length }} entered
+        </span>
+        <button type="button" class="ui-btn ui-btn--secondary" (click)="clearInputs()" *ngIf="isDirty">Clear</button>
+        <button type="submit" class="ui-btn ui-btn--primary" [disabled]="isSaving || !enteredCount" data-testid="save-weighing">
+          <i class="bi bi-check2" aria-hidden="true"></i>
+          {{ isSaving ? 'Saving…' : 'Save weighing' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- ── History ── -->
+    <section class="wl-card wl-history" *ngIf="log.offspring.length" aria-labelledby="wl-history-title">
+      <div class="wl-card__head">
+        <div class="wl-card__heading">
+          <h2 class="wl-card__title" id="wl-history-title">History</h2>
+          <p class="wl-card__hint" *ngIf="log.weighings.length">Tap an entry to fix or delete it. Tap a name above for its chart.</p>
+        </div>
+      </div>
+
+      <p class="wl-history__empty" *ngIf="!log.weighings.length">No weighings yet. Your first one will show up here.</p>
+
+      <ol class="wl-weighings" *ngIf="log.weighings.length">
+        <li class="wl-weighing" *ngFor="let w of log.weighings; trackBy: trackWeighing"
+            [class.is-new]="w.weighing_id === lastSavedWeighingId" data-testid="weighing">
+          <div class="wl-weighing__head">
+            <div class="wl-weighing__when">
+              <strong>{{ formatWhen(w.measured_at) }}</strong>
+              <span>{{ w.entries.length }} offspring</span>
+            </div>
+            <div class="wl-weighing__actions">
+              <button type="button" class="ui-icon-btn" (click)="editWeighing(w)" aria-label="Change the weighing time" title="Change time">
+                <i class="bi bi-clock" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="ui-icon-btn ui-icon-btn--danger" (click)="deleteWeighing(w)" aria-label="Delete this weighing" title="Delete weighing">
+                <i class="bi bi-trash3" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <ul class="wl-chips">
+            <li *ngFor="let e of w.entries; trackBy: trackEntry">
+              <button type="button" class="wl-chip" (click)="editEntry(e)" [attr.aria-label]="'Edit ' + name(e) + ', ' + weight(e.weight_grams)">
+                <span class="wl-chip__name">{{ name(e) }}</span>
+                <span class="wl-chip__weight">{{ weight(e.weight_grams) }}</span>
+                <span class="wl-chip__delta" [attr.data-tone]="tone(e.delta_grams)" *ngIf="e.delta_grams !== null">
+                  {{ delta(e.delta_grams) }}<ng-container *ngIf="percent(e.delta_percent)"> · {{ percent(e.delta_percent) }}</ng-container>
+                </span>
+                <i class="bi bi-chat-left-text wl-chip__note" *ngIf="e.note" [title]="e.note" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+  </ng-container>
+</div>
+
+<!-- ── Offspring history dialog ── -->
+<div class="wl-overlay" *ngIf="historyFor" (click)="closeHistory()">
+  <div class="wl-dialog ui-form-modal" role="dialog" aria-modal="true" aria-labelledby="wl-history-dialog-title" (click)="$event.stopPropagation()" data-testid="history-dialog">
+    <header class="ui-form-modal__header">
+      <div class="wl-dialog__heading">
+        <h3 id="wl-history-dialog-title" class="ui-form-modal__title">{{ name(historyFor) }}</h3>
+        <p class="wl-dialog__sub">
+          {{ historyFor.gender }}<ng-container *ngIf="age(historyFor)"> · {{ age(historyFor) }}</ng-container>
+          <ng-container *ngIf="historyFor.latest"> · now {{ weight(historyFor.latest.weight_grams) }}</ng-container>
+        </p>
+      </div>
+      <button type="button" class="ui-icon-btn" (click)="closeHistory()" aria-label="Close">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="ui-form-modal__body wl-dialog__body">
+      <div class="wl-state wl-state--inline" *ngIf="historyLoading"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i></div>
+
+      <ng-container *ngIf="!historyLoading && history">
+        <p class="wl-history__empty" *ngIf="!history.entries.length">Not weighed yet.</p>
+        <app-weight-chart *ngIf="history.entries.length" [data]="historyGrams" [unit]="unit"></app-weight-chart>
+
+        <ul class="wl-entries" *ngIf="history.entries.length">
+          <li class="wl-entry-row" *ngFor="let e of historyNewestFirst; trackBy: trackEntry">
+            <div class="wl-entry-row__main">
+              <span class="wl-entry-row__when">{{ formatWhen(e.measured_at) }}</span>
+              <span class="wl-entry-row__note" *ngIf="e.note">{{ e.note }}</span>
+            </div>
+            <span class="wl-entry-row__weight">{{ weight(e.weight_grams) }}</span>
+            <span class="wl-entry-row__delta">
+              <span class="wl-chip__delta" [attr.data-tone]="tone(e.delta_grams)" *ngIf="e.delta_grams !== null">
+                {{ delta(e.delta_grams) }}<ng-container *ngIf="percent(e.delta_percent)"> · {{ percent(e.delta_percent) }}</ng-container>
+              </span>
+            </span>
+            <button type="button" class="ui-icon-btn" (click)="editEntry(e)" [attr.aria-label]="'Edit entry from ' + formatWhen(e.measured_at)" title="Edit">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+          </li>
+        </ul>
+      </ng-container>
+    </div>
+  </div>
+</div>
+
+<!-- ── Edit entry dialog ── -->
+<div class="wl-overlay wl-overlay--top" *ngIf="entryDraft" (click)="entryDraft = null">
+  <form class="wl-dialog wl-dialog--sm ui-form-modal" role="dialog" aria-modal="true" aria-labelledby="wl-edit-title"
+        (click)="$event.stopPropagation()" (ngSubmit)="saveEntry()" novalidate autocomplete="off" data-testid="edit-entry-dialog">
+    <header class="ui-form-modal__header">
+      <div class="wl-dialog__heading">
+        <h3 id="wl-edit-title" class="ui-form-modal__title">Edit weight</h3>
+        <p class="wl-dialog__sub">{{ name(entryDraft.entry) }} · {{ formatWhen(entryDraft.entry.measured_at) }}</p>
+      </div>
+      <button type="button" class="ui-icon-btn" (click)="entryDraft = null" aria-label="Close">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="ui-form-modal__body wl-form">
+      <div class="ui-field">
+        <label class="ui-label" for="wl-edit-weight">Weight</label>
+        <div class="wl-form__weight">
+          <div class="ui-input-wrap">
+            <input id="wl-edit-weight" name="weight" class="ui-input" type="text" inputmode="decimal" enterkeyhint="done"
+                   maxlength="10" [(ngModel)]="entryDraft.weight" [class.is-invalid]="entryDraftError"
+                   [attr.aria-invalid]="!!entryDraftError" aria-describedby="wl-edit-weight-err" />
+            <span class="ui-input-wrap__suffix">{{ entryDraft.unit }}</span>
+          </div>
+          <div class="ui-segmented" role="radiogroup" aria-label="Unit">
+            <button *ngFor="let u of units" type="button" role="radio" class="ui-segmented__option"
+                    [class.is-selected]="entryDraft.unit === u" [attr.aria-checked]="entryDraft.unit === u"
+                    (click)="entryDraft.unit = u">{{ u }}</button>
+          </div>
+        </div>
+        <span class="wl-error" id="wl-edit-weight-err" *ngIf="entryDraftError">{{ entryDraftError }}</span>
+      </div>
+      <div class="ui-field">
+        <label class="ui-label" for="wl-edit-note">Note <span class="ui-label__aside">optional</span></label>
+        <input id="wl-edit-note" name="note" class="ui-input" type="text" maxlength="500" [(ngModel)]="entryDraft.note" placeholder="e.g. weighed again" />
+      </div>
+    </div>
+
+    <footer class="ui-form-modal__footer wl-dialog__footer">
+      <button type="button" class="ui-btn ui-btn--danger wl-dialog__delete" (click)="deleteEntry(entryDraft.entry)" [disabled]="isDialogBusy">
+        <i class="bi bi-trash3" aria-hidden="true"></i>
+        Delete
+      </button>
+      <button type="button" class="ui-btn ui-btn--secondary" (click)="entryDraft = null">Cancel</button>
+      <button type="submit" class="ui-btn ui-btn--primary" [disabled]="isDialogBusy || !!entryDraftError" data-testid="save-entry">
+        {{ isDialogBusy ? 'Saving…' : 'Save' }}
+      </button>
+    </footer>
+  </form>
+</div>
+
+<!-- ── Change weighing time dialog ── -->
+<div class="wl-overlay" *ngIf="weighingDraft" (click)="weighingDraft = null">
+  <form class="wl-dialog wl-dialog--sm ui-form-modal" role="dialog" aria-modal="true" aria-labelledby="wl-time-title"
+        (click)="$event.stopPropagation()" (ngSubmit)="saveWeighing()" novalidate data-testid="edit-weighing-dialog">
+    <header class="ui-form-modal__header">
+      <div class="wl-dialog__heading">
+        <h3 id="wl-time-title" class="ui-form-modal__title">Change weighing time</h3>
+        <p class="wl-dialog__sub">{{ weighingDraft.weighing.entries.length }} offspring · changes are recalculated</p>
+      </div>
+      <button type="button" class="ui-icon-btn" (click)="weighingDraft = null" aria-label="Close">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+    <div class="ui-form-modal__body wl-form">
+      <div class="ui-field">
+        <label class="ui-label" for="wl-edit-time">Weighed at</label>
+        <input id="wl-edit-time" name="measuredAt" class="ui-input" type="datetime-local" [(ngModel)]="weighingDraft.measuredAt" />
+      </div>
+    </div>
+    <footer class="ui-form-modal__footer">
+      <button type="button" class="ui-btn ui-btn--secondary" (click)="weighingDraft = null">Cancel</button>
+      <button type="submit" class="ui-btn ui-btn--primary" [disabled]="isDialogBusy">{{ isDialogBusy ? 'Saving…' : 'Save' }}</button>
+    </footer>
+  </form>
+</div>
