@@ -112,7 +112,7 @@
     </div>
     
     <div class="user-type-options">
-      <a routerLink="/register" [queryParams]="{ type: 'breeder' }" class="user-type-card">
+      <a routerLink="/register" [queryParams]="registerQueryParams('breeder')" class="user-type-card">
         <div class="user-type-icon">
           <i class="bi bi-person-badge"></i>
         </div>
@@ -120,7 +120,7 @@
         <p class="user-type-description">Manage your breeding program and connect with families</p>
       </a>
       
-      <a routerLink="/register" [queryParams]="{ type: 'pet_seeker' }" class="user-type-card">
+      <a routerLink="/register" [queryParams]="registerQueryParams('pet_seeker')" class="user-type-card">
         <div class="user-type-icon">
           <i class="bi bi-search-heart"></i>
         </div>

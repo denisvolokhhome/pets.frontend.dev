@@ -304,6 +304,18 @@
       [breedId]="selectedBreed?.id ?? null"
       [animalKind]="selectedAnimalKind || null"
       [searchVersion]="searchVersion">
+      <app-search-alert-cta
+        ogEmpty
+        [alertsEnabled]="searchAlertsEnabled"
+        [state]="alertState"
+        [email]="authService.currentUser?.email ?? null"
+        [signedIn]="authService.isLoggedIn$ | async"
+        [atMaxRadius]="atMaxRadius"
+        [maxRadius]="maxRadius"
+        (notify)="notifyMe()"
+        (widenRadius)="widenRadius()"
+        (changeArea)="focusZip()">
+      </app-search-alert-cta>
     </app-offspring-groups>
   </div>
 
@@ -342,7 +354,7 @@
         <div class="no-results-content">
           <i class="bi bi-search no-results-icon" aria-hidden="true"></i>
           <h3>No breeders found</h3>
-          <p>Try increasing the radius, removing filters, or searching a different area.</p>
+          <p>{{ atMaxRadius ? 'Try a different ZIP code or fewer filters.' : 'Try a wider radius, fewer filters, or a different ZIP code.' }}</p>
         </div>
       </div>
     </div>
@@ -383,6 +395,20 @@
 
       <div class="results-list">
 
+        <!-- No available pets: offer an alert for this search -->
+        <app-search-alert-cta
+        *ngIf="hasNoAvailablePets()" class="results-alert-cta"
+        [alertsEnabled]="searchAlertsEnabled"
+        [state]="alertState"
+        [email]="authService.currentUser?.email ?? null"
+        [signedIn]="authService.isLoggedIn$ | async"
+        [atMaxRadius]="atMaxRadius"
+        [maxRadius]="maxRadius"
+        (notify)="notifyMe()"
+        (widenRadius)="widenRadius()"
+        (changeArea)="focusZip()">
+      </app-search-alert-cta>
+
         <!-- Breeders section -->
         <div *ngIf="searchMode !== 'services'">
           <div class="results-section-header" *ngIf="searchMode === 'both'">
@@ -391,6 +417,7 @@
             <span class="results-badge">{{ searchResults.length }}</span>
           </div>
           <app-breeder-card-list
+            *ngIf="!(hasNoAvailablePets() && searchResults.length === 0)"
             [breeders]="searchResults"
             [highlightedId]="highlightedBreederId"
             [searchCenter]="hasSearched ? mapCenter : null"

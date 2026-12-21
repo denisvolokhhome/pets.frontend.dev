@@ -1,0 +1,33 @@
+<div class="sa-unsub">
+  <div class="sa-unsub__card" aria-live="polite">
+    <ng-container *ngIf="state === 'working'">
+      <div class="sa-unsub__icon"><i class="bi bi-arrow-repeat sa-unsub__spin" aria-hidden="true"></i></div>
+      <h1 class="sa-unsub__title">Cancelling your alert…</h1>
+    </ng-container>
+
+    <ng-container *ngIf="state === 'done'">
+      <div class="sa-unsub__icon sa-unsub__icon--success"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
+      <h1 class="sa-unsub__title" data-testid="unsubscribe-done">You’re unsubscribed</h1>
+      <p class="sa-unsub__text">We won’t email you about this search any more:</p>
+      <p class="sa-unsub__desc" *ngIf="description">{{ description }}</p>
+    </ng-container>
+
+    <ng-container *ngIf="state === 'invalid'">
+      <div class="sa-unsub__icon"><i class="bi bi-bell-slash" aria-hidden="true"></i></div>
+      <h1 class="sa-unsub__title" data-testid="unsubscribe-invalid">This link doesn’t work</h1>
+      <p class="sa-unsub__text">The alert may already be deleted, or the link is incomplete. You can check your alerts in Settings.</p>
+    </ng-container>
+
+    <ng-container *ngIf="state === 'error'">
+      <div class="sa-unsub__icon sa-unsub__icon--error"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+      <h1 class="sa-unsub__title">We couldn’t cancel the alert</h1>
+      <p class="sa-unsub__text">Something went wrong on our side. Please try again.</p>
+    </ng-container>
+
+    <div class="sa-unsub__actions" *ngIf="state !== 'working'">
+      <button *ngIf="state === 'error'" type="button" class="ui-btn ui-btn--primary" (click)="unsubscribe()">Try again</button>
+      <a *ngIf="authService.isPetSeeker" routerLink="/settings/search-alerts" class="ui-btn ui-btn--secondary">Manage alerts</a>
+      <a routerLink="/search-pets" class="ui-btn" [class.ui-btn--primary]="state !== 'error'" [class.ui-btn--secondary]="state === 'error'">Find a pet</a>
+    </div>
+  </div>
+</div>

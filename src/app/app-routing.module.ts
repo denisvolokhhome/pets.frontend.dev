@@ -43,6 +43,9 @@ import { BillingGuard } from './guard/billing.guard';
 import { WaitlistComponent } from './components/waitlist/waitlist.component';
 import { WaitlistSettingsComponent } from './components/settings/waitlist-settings/waitlist-settings.component';
 import { MyWaitlistsComponent } from './components/my-waitlists/my-waitlists.component';
+import { SearchAlertsGuard } from './guard/search-alerts.guard';
+import { SearchAlertsSettingsComponent } from './components/settings/search-alerts-settings/search-alerts-settings.component';
+import { SearchAlertUnsubscribeComponent } from './components/search-alert-unsubscribe/search-alert-unsubscribe.component';
 import { MessageNewComponent } from './components/message-new/message-new.component';
 import { ResetPasswordComponent } from './components/reset-password/reset-password.component';
 import { GenealogyComponent } from './components/genealogy/genealogy.component';
@@ -63,6 +66,8 @@ const routes: Routes = [
   { path: 'home-old', component: HomeComponent }, // previous design, kept for comparison
   { path: 'home-next', redirectTo: '', pathMatch: 'full' },
   { path: 'search-pets', component: SearchPageComponent, title: 'Find a pet' },
+  // Cancel link in alert emails: no login, and it keeps working while the feature flag is off
+  { path: 'search-alerts/unsubscribe', component: SearchAlertUnsubscribeComponent, title: 'Unsubscribe' },
   { path: 'auth/callback', component: AuthCallbackComponent, title: 'Signing in' },
   { path: MOBILE_SIGNIN_PATH.slice(1), component: MobileSigninComponent, title: 'Sign in on your phone' }, // QR sign-in on the phone (instant mobile switch)
   { path: 'reset-password', component: ResetPasswordComponent, title: 'Reset password' },
@@ -131,6 +136,7 @@ const routes: Routes = [
       { path: 'notifications', component: NotificationSettingsComponent, title: 'Notification settings', canActivate: [BreederGuard] },
       { path: 'subscription', component: SubscriptionSettingsComponent, title: 'Subscription', canActivate: [BillingGuard, BreederGuard] },
       { path: 'waitlist', component: WaitlistSettingsComponent, title: 'Waitlist settings', canActivate: [WaitlistGuard, BreederGuard] },
+      { path: 'search-alerts', component: SearchAlertsSettingsComponent, title: 'Search alerts', canActivate: [SearchAlertsGuard, PetSeekerGuard] },
       { path: 'export', component: ExportSettingsComponent, title: 'Export data', canActivate: [BreederGuard] },
       { path: 'support', component: SupportSettingsComponent, title: 'Support' },
       { path: 'service-categories', component: ServiceCategoriesSettingsComponent, title: 'Service categories', canActivate: [ServiceProviderGuard] }

@@ -1,0 +1,52 @@
+<section class="sa-cta" data-testid="search-alert-cta" aria-labelledby="sa-cta-title">
+  <span class="pet-icon pet-icon--paw sa-cta__icon" aria-hidden="true"></span>
+  <div class="sa-cta__body">
+    <h3 class="sa-cta__title" id="sa-cta-title">No available pets nearby</h3>
+
+    <p class="sa-cta__text" *ngIf="alertsEnabled && !saved && state !== 'limit' && state !== 'not-pet-seeker'">
+      We can let you know when a new pet matches your search.
+    </p>
+    <p class="sa-cta__text" *ngIf="!alertsEnabled">
+      {{ atMaxRadius ? 'Try a different ZIP code or fewer filters.' : 'Try a wider radius, fewer filters, or a different ZIP code.' }}
+    </p>
+
+    <!-- Saved -->
+    <div class="sa-cta__note sa-cta__note--success" *ngIf="saved" role="status" data-testid="search-alert-saved">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <p>
+        <strong>{{ state === 'created' ? 'You’re subscribed.' : 'You’re already subscribed to this search.' }}</strong>
+        We’ll email <span class="sa-cta__email">{{ email || 'you' }}</span> when a new pet matches it.
+        <a routerLink="/settings/search-alerts" class="ui-link">Manage alerts</a>
+      </p>
+    </div>
+
+    <!-- Not saved -->
+    <div class="sa-cta__note" *ngIf="state === 'limit'" role="status" data-testid="search-alert-limit">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      <p>You’ve reached the limit of saved searches. Delete one to save this search.
+        <a routerLink="/settings/search-alerts" class="ui-link">Manage alerts</a></p>
+    </div>
+    <div class="sa-cta__note" *ngIf="state === 'not-pet-seeker'" role="status" data-testid="search-alert-not-seeker">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      <p>Pet alerts are for pet seeker accounts. This account can’t subscribe to new pets.</p>
+    </div>
+    <p class="sa-cta__error" *ngIf="state === 'error'" role="alert">We couldn’t save the alert. Please try again.</p>
+
+    <div class="sa-cta__actions" *ngIf="showButton">
+      <button type="button" class="ui-btn ui-btn--primary" data-testid="search-alert-notify"
+              [disabled]="state === 'saving'" (click)="notify.emit()">
+        {{ state === 'saving' ? 'Saving…' : 'Notify me when pets are available' }}
+      </button>
+      <span class="sa-cta__hint" *ngIf="!signedIn">Free pet seeker account</span>
+    </div>
+
+    <div class="sa-cta__links">
+      <button type="button" class="ui-link" *ngIf="!atMaxRadius" data-testid="search-alert-widen" (click)="widenRadius.emit()">
+        Search within {{ maxRadius }} miles
+      </button>
+      <button type="button" class="ui-link" data-testid="search-alert-change-area" (click)="changeArea.emit()">
+        Change ZIP code
+      </button>
+    </div>
+  </div>
+</section>

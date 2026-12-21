@@ -1,0 +1,44 @@
+<div class="sa-settings">
+  <div class="ui-section-head">
+    <h2 class="ui-section-head__title">Search alerts</h2>
+    <p class="ui-section-head__sub">
+      We email <strong>{{ authService.currentUser?.email || 'you' }}</strong> when a new pet matches one of your saved searches,
+      at most once a day per search.
+    </p>
+  </div>
+
+  <p *ngIf="isLoading" class="sa-settings__muted">Loading…</p>
+
+  <div *ngIf="!isLoading && error" class="sa-settings__state" role="alert">
+    <p>{{ error }}</p>
+    <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="load()">Try again</button>
+  </div>
+
+  <div *ngIf="!isLoading && !error && alerts.length === 0" class="sa-settings__state" data-testid="search-alerts-empty">
+    <i class="bi bi-bell" aria-hidden="true"></i>
+    <p>No search alerts yet. When a search finds no pets, choose <strong>Notify me when pets are available</strong>.</p>
+    <a routerLink="/search-pets" class="ui-btn ui-btn--primary ui-btn--sm">Find a pet</a>
+  </div>
+
+  <ul *ngIf="!isLoading && alerts.length > 0" class="sa-settings__list" data-testid="search-alerts-list">
+    <li *ngFor="let a of alerts" class="sa-settings__item" data-testid="search-alert-item">
+      <i class="bi bi-bell sa-settings__icon" aria-hidden="true"></i>
+      <div class="sa-settings__main">
+        <div class="sa-settings__title">{{ a.description }}</div>
+        <div class="sa-settings__meta">
+          Saved {{ a.created_at | date:'mediumDate' }} ·
+          {{ a.last_notified_at ? 'Last email ' + (a.last_notified_at | date:'mediumDate') : 'No emails yet' }}
+        </div>
+      </div>
+      <div class="sa-settings__actions">
+        <a *ngIf="a.zip_code" class="ui-btn ui-btn--ghost ui-btn--sm" routerLink="/search-pets" [queryParams]="searchParams(a)">See pets</a>
+        <button type="button" class="ui-icon-btn ui-icon-btn--danger" data-testid="search-alert-delete"
+                [attr.aria-label]="'Delete alert: ' + a.description" title="Delete"
+                [disabled]="deletingId === a.id" (click)="remove(a)">
+          <i class="bi bi-trash" aria-hidden="true"></i>
+        </button>
+      </div>
+    </li>
+  </ul>
+  <p *ngIf="!isLoading && alerts.length > 0" class="sa-settings__muted">{{ alerts.length }} of {{ limit }} alerts</p>
+</div>

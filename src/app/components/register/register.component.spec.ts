@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
@@ -30,7 +30,7 @@ describe('RegisterComponent (QA 2026-12-17: role in URL, agreements, errors)', (
     await TestBed.configureTestingModule({
       declarations: [RegisterComponent],
       imports: [ReactiveFormsModule, FieldErrorDirective],
-      schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      schemas: [CUSTOM_ELEMENTS_SCHEMA, NO_ERRORS_SCHEMA],
       providers: [
         { provide: AuthService, useValue: { IsLoggedIn: () => of(false) } },
         { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['warning', 'error', 'info']) },

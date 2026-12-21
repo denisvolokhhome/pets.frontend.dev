@@ -93,6 +93,7 @@ import { PageHeaderComponent } from './components/page-header/page-header.compon
 import { PetDocumentsComponent } from './components/pet-documents/pet-documents.component';
 import { OffspringDocumentsComponent } from './components/offspring-documents/offspring-documents.component';
 import { GuestPromptModalComponent } from './components/guest-prompt-modal/guest-prompt-modal.component';
+import { SearchAlertCtaComponent } from './components/search-alert-cta/search-alert-cta.component';
 import { ResetPasswordComponent } from './components/reset-password/reset-password.component';
 import { GenealogyComponent } from './components/genealogy/genealogy.component';
 import { VerifyEmailComponent } from './components/verify-email/verify-email.component';
@@ -245,6 +246,7 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     PetDocumentsComponent,
     OffspringDocumentsComponent,
     GuestPromptModalComponent,
+    SearchAlertCtaComponent,
     ReviewFormComponent,
     ReviewPromptComponent,
   ],

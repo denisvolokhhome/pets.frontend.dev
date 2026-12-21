@@ -44,6 +44,13 @@
         (click)="navigateToSection('waitlist')">
         Waitlist
       </button>
+      <button
+        *ngIf="isPetSeeker && searchAlertsEnabled"
+        class="sidebar-nav-item"
+        [class.active]="isActive('search-alerts')"
+        (click)="navigateToSection('search-alerts')">
+        Search alerts
+      </button>
       <button 
         *ngIf="isBreeder"
         class="sidebar-nav-item" 

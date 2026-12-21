@@ -147,6 +147,12 @@ export class SearchService {
     );
   }
 
+  /** One breed by id, e.g. to show the breed of a search opened from a link. */
+  getBreed(id: number): Observable<BreedAutocomplete> {
+    return this.http.get<BreedAutocomplete>(`${this.apiUrl}/breeds/${encodeURIComponent(String(id))}`)
+      .pipe(catchError(this.handleError));
+  }
+
   /**
    * Match a typed breed name to the breed list, for a search the user started without
    * picking a suggestion. Only an exact name (case and extra spaces ignored) counts;

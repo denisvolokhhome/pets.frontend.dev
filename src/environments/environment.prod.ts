@@ -11,6 +11,10 @@ export const environment = {
   enableServiceProviders: false,
   enableWaitlist: false,
   enableBilling: false,
+  // "Notify me when pets are available" alerts on an empty pet search, and
+  // Settings → Search alerts for pet seekers. Must match ENABLE_SEARCH_ALERTS
+  // in the backend's .env — keep both in sync.
+  enableSearchAlerts: false,
   // Cloudflare Turnstile: must match ENABLE_TURNSTILE in delivery/docker-compose.prod.yml.
   // The site key is public; the secret lives only on the server (TURNSTILE_SECRET_KEY).
   enableTurnstile: true,

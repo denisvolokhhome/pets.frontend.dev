@@ -20,10 +20,9 @@
   </div>
 
   <!-- Empty -->
-  <div class="og-state" *ngIf="center && !isLoading && !error && groups.length === 0" data-testid="offspring-groups-empty">
-    <i class="bi bi-search" aria-hidden="true"></i>
-    <h3>No available offspring nearby</h3>
-    <p>Try a bigger radius, another breed, or a different area.</p>
+  <!-- Empty: the search page puts its "No available pets" card here -->
+  <div class="og-empty" *ngIf="center && !isLoading && !error && groups.length === 0" data-testid="offspring-groups-empty">
+    <ng-content select="[ogEmpty]"></ng-content>
   </div>
 
   <ng-container *ngIf="groups.length > 0">
