@@ -102,27 +102,7 @@ app-profile-menu {
 }
 
 
-/* Map Navigation Button */
+/* Map icon size; shared header-icon-btn owns the circular target. */
 .map-nav-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--n-600);
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-  transition-duration: 0.2s;
-  text-decoration: none;
   font-size: 1.125rem;
-}
-
-.map-nav-btn:hover {
-  color: var(--ink);
-  background: var(--linen);
-}
-
-.map-nav-btn:focus {
-  outline: 2px solid var(--clay);
-  outline-offset: 2px;
 }
