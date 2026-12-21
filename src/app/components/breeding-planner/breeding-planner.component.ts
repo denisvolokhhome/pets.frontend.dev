@@ -63,7 +63,7 @@ export class BreedingPlannerComponent implements OnInit, OnChanges {
 
   matingDraft: MatingDraft | null = null;
   ovulationDraft = '';
-  testDraft = { tested_on: '', value_ng_ml: null as number | null };
+  testDraft = { tested_on: this.today, value_ng_ml: null as number | null };
   milestoneDraft = { title: '', due_on: '' };
   showMilestoneForm = false;
 
@@ -199,7 +199,7 @@ export class BreedingPlannerComponent implements OnInit, OnChanges {
     const { tested_on, value_ng_ml } = this.testDraft;
     if (!tested_on || value_ng_ml == null || value_ng_ml <= 0) return;
     this.save(this.plannerService.addProgesteroneTest(this.breedingId, { tested_on, value_ng_ml }),
-      'Test added', () => (this.testDraft = { tested_on: '', value_ng_ml: null }));
+      'Test added', () => (this.testDraft = { tested_on: this.today, value_ng_ml: null }));
   }
 
   deleteTest(testId: string): void {

@@ -10,6 +10,9 @@ export const WEIGHT_UNITS: WeightUnit[] = ['g', 'kg', 'oz', 'lb'];
 /** localStorage key of the unit the breeder last weighed in (shared by the log and the offspring card). */
 export const WEIGHT_UNIT_STORAGE_KEY = 'weight_log_unit';
 
+/** Unit used until the breeder picks another one (a US app: pounds). */
+export const DEFAULT_WEIGHT_UNIT: WeightUnit = 'lb';
+
 /** Most entries the API accepts in one weighing. */
 export const MAX_ENTRIES_PER_WEIGHING = 50;
 

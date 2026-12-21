@@ -355,7 +355,11 @@ export class BreedingsComponent implements OnInit, AfterViewInit {
     this.router.navigate(['/breeding', breeding.id]);
   }
 
-  updateBreeding(breeding: IBreeding): void {
+  openWeightLog(breeding: IBreeding): void {
+    this.router.navigate(['/breeding', breeding.id, 'weights']);
+  }
+
+    updateBreeding(breeding: IBreeding): void {
     this.selectedBreeding = breeding;
     this.modalMode = 'update';
     this.modalService.open();

@@ -9,6 +9,8 @@ import { ToastService } from 'src/app/services/toast.service';
 import { IBreeding } from 'src/app/models/breeding';
 import { activeBreedings } from 'src/app/utils/offspring-prereq';
 import { ConfirmService } from 'src/app/services/confirm.service';
+import { todayCalendarDate } from 'src/app/utils/calendar-date';
+import { PetSex, isPetSex, suggestPetName } from 'src/app/utils/pet-names';
 
 @Component({
   standalone: true,
@@ -76,7 +78,8 @@ export class OffspringEditComponent implements OnInit, OnChanges {
     breeding_id: new FormControl<number | null>(null, [Validators.required]),
     name: new FormControl<string>(''),
     gender: new FormControl<string>('Male', [Validators.required]),
-    date_of_birth: new FormControl<string | null>(null, [Validators.required]),
+    // New offspring default to today's local date; editing loads the saved date
+    date_of_birth: new FormControl<string | null>(todayCalendarDate(), [Validators.required]),
     status: new FormControl<string>('Available', [Validators.required]),
     price: new FormControl<number | null>(null, [Validators.min(0)]),
     description: new FormControl<string>(''),
@@ -423,6 +426,19 @@ export class OffspringEditComponent implements OnInit, OnChanges {
 
   get gender() {
     return this.form.controls.gender as FormControl;
+  }
+
+  /** Sex the "Suggest" name button works from; null until a gender is chosen. */
+  get nameSex(): PetSex | null {
+    return isPetSex(this.gender.value) ? this.gender.value : null;
+  }
+
+  /** Fill Name with a random boy or girl name; each click gives another one. */
+  suggestName(): void {
+    const sex = this.nameSex;
+    if (!sex) return;
+    this.name.setValue(suggestPetName(sex, this.name.value));
+    this.name.markAsDirty();
   }
 
   get date_of_birth() {

@@ -2322,6 +2322,11 @@ input[type="date"].ui-input::-webkit-date-and-time-value { text-align: left; }
   pointer-events: none;
 }
 
+/* Input with a button beside it (e.g. Name + "Suggest") */
+.ui-input-row { display: flex; gap: 0.5rem; align-items: stretch; }
+.ui-input-row > .ui-input { flex: 1 1 auto; min-width: 0; }
+.ui-input-row > .ui-btn { flex: none; white-space: nowrap; }
+
 /* Segmented choice: radio-like options in one track */
 .ui-segmented {
   display: grid;

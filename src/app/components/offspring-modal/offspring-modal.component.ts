@@ -4,6 +4,8 @@ import { from, of } from 'rxjs';
 import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import { OffspringService, OffspringCreate } from '../../services/offspring.service';
 import { ToastService } from '../../services/toast.service';
+import { todayCalendarDate } from '../../utils/calendar-date';
+import { PetSex, isPetSex, suggestPetName } from '../../utils/pet-names';
 
 @Component({
   standalone: false,
@@ -26,7 +28,7 @@ export class OffspringModalComponent implements OnInit {
   /** Chosen photos in order; the first is the main photo. Previews live in <app-photo-uploader>. */
   imageFiles: File[] = [];
   /** Upper bound for the date picker (local date, yyyy-MM-dd). */
-  readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  readonly today = todayCalendarDate();
 
   constructor(
     private fb: FormBuilder,
@@ -43,7 +45,7 @@ export class OffspringModalComponent implements OnInit {
     this.offspringForm = this.fb.group({
       name: [''],
       gender: ['', Validators.required],
-      date_of_birth: ['', Validators.required],
+      date_of_birth: [this.today, Validators.required],
       status: ['Available'],
       price: [''],
       color_markings: [''],
@@ -51,6 +53,21 @@ export class OffspringModalComponent implements OnInit {
       // New listings are public by default; the breeder can untick to keep it private
       is_published: [true]
     });
+  }
+
+  /** Sex the "Suggest" name button works from; null until a gender is chosen. */
+  get nameSex(): PetSex | null {
+    const gender = this.offspringForm?.value.gender;
+    return isPetSex(gender) ? gender : null;
+  }
+
+  /** Fill Name with a random boy or girl name; each click gives another one. */
+  suggestName(): void {
+    const sex = this.nameSex;
+    if (!sex) return;
+    const name = this.offspringForm.get('name')!;
+    name.setValue(suggestPetName(sex, name.value));
+    name.markAsDirty();
   }
 
   onSubmit(): void {

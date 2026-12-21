@@ -33,8 +33,9 @@ describe('WeightLogComponent', () => {
   let weights: jasmine.SpyObj<OffspringWeightService>;
   let toast: jasmine.SpyObj<ToastService>;
 
-  function create(id = '42') {
-    localStorage.removeItem('weight_log_unit');
+  function create(id = '42', unit: string | null = 'g') {
+    if (unit) localStorage.setItem('weight_log_unit', unit);
+    else localStorage.removeItem('weight_log_unit');
     weights = jasmine.createSpyObj('OffspringWeightService', ['getLitterLog', 'createWeighing', 'getOffspringHistory', 'updateEntry']);
     weights.getLitterLog.and.returnValue(of(LOG as any));
     weights.createWeighing.and.returnValue(of({ weighing_id: 'w3', breeding_id: 42, measured_at: '', entries: [] } as any));
@@ -59,6 +60,18 @@ describe('WeightLogComponent', () => {
     fixture.detectChanges();
     return fixture.componentInstance;
   }
+
+  afterEach(() => localStorage.removeItem('weight_log_unit'));
+
+  it('weighs in pounds until the breeder picks another unit, then remembers it', () => {
+    const c = create('42', null);
+    expect(c.unit).toBe('lb');
+    c.values['b'] = '1.25';
+    c.save();
+    expect(weights.createWeighing.calls.mostRecent().args[1].unit).toBe('lb');
+    c.setUnit('oz');
+    expect(localStorage.getItem('weight_log_unit')).toBe('oz');
+  });
 
   it('lists active offspring and hides sold ones until asked', () => {
     const c = create();

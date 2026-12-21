@@ -18,7 +18,30 @@ async function shot(page: Page, name: string, projectName: string, fullPage = tr
   await page.screenshot({ path: `${SHOTS}/${projectName}-${name}.png`, fullPage });
 }
 
+test.describe('Litter weight log: default unit', () => {
+  test('weighs in pounds until the breeder picks another unit', async ({ page }, info) => {
+    const api = await mockApi(page);
+    await page.goto('/breeding/42/weights');
+    await expect(page.getByTestId('unit-lb')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-testid="weight-row-0"]')).toContainText('0.95 lb'); // 430 g
+    await page.locator('#wl-weight-0').fill('1.25');
+    await expect(page.locator('[data-testid="weight-row-0"] .wl-delta')).toContainText('+0.3 lb');
+    await shot(page, '00-default-lb', info.project.name, false);
+    await page.getByTestId('save-weighing').click();
+    await expect(page.getByText('Weighing saved')).toBeVisible();
+    const post = api.calls.find(c => c.method === 'POST');
+    expect(post?.body).toEqual(expect.objectContaining({ unit: 'lb', entries: [{ offspring_id: 'p1', weight: 1.25 }] }));
+  });
+});
+
 test.describe('Litter weight log', () => {
+  // These tests read grams; a unit the test picks itself still survives a reload.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('weight_log_unit')) localStorage.setItem('weight_log_unit', 'g');
+    });
+  });
+
   test('weigh the whole litter in one pass and see each change', async ({ page }, info) => {
     const api = await mockApi(page);
     await page.goto('/breeding/42/weights');

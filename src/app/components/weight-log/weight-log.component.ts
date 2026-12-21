@@ -21,6 +21,7 @@ import {
   WeightUnit,
   WEIGHT_UNITS,
   WEIGHT_UNIT_STORAGE_KEY,
+  DEFAULT_WEIGHT_UNIT,
   INACTIVE_OFFSPRING_STATUSES,
   MAX_ENTRIES_PER_WEIGHING,
   WeightPoint,
@@ -77,7 +78,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   isLoading = true;
   loadError: string | null = null;
 
-  unit: WeightUnit = 'g';
+  unit: WeightUnit = DEFAULT_WEIGHT_UNIT;
   measuredAt = toDateTimeLocal(new Date());
   private measuredAtDefault = this.measuredAt;
   values: Record<string, string> = {};

@@ -85,9 +85,18 @@ describe('BreedingPlannerComponent', () => {
     });
   });
 
+  it('starts the mating and progesterone test dates on today', () => {
+    render(makePlanner());
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    expect(component.testDraft.tested_on).toBe(today);
+    component.openMatingForm();
+    expect(component.matingDraft!.mated_on).toBe(today);
+  });
+
   it('shows the empty state before any mating is logged', () => {
     const el = render(makePlanner());
-    expect(el.textContent).toContain('Log a mating to get a due date and reminders.');
+    expect(el.textContent).toContain('The first mating sets the due date and reminders.');
   });
 
   it('shows the due date headline and stage actions for a mated breeding', () => {
