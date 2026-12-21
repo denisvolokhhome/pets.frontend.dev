@@ -35,7 +35,11 @@
   flex-wrap: wrap;
 }
 
-.planner-loading,
+.planner-loading {
+  color: var(--ui-text-muted);
+  margin: 0;
+}
+
 .planner-error {
   display: flex;
   align-items: center;

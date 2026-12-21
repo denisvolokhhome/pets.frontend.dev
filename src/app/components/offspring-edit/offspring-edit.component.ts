@@ -10,7 +10,7 @@ import { IBreeding } from 'src/app/models/breeding';
 import { activeBreedings } from 'src/app/utils/offspring-prereq';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { todayCalendarDate } from 'src/app/utils/calendar-date';
-import { PetSex, isPetSex, suggestPetName } from 'src/app/utils/pet-names';
+import { PetSex, isPetSex, sexWord, suggestPetName } from 'src/app/utils/pet-names';
 
 @Component({
   standalone: true,
@@ -431,6 +431,10 @@ export class OffspringEditComponent implements OnInit, OnChanges {
   /** Sex the "Suggest" name button works from; null until a gender is chosen. */
   get nameSex(): PetSex | null {
     return isPetSex(this.gender.value) ? this.gender.value : null;
+  }
+
+  get nameSexWord(): string {
+    return this.nameSex ? sexWord(this.nameSex) : '';
   }
 
   /** Fill Name with a random boy or girl name; each click gives another one. */

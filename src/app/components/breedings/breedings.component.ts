@@ -359,7 +359,7 @@ export class BreedingsComponent implements OnInit, AfterViewInit {
     this.router.navigate(['/breeding', breeding.id, 'weights']);
   }
 
-    updateBreeding(breeding: IBreeding): void {
+  updateBreeding(breeding: IBreeding): void {
     this.selectedBreeding = breeding;
     this.modalMode = 'update';
     this.modalService.open();

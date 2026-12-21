@@ -5,7 +5,7 @@ import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import { OffspringService, OffspringCreate } from '../../services/offspring.service';
 import { ToastService } from '../../services/toast.service';
 import { todayCalendarDate } from '../../utils/calendar-date';
-import { PetSex, isPetSex, suggestPetName } from '../../utils/pet-names';
+import { PetSex, isPetSex, sexWord, suggestPetName } from '../../utils/pet-names';
 
 @Component({
   standalone: false,
@@ -59,6 +59,10 @@ export class OffspringModalComponent implements OnInit {
   get nameSex(): PetSex | null {
     const gender = this.offspringForm?.value.gender;
     return isPetSex(gender) ? gender : null;
+  }
+
+  get nameSexWord(): string {
+    return this.nameSex ? sexWord(this.nameSex) : '';
   }
 
   /** Fill Name with a random boy or girl name; each click gives another one. */

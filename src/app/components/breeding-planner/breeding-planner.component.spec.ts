@@ -7,6 +7,7 @@ import { BreedingPlannerService } from '../../services/breeding-planner.service'
 import { ToastService } from '../../services/toast.service';
 import { ConfirmService } from '../../services/confirm.service';
 import { BreedingStage, IPlanner } from '../../models/breeding-planner';
+import { todayCalendarDate } from '../../utils/calendar-date';
 
 function makePlanner(overrides: Partial<IPlanner> = {}): IPlanner {
   return {
@@ -87,8 +88,7 @@ describe('BreedingPlannerComponent', () => {
 
   it('starts the mating and progesterone test dates on today', () => {
     render(makePlanner());
-    const d = new Date();
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const today = todayCalendarDate();
     expect(component.testDraft.tested_on).toBe(today);
     component.openMatingForm();
     expect(component.matingDraft!.mated_on).toBe(today);

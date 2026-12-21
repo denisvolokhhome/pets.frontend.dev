@@ -8,14 +8,14 @@ export type PetSex = 'Male' | 'Female';
 export const BOY_NAMES: readonly string[] = [
   'Max', 'Charlie', 'Cooper', 'Milo', 'Buddy', 'Rocky', 'Bear', 'Teddy', 'Duke', 'Leo',
   'Tucker', 'Oliver', 'Bentley', 'Jack', 'Winston', 'Murphy', 'Louie', 'Zeus', 'Toby', 'Bruno',
-  'Finn', 'Gus', 'Jax', 'Moose', 'Ollie', 'Archie', 'Hank', 'Ziggy', 'Rusty', 'Sam',
-  'Otis', 'Apollo', 'Benny', 'Blue', 'Bo', 'Boomer', 'Brody', 'Buster', 'Chase', 'Chester',
+  'Finn', 'Gus', 'Jax', 'Moose', 'Ollie', 'Archie', 'Hank', 'Ziggy', 'Rusty',
+  'Otis', 'Apollo', 'Benny', 'Boomer', 'Brody', 'Buster', 'Chase', 'Chester',
   'Dexter', 'Diesel', 'Ozzy', 'George', 'Gizmo', 'Henry', 'Hudson', 'Jasper', 'Kobe', 'Koda',
   'Maverick', 'Ranger', 'Oscar', 'Peanut', 'Remy', 'Rex', 'Rocco', 'Sarge', 'Simba', 'Sonny',
   'Thor', 'Tank', 'Tyson', 'Walter', 'Wally', 'Yogi', 'Ace', 'Atlas', 'Axel', 'Baxter',
   'Beau', 'Bandit', 'Bowie', 'Brutus', 'Bubba', 'Captain', 'Cash', 'Champ', 'Cody', 'Copper',
   'Dash', 'Denver', 'Dozer', 'Elvis', 'Fritz', 'Gunner', 'Hercules', 'Hunter', 'Jake', 'Jethro',
-  'Leroy', 'Loki', 'Mac', 'Mason', 'Monty', 'Nacho', 'Ozzie', 'Parker', 'Porter', 'Prince',
+  'Leroy', 'Loki', 'Mac', 'Mason', 'Monty', 'Nacho', 'Parker', 'Porter', 'Prince',
   'Ralph', 'Rambo', 'Reggie', 'Rufus', 'Sammy', 'Shadow', 'Smokey', 'Sparky', 'Spike', 'Tater',
   'Theo', 'Tiger', 'Titan', 'Tobias', 'Tonka', 'Waffles', 'Wilson', 'Wrigley', 'Arlo', 'Bodhi',
   'Chewy', 'Colt', 'Dodger', 'Gatsby', 'Hamlet', 'Huck', 'Jagger', 'Kirby', 'Levi', 'Mojo',
@@ -29,12 +29,12 @@ export const GIRL_NAMES: readonly string[] = [
   'Honey', 'Dixie', 'Ginger', 'Annie', 'Athena', 'Belle', 'Bonnie', 'Cleo', 'Cookie', 'Dolly',
   'Emma', 'Fiona', 'Georgia', 'Goldie', 'Holly', 'Ivy', 'Izzy', 'Josie', 'Juno', 'Layla',
   'Lexi', 'Lady', 'Maple', 'Maya', 'Minnie', 'Missy', 'Nellie', 'Nova', 'Paisley', 'Peaches',
-  'Pearl', 'Poppy', 'Princess', 'Remi', 'Sasha', 'Shelby', 'Sugar', 'Sunny', 'Tilly', 'Trixie',
+  'Pearl', 'Poppy', 'Princess', 'Sasha', 'Shelby', 'Sugar', 'Sunny', 'Tilly', 'Trixie',
   'Violet', 'Zara', 'Addie', 'Aspen', 'Bea', 'Blossom', 'Brandy', 'Bree', 'Candy', 'Clementine',
-  'Cocoa', 'Darla', 'Delilah', 'Ella', 'Etta', 'Fern', 'Flora', 'Gigi', 'Gypsy', 'Hattie',
-  'Ivory', 'Jasmine', 'Jolene', 'Kiki', 'Kira', 'Lacey', 'Lilly', 'Lottie', 'Mabel', 'Macy',
+  'Cocoa', 'Darla', 'Delilah', 'Ella', 'Etta', 'Fern', 'Flora', 'Gigi', 'Hattie',
+  'Ivory', 'Jasmine', 'Jolene', 'Kiki', 'Kira', 'Lacey', 'Lottie', 'Mabel', 'Macy',
   'Marigold', 'Matilda', 'Mimi', 'Misty', 'Mocha', 'Nola', 'Opal', 'Pippa', 'Polly', 'Precious',
-  'Queenie', 'Raven', 'Reba', 'Sable', 'Sage', 'Sandy', 'Skye', 'Stormy', 'Tessa', 'Tinkerbell',
+  'Queenie', 'Raven', 'Reba', 'Sable', 'Sandy', 'Stormy', 'Tessa', 'Tinkerbell',
   'Waverly', 'Wren', 'Xena', 'Yuki', 'Zelda', 'Zuri', 'Birdie', 'Dottie', 'Elsie', 'Ginny',
   'Hallie', 'Loretta', 'Lyla', 'Margo', 'Pixie', 'Sassy', 'Sienna', 'Tootsie',
 ];
@@ -81,6 +81,11 @@ export function suggestPetName(sex: PetSex, current?: string | null, random: () 
     name = candidate(sex, random);
   }
   return name;
+}
+
+/** "boy" or "girl", for button and hint copy. */
+export function sexWord(sex: PetSex): 'boy' | 'girl' {
+  return sex === 'Male' ? 'boy' : 'girl';
 }
 
 export function isPetSex(value: unknown): value is PetSex {

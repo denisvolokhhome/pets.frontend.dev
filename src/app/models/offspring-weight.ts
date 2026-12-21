@@ -159,7 +159,11 @@ export function formatWeight(grams: number | null | undefined, unit: WeightUnit)
 export function formatWeightDelta(deltaGrams: number | null | undefined, unit: WeightUnit): string {
   if (deltaGrams === null || deltaGrams === undefined) return '—';
   const value = round(fromGrams(deltaGrams, unit), DECIMALS[unit]);
-  if (value === 0) return `±0 ${unit}`;
+  if (value === 0) {
+    // A real change too small for the unit's decimals: don't call it zero next to a gain/loss colour
+    if (deltaTone(deltaGrams) === 'flat') return `±0 ${unit}`;
+    return `${deltaGrams > 0 ? '+' : '−'}<${(1 / 10 ** DECIMALS[unit]).toLocaleString('en-US')} ${unit}`;
+  }
   const abs = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: DECIMALS[unit] });
   return `${value > 0 ? '+' : '−'}${abs} ${unit}`;
 }

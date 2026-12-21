@@ -120,12 +120,12 @@
               />
               <button type="button" class="ui-btn ui-btn--secondary" data-testid="suggest-name"
                       [disabled]="!nameSex" (click)="suggestName()"
-                      [title]="nameSex ? 'Suggest a ' + (nameSex === 'Male' ? 'boy' : 'girl') + ' name' : 'Choose a gender first'">
+                      [title]="nameSex ? 'Suggest a ' + nameSexWord + ' name' : 'Choose a gender first'">
                 <i class="bi bi-shuffle" aria-hidden="true"></i>Suggest
               </button>
             </div>
             <p class="ui-hint" id="oe-name-hint">
-              {{ nameSex ? 'Leave empty to get a temporary ID, or tap Suggest for a ' + (nameSex === 'Male' ? 'boy' : 'girl') + ' name.' : 'Leave empty to get a temporary ID. Choose a gender to get name ideas.' }}
+              {{ nameSex ? 'Leave empty to get a temporary ID, or tap Suggest for a ' + nameSexWord + ' name.' : 'Leave empty to get a temporary ID. Choose a gender to get name ideas.' }}
             </p>
           </div>
 

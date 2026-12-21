@@ -63,7 +63,7 @@
 | 26 | Pick **Maple**. | Maple appears at the top; list title "Select **Male** Partner" shows only male pets, each with breed. | |
 | 27 | Pick **Cooper** → **Next** → description `Spring 2026 Goldens — Maple x Cooper` → **Create**. | Toast "Breeding Created Successfully"; you land on the new breeding's detail page. | |
 | 28 | Go to **Pets**, hover **Hazel** → **Quick breeding**, pick **Bentley**, description `Summer 2026 Labs — Hazel x Bentley`, create. | Same result; this checks the second way to start a breeding. | |
-| 29 | Open **Breedings**. | Table: Breeding (description + breed), Location, Offspring, Status badge **In Process**, Created date. Actions: Edit (pencil), Void (red on hover). All columns visible without scrolling. | |
+| 29 | Open **Breedings**. | Table: Breeding (description + breed), Location, Offspring, Status badge **In Process**, Created date. Actions: View (eye → breeding page), Weight log (scale → `/breeding/:id/weights`), Edit (pencil), Void (red on hover); each shows a tooltip. All columns visible without scrolling. On a phone the four actions sit in a 2×2 grid. | |
 | 30 | Click the Maple × Cooper description. | Opens the breeding detail (same as double-click). | |
 
 ## G. Application form (on the Maple × Cooper breeding)

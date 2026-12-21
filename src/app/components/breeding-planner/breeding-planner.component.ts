@@ -14,18 +14,13 @@ import {
   MatingMethod
 } from '../../models/breeding-planner';
 import { formatDisplayDate, statusBadgeClass } from 'src/app/utils/format-utils';
+import { todayCalendarDate } from 'src/app/utils/calendar-date';
 
 const STAGE_ACTION_LABELS: Partial<Record<BreedingStage, string>> = {
   [BreedingStage.Confirmed]: 'Confirm pregnancy',
   [BreedingStage.Missed]: 'Mark missed',
   [BreedingStage.Mated]: 'Undo'
 };
-
-/** "YYYY-MM-DD" for today in the user's timezone (what date inputs expect). */
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 interface MatingDraft {
   id: string | null;
@@ -56,7 +51,7 @@ export class BreedingPlannerComponent implements OnInit, OnChanges {
   loadFailed = false;
   isSaving = false;
 
-  readonly today = todayIso();
+  readonly today = todayCalendarDate();
   readonly methodOptions = Object.entries(MATING_METHOD_LABELS) as [MatingMethod, string][];
   readonly formatDate = formatDisplayDate;
   readonly badgeClass = statusBadgeClass;
