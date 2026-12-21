@@ -7,6 +7,21 @@ export type WeightUnit = 'g' | 'kg' | 'oz' | 'lb';
 
 export const WEIGHT_UNITS: WeightUnit[] = ['g', 'kg', 'oz', 'lb'];
 
+/** localStorage key of the unit the breeder last weighed in (shared by the log and the offspring card). */
+export const WEIGHT_UNIT_STORAGE_KEY = 'weight_log_unit';
+
+/** Most entries the API accepts in one weighing. */
+export const MAX_ENTRIES_PER_WEIGHING = 50;
+
+/** Offspring statuses kept out of the weighing form unless the breeder asks for them. */
+export const INACTIVE_OFFSPRING_STATUSES: readonly string[] = ['Sold', 'Archived'];
+
+/** One point of a weight chart. */
+export interface WeightPoint {
+  date: string;
+  grams: number;
+}
+
 export interface WeightEntry {
   id: string;
   weighing_id: string;
@@ -172,6 +187,25 @@ export function weightDelta(newGrams: number, previousGrams: number | null | und
   if (previousGrams === null || previousGrams === undefined) return null;
   const grams = newGrams - previousGrams;
   return { grams, percent: previousGrams > 0 ? round((grams / previousGrams) * 100, 1) : null };
+}
+
+export function toWeightPoints(entries: WeightEntry[]): WeightPoint[] {
+  return entries.map(e => ({ date: e.measured_at, grams: e.weight_grams }));
+}
+
+/** The API refuses weighings more than 10 minutes in the future. */
+export function isTooFarInFuture(date: Date, now = Date.now()): boolean {
+  return date.getTime() > now + 10 * 60_000;
+}
+
+/** Last gram weight measured strictly before `at`, from points sorted oldest first. */
+export function previousGrams(points: { time: number; grams: number }[], at: number): number | null {
+  let found: number | null = null;
+  for (const p of points) {
+    if (p.time < at) found = p.grams;
+    else break;
+  }
+  return found;
 }
 
 /** Value for an <input type="datetime-local"> in the browser's timezone. */

@@ -90,6 +90,7 @@
                      autocomplete="off" placeholder="—" maxlength="10"
                      [(ngModel)]="values[o.offspring_id]"
                      (keydown.enter)="onEnter($event, i)"
+                     (focus)="reveal($event)"
                      [class.is-invalid]="inputError(o) && (submitted || values[o.offspring_id])"
                      [attr.aria-invalid]="!!inputError(o)"
                      [attr.aria-describedby]="inputError(o) ? 'wl-err-' + i : null"
@@ -130,13 +131,13 @@
           <div class="wl-cell wl-cell--note" role="cell" *ngIf="noteOpen[o.offspring_id]">
             <input class="ui-input" [id]="'wl-note-' + i" [name]="'n-' + o.offspring_id" type="text" maxlength="500"
                    placeholder="Note, e.g. ate poorly" [(ngModel)]="notes[o.offspring_id]"
-                   (keydown.enter)="onEnter($event, i)" [attr.aria-label]="'Note for ' + name(o)" />
+                   (keydown.enter)="onEnter($event, i)" (focus)="reveal($event)" [attr.aria-label]="'Note for ' + name(o)" />
           </div>
         </div>
       </div>
 
       <div class="wl-inactive" *ngIf="inactiveCount">
-        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="showInactive = !showInactive" data-testid="toggle-inactive">
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="toggleInactive()" data-testid="toggle-inactive">
           <i class="bi" [ngClass]="showInactive ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
           {{ showInactive ? 'Hide' : 'Show' }} sold and archived ({{ inactiveCount }})
         </button>

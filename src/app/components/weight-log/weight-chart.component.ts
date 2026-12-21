@@ -1,6 +1,6 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { WeightUnit, formatWeight } from '../../models/offspring-weight';
+import { WeightPoint, WeightUnit, formatWeight } from '../../models/offspring-weight';
 
 interface ChartPoint {
   x: number;
@@ -65,7 +65,7 @@ interface ChartPoint {
 })
 export class WeightChartComponent implements OnChanges {
   /** Oldest first. */
-  @Input() data: { date: string; grams: number }[] = [];
+  @Input() data: WeightPoint[] = [];
   @Input() unit: WeightUnit = 'g';
 
   readonly W = 300;

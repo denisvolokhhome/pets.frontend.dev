@@ -2,7 +2,8 @@ import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnIn
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { WeightChartComponent } from './weight-chart.component';
@@ -19,6 +20,13 @@ import {
   WeightEntry,
   WeightUnit,
   WEIGHT_UNITS,
+  WEIGHT_UNIT_STORAGE_KEY,
+  INACTIVE_OFFSPRING_STATUSES,
+  MAX_ENTRIES_PER_WEIGHING,
+  WeightPoint,
+  isTooFarInFuture,
+  previousGrams,
+  toWeightPoints,
   ageInDays,
   deltaTone,
   formatPercent,
@@ -33,8 +41,8 @@ import {
   weightInputError,
 } from '../../models/offspring-weight';
 
-const UNIT_STORAGE_KEY = 'weight_log_unit';
-const INACTIVE_STATUSES = ['Sold', 'Archived'];
+const UNIT_STORAGE_KEY = WEIGHT_UNIT_STORAGE_KEY;
+const INACTIVE_STATUSES = INACTIVE_OFFSPRING_STATUSES;
 
 interface EntryDraft {
   entry: WeightEntry;
@@ -83,7 +91,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   // Dialogs
   historyFor: LitterWeightOffspring | null = null;
   history: OffspringWeightHistory | null = null;
-  historyGrams: { date: string; grams: number }[] = [];
+  historyGrams: WeightPoint[] = [];
   historyNewestFirst: WeightEntry[] = [];
   historyLoading = false;
   entryDraft: EntryDraft | null = null;
@@ -92,7 +100,11 @@ export class WeightLogComponent implements OnInit, OnDestroy {
 
   /** Grams per offspring, oldest first (sparklines). */
   private series: Record<string, number[]> = {};
+  /** Timed weights per offspring, oldest first (live preview against the right weighing). */
+  private timeline: Record<string, { time: number; grams: number }[]> = {};
   private subs = new Subscription();
+  private destroy$ = new Subject<void>();
+  private loadSeq = 0;
 
   constructor(
     private route: ActivatedRoute,
@@ -126,16 +138,21 @@ export class WeightLogComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   // ── Loading ─────────────────────────────────────────────
 
   load(first = false): void {
     if (first) this.isLoading = true;
-    this.weights.getLitterLog(this.breedingId).subscribe({
+    const seq = ++this.loadSeq;
+    this.weights.getLitterLog(this.breedingId).pipe(takeUntil(this.destroy$)).subscribe({
       next: log => {
+        if (seq !== this.loadSeq) return;
         this.log = log;
         this.series = buildSeries(log.weighings);
+        this.timeline = buildTimeline(log.weighings);
         this.isLoading = false;
         this.loadError = null;
         this.cdr.detectChanges();
@@ -150,7 +167,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   }
 
   private loadBreedingTitle(): void {
-    this.dataService.getBreeding(this.breedingId).subscribe({
+    this.dataService.getBreeding(this.breedingId).pipe(takeUntil(this.destroy$)).subscribe({
       next: breeding => {
         const parents = (breeding?.parent_pets || []).map((p: any) => p.name).filter(Boolean);
         this.breedingTitle = breeding?.description || (parents.length ? parents.join(' × ') : null);
@@ -189,7 +206,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   }
 
   get isDirty(): boolean {
-    return Object.values(this.values).some(v => (v || '').trim() !== '');
+    return this.rows.some(o => (this.values[o.offspring_id] || '').trim() !== '');
   }
 
   name(o: { name?: string | null; offspring_name?: string | null }): string {
@@ -211,7 +228,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     const typed = parseWeightInput(this.values[o.offspring_id]);
     if (typed !== null) {
       if (this.inputError(o)) return null;
-      const delta = weightDelta(toGrams(typed, this.unit), o.latest?.weight_grams);
+      const delta = weightDelta(toGrams(typed, this.unit), this.previousFor(o));
       return delta ? { ...delta, kind: 'preview' } : null;
     }
     const latest = o.latest;
@@ -220,7 +237,25 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   }
 
   isFirstWeighing(o: LitterWeightOffspring): boolean {
-    return parseWeightInput(this.values[o.offspring_id]) !== null && !this.inputError(o) && !o.latest;
+    return parseWeightInput(this.values[o.offspring_id]) !== null && !this.inputError(o) && this.previousFor(o) === null;
+  }
+
+  /** Weight the new entry will be compared with: the last one before "Weighed at" (as the API does). */
+  private previousFor(o: LitterWeightOffspring): number | null {
+    const at = (this.measuredAt === this.measuredAtDefault ? new Date() : fromDateTimeLocal(this.measuredAt)) ?? new Date();
+    return previousGrams(this.timeline[o.offspring_id] || [], at.getTime());
+  }
+
+  /** Hiding sold/archived rows drops what was typed in them, so nothing is saved unseen. */
+  toggleInactive(): void {
+    this.showInactive = !this.showInactive;
+    if (this.showInactive) return;
+    for (const o of this.log?.offspring || []) {
+      if (!INACTIVE_STATUSES.includes(o.status || '')) continue;
+      delete this.values[o.offspring_id];
+      delete this.notes[o.offspring_id];
+      delete this.noteOpen[o.offspring_id];
+    }
   }
 
   sparkline(o: LitterWeightOffspring): string | null {
@@ -255,12 +290,25 @@ export class WeightLogComponent implements OnInit, OnDestroy {
       const el = this.host.nativeElement.querySelector<HTMLInputElement>(selector);
       if (!el) return false;
       el.focus({ preventScroll: true });
-      // Honours scroll-margin, so the field is never left under the sticky Save bar
-      el.scrollIntoView?.({ block: 'nearest' });
+      this.revealElement(el);
       if (select) el.select();
       return true;
     };
     if (!run()) setTimeout(run);
+  }
+
+  /** Tab or tap into a field: keep it clear of the sticky Save bar. */
+  reveal(event: FocusEvent): void {
+    this.revealElement(event.target as HTMLElement);
+  }
+
+  private revealElement(el: HTMLElement): void {
+    const footer = this.host.nativeElement.querySelector<HTMLElement>('.wl-entry__footer');
+    if (!footer || !el.getBoundingClientRect) return;
+    const field = el.getBoundingClientRect();
+    if (field.bottom > footer.getBoundingClientRect().top || field.top < 0) {
+      el.scrollIntoView?.({ block: 'nearest' }); // honours scroll-margin (sticky header, Save bar, tab bar)
+    }
   }
 
   setUnit(unit: WeightUnit): void {
@@ -292,12 +340,16 @@ export class WeightLogComponent implements OnInit, OnDestroy {
       this.focus('#wl-weight-0');
       return;
     }
+    if (entries.length > MAX_ENTRIES_PER_WEIGHING) {
+      this.toast.error(`Save at most ${MAX_ENTRIES_PER_WEIGHING} weights at a time.`, 'Too many weights');
+      return;
+    }
     const when = this.measuredAt === this.measuredAtDefault ? new Date() : fromDateTimeLocal(this.measuredAt);
     if (!when) {
       this.toast.error('Pick when the litter was weighed.', 'Check the date');
       return;
     }
-    if (when.getTime() > Date.now() + 10 * 60_000) {
+    if (isTooFarInFuture(when)) {
       this.toast.error('The weighing time cannot be in the future.', 'Check the date');
       return;
     }
@@ -305,7 +357,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     this.isSaving = true;
     this.weights
       .createWeighing(this.breedingId, { measured_at: when.toISOString(), unit: this.unit, entries })
-      .subscribe({
+      .pipe(takeUntil(this.destroy$)).subscribe({
         next: weighing => {
           this.isSaving = false;
           this.submitted = false;
@@ -346,15 +398,17 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     this.historyFor = o;
     this.history = null;
     this.historyLoading = true;
-    this.weights.getOffspringHistory(o.offspring_id).subscribe({
+    this.weights.getOffspringHistory(o.offspring_id).pipe(takeUntil(this.destroy$)).subscribe({
       next: history => {
+        if (this.historyFor?.offspring_id !== o.offspring_id) return; // another puppy opened meanwhile
         this.history = history;
-        this.historyGrams = history.entries.map(e => ({ date: e.measured_at, grams: e.weight_grams }));
+        this.historyGrams = toWeightPoints(history.entries);
         this.historyNewestFirst = [...history.entries].reverse();
         this.historyLoading = false;
         this.cdr.detectChanges();
       },
       error: err => {
+        if (this.historyFor?.offspring_id !== o.offspring_id) return;
         this.historyLoading = false;
         this.toast.error(err?.message || 'Could not load the history.', 'Error');
         this.cdr.detectChanges();
@@ -393,7 +447,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
         unit: draft.unit,
         note: draft.note.trim(),
       })
-      .subscribe({
+      .pipe(takeUntil(this.destroy$)).subscribe({
         next: () => {
           this.isDialogBusy = false;
           this.entryDraft = null;
@@ -412,7 +466,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     });
     if (!ok) return;
     this.isDialogBusy = true;
-    this.weights.deleteEntry(entry.id).subscribe({
+    this.weights.deleteEntry(entry.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.isDialogBusy = false;
         this.entryDraft = null;
@@ -437,12 +491,12 @@ export class WeightLogComponent implements OnInit, OnDestroy {
       this.toast.error('Pick a date and time.', 'Check the date');
       return;
     }
-    if (when.getTime() > Date.now() + 10 * 60_000) {
+    if (isTooFarInFuture(when)) {
       this.toast.error('The weighing time cannot be in the future.', 'Check the date');
       return;
     }
     this.isDialogBusy = true;
-    this.weights.updateWeighing(this.breedingId, draft.weighing.weighing_id, when.toISOString()).subscribe({
+    this.weights.updateWeighing(this.breedingId, draft.weighing.weighing_id, when.toISOString()).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.isDialogBusy = false;
         this.weighingDraft = null;
@@ -460,14 +514,16 @@ export class WeightLogComponent implements OnInit, OnDestroy {
       confirmText: 'Delete weighing',
       danger: true,
     });
-    if (!ok) return;
-    this.weights.deleteWeighing(this.breedingId, weighing.weighing_id).subscribe({
+    if (!ok || this.isDialogBusy) return;
+    this.isDialogBusy = true;
+    this.weights.deleteWeighing(this.breedingId, weighing.weighing_id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
+        this.isDialogBusy = false;
         this.weighingDraft = null;
         if (this.lastSavedWeighingId === weighing.weighing_id) this.lastSavedWeighingId = null;
         this.afterChange();
       },
-      error: err => this.toast.error(err?.message || 'Could not delete the weighing.', 'Error'),
+      error: err => this.dialogError(err, 'Could not delete the weighing.'),
     });
   }
 
@@ -553,6 +609,18 @@ export function buildSeries(weighings: Weighing[]): Record<string, number[]> {
     }
   }
   return series;
+}
+
+/** Per-offspring timed weights, oldest first, from weighings listed newest first. */
+export function buildTimeline(weighings: Weighing[]): Record<string, { time: number; grams: number }[]> {
+  const timeline: Record<string, { time: number; grams: number }[]> = {};
+  for (const weighing of weighings) {
+    for (const entry of weighing.entries) {
+      (timeline[entry.offspring_id] ||= []).push({ time: new Date(entry.measured_at).getTime(), grams: entry.weight_grams });
+    }
+  }
+  for (const points of Object.values(timeline)) points.sort((a, b) => a.time - b.time);
+  return timeline;
 }
 
 /** SVG path for a tiny trend line. */

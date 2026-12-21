@@ -358,6 +358,6 @@ input[type="datetime-local"].ui-input::-webkit-calendar-picker-indicator { margi
   .wl-input,
   .wl-cell--note .ui-input {
     scroll-margin-top: 5rem;
-    scroll-margin-bottom: calc(57px + 4.75rem + env(safe-area-inset-bottom, 0px));
+    scroll-margin-bottom: calc(57px + 5.75rem + env(safe-area-inset-bottom, 0px));
   }
 }

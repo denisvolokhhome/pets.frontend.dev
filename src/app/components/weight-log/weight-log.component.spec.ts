@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { WeightLogComponent, buildSeries } from './weight-log.component';
 import { OffspringWeightService } from '../../services/offspring-weight.service';
@@ -103,6 +103,36 @@ describe('WeightLogComponent', () => {
     const c = create('42/../../auth');
     expect(weights.getLitterLog).not.toHaveBeenCalled();
     expect(c.loadError).toBe('This litter was not found.');
+  });
+
+  it('previews against the weighing before "Weighed at", like the API', () => {
+    const c = create();
+    c.values['a'] = '420';
+    c.measuredAt = '2026-12-19T00:00'; // between the two weighings (local time; both are UTC 09:00)
+    const change = c.rowChange(c.rows[0])!;
+    expect(change.kind).toBe('preview');
+    expect(change.grams).toBe(20); // vs 400 g on Dec 18, not vs 430 g on Dec 19
+  });
+
+  it('drops weights typed into sold rows when they are hidden again', () => {
+    const c = create();
+    c.toggleInactive();
+    c.values['c'] = '500';
+    c.toggleInactive();
+    expect(c.values['c']).toBeUndefined();
+    expect(c.isDirty).toBeFalse();
+  });
+
+  it('ignores a late history reply for a puppy that is no longer open', () => {
+    const c = create();
+    const replies: Record<string, Subject<any>> = { a: new Subject(), b: new Subject() };
+    weights.getOffspringHistory.and.callFake((id: string) => replies[id].asObservable());
+    c.openHistory(c.rows[0]);
+    c.openHistory(c.rows[1]);
+    replies['a'].next({ offspring_id: 'a', breeding_id: 42, name: 'Red', entries: [] });
+    expect(c.history).toBeNull();
+    replies['b'].next({ offspring_id: 'b', breeding_id: 42, name: 'Blue', entries: [] });
+    expect(c.history?.offspring_id).toBe('b');
   });
 
   it('builds oldest-first series for sparklines', () => {

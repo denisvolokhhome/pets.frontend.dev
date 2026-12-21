@@ -5,6 +5,8 @@ import {
   formatWeight,
   formatWeightDelta,
   fromGrams,
+  isTooFarInFuture,
+  previousGrams,
   parseWeightInput,
   toGrams,
   weightDelta,
@@ -66,5 +68,18 @@ describe('offspring weight helpers', () => {
     expect(ageInDays('2026-12-01', new Date(2026, 11, 13, 22, 0))).toBe(12);
     expect(ageInDays('2026-12-20', new Date(2026, 11, 13))).toBeNull();
     expect(ageInDays(null)).toBeNull();
+  });
+
+  it('finds the weight measured just before a moment', () => {
+    const points = [{ time: 100, grams: 400 }, { time: 200, grams: 430 }, { time: 300, grams: 468 }];
+    expect(previousGrams(points, 250)).toBe(430);
+    expect(previousGrams(points, 1000)).toBe(468);
+    expect(previousGrams(points, 100)).toBeNull();
+  });
+
+  it('allows a weighing up to 10 minutes ahead', () => {
+    const now = Date.UTC(2026, 11, 20, 12, 0);
+    expect(isTooFarInFuture(new Date(now + 9 * 60_000), now)).toBeFalse();
+    expect(isTooFarInFuture(new Date(now + 11 * 60_000), now)).toBeTrue();
   });
 });

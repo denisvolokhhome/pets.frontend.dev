@@ -1,12 +1,16 @@
-import { ChangeDetectorRef, Component, Input, OnChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, HostBinding, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 
 import { OffspringWeightService } from '../../services/offspring-weight.service';
 import { WeightChartComponent } from '../weight-log/weight-chart.component';
 import {
+  WEIGHT_UNIT_STORAGE_KEY,
   WeightEntry,
+  WeightPoint,
   WeightUnit,
+  toWeightPoints,
   deltaTone,
   formatPercent,
   formatWeight,
@@ -58,36 +62,50 @@ import {
     .owc__chart { margin-top: 0.75rem; }
   `],
 })
-export class OffspringWeightCardComponent implements OnChanges {
+export class OffspringWeightCardComponent implements OnChanges, OnDestroy {
   @Input() offspringId!: string;
   @Input() breedingId!: number | string;
 
   entries: WeightEntry[] = [];
-  chartData: { date: string; grams: number }[] = [];
+  chartData: WeightPoint[] = [];
+  /** Not the litter owner (403/404): the log isn't theirs, so show nothing. */
+  hidden = false;
+  @HostBinding('style.display') get hostDisplay(): string | null {
+    return this.hidden ? 'none' : null;
+  }
+  private request?: Subscription;
   loading = true;
   unit: WeightUnit = 'g';
 
   constructor(private weights: OffspringWeightService, private cdr: ChangeDetectorRef) {
-    const saved = localStorage.getItem('weight_log_unit');
+    const saved = localStorage.getItem(WEIGHT_UNIT_STORAGE_KEY);
     if (isWeightUnit(saved)) this.unit = saved;
   }
 
   ngOnChanges(): void {
     if (!this.offspringId) return;
     this.loading = true;
-    this.weights.getOffspringHistory(this.offspringId).subscribe({
+    this.request?.unsubscribe(); // a newer offspring wins over a late reply
+    this.request = this.weights.getOffspringHistory(this.offspringId).subscribe({
       next: history => {
         this.entries = history.entries || [];
-        this.chartData = this.entries.map(e => ({ date: e.measured_at, grams: e.weight_grams }));
+        this.chartData = toWeightPoints(this.entries);
+        this.hidden = false;
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: err => {
         this.entries = [];
+        this.chartData = [];
+        this.hidden = err?.status === 403 || err?.status === 404;
         this.loading = false;
         this.cdr.detectChanges();
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.request?.unsubscribe();
   }
 
   get latest(): WeightEntry | null {
