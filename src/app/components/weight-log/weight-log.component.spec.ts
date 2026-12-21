@@ -35,7 +35,7 @@ describe('WeightLogComponent', () => {
 
   function create(id = '42') {
     localStorage.removeItem('weight_log_unit');
-    weights = jasmine.createSpyObj('OffspringWeightService', ['getLitterLog', 'createWeighing', 'getOffspringHistory']);
+    weights = jasmine.createSpyObj('OffspringWeightService', ['getLitterLog', 'createWeighing', 'getOffspringHistory', 'updateEntry']);
     weights.getLitterLog.and.returnValue(of(LOG as any));
     weights.createWeighing.and.returnValue(of({ weighing_id: 'w3', breeding_id: 42, measured_at: '', entries: [] } as any));
     toast = jasmine.createSpyObj('ToastService', ['success', 'error', 'warning']);
@@ -89,6 +89,20 @@ describe('WeightLogComponent', () => {
     expect(body.entries).toEqual([{ offspring_id: 'b', weight: 312.5, note: 'runt' }]);
     expect(c.values['b']).toBeUndefined();
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it('corrects an entry in its weighing\'s unit without sending a unit', () => {
+    const c = create();
+    weights.updateEntry.and.returnValue(of({} as any));
+    c.editEntry(LOG.weighings[0].entries[0] as any);
+    expect(c.entryDraft?.unit).toBe('g');
+    c.entryDraft!.weight = '435';
+    c.entryDraft!.note = ' again ';
+    c.saveEntry();
+    const [id, body] = weights.updateEntry.calls.mostRecent().args;
+    expect(id).toBe('w2-a');
+    expect(body).toEqual({ weight: 435, note: 'again' });
+    expect('unit' in body).toBeFalse();
   });
 
   it('does not send invalid weights', () => {

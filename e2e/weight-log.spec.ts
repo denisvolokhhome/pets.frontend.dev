@@ -128,13 +128,16 @@ test.describe('Litter weight log', () => {
     await dialog.locator('.wl-entry-row').first().getByRole('button', { name: /Edit entry/ }).click();
     const edit = page.getByTestId('edit-entry-dialog');
     await expect(page.locator('#wl-edit-weight')).toHaveValue('430');
+    // One weighing, one unit: the unit is shown, not offered as a choice
+    await expect(edit.getByTestId('edit-entry-unit')).toHaveText('g');
+    await expect(edit.getByRole('radio')).toHaveCount(0);
     await page.locator('#wl-edit-weight').fill('435');
     await page.locator('#wl-edit-note').fill('weighed again');
     await shot(page, '05-edit-entry', info.project.name);
     await edit.getByTestId('save-entry').click();
     await expect(edit).toBeHidden();
     const patch = api.calls.find(c => c.method === 'PATCH' && c.path.startsWith('/api/offspring-weights/'));
-    expect(patch?.body).toEqual({ weight: 435, unit: 'g', note: 'weighed again' });
+    expect(patch?.body).toEqual({ weight: 435, note: 'weighed again' });
     await expect(dialog.locator('.wl-entry-row').first()).toContainText('435 g');
     await expect(dialog.locator('.wl-entry-row').first()).toContainText('+35 g');
 

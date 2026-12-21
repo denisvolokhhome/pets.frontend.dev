@@ -47,7 +47,8 @@ const INACTIVE_STATUSES = INACTIVE_OFFSPRING_STATUSES;
 interface EntryDraft {
   entry: WeightEntry;
   weight: string;
-  unit: WeightUnit;
+  /** The weighing's unit; one weighing has one unit, so it is shown, not edited. */
+  readonly unit: WeightUnit;
   note: string;
 }
 
@@ -444,7 +445,6 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     this.weights
       .updateEntry(draft.entry.id, {
         weight: parseWeightInput(draft.weight) as number,
-        unit: draft.unit,
         note: draft.note.trim(),
       })
       .pipe(takeUntil(this.destroy$)).subscribe({

@@ -85,9 +85,9 @@ export interface WeighingCreate {
   entries: WeighingEntryInput[];
 }
 
+/** Correct one entry. The unit belongs to the whole weighing and is not edited here. */
 export interface WeightEntryUpdate {
   weight?: number;
-  unit?: WeightUnit;
   note?: string;
 }
 

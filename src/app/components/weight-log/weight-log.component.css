@@ -100,6 +100,7 @@
 .wl-spark path { fill: none; stroke: var(--pine); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 .wl-input { height: 2.5rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.wl-hint { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--n-600); }
 .wl-error { display: block; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--error); }
 
 /* Change chip: colour plus arrow and sign, never colour alone */
@@ -189,8 +190,6 @@
 .wl-dialog__delete { margin-right: auto; }
 
 .wl-form { display: flex; flex-direction: column; gap: 0.875rem; }
-.wl-form__weight { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
-.wl-form__weight .ui-segmented { min-width: 11rem; }
 .ui-input.is-invalid { border-color: var(--error-400); }
 
 .wl-entries { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--n-200); }
@@ -271,7 +270,6 @@
     max-height: 92vh; max-height: 92dvh;
     animation: wl-sheet 0.22s ease;
   }
-  .wl-form__weight { grid-template-columns: minmax(0, 1fr); }
   .wl-entry-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .wl-entry-row__delta { grid-column: 1 / 3; grid-row: 2; text-align: left; }
   .wl-entry-row > .ui-icon-btn { grid-column: 3; grid-row: 1 / 3; }

@@ -263,19 +263,13 @@
     <div class="ui-form-modal__body wl-form">
       <div class="ui-field">
         <label class="ui-label" for="wl-edit-weight">Weight</label>
-        <div class="wl-form__weight">
-          <div class="ui-input-wrap">
-            <input id="wl-edit-weight" name="weight" class="ui-input" type="text" inputmode="decimal" enterkeyhint="done"
-                   maxlength="10" [(ngModel)]="entryDraft.weight" [class.is-invalid]="entryDraftError"
-                   [attr.aria-invalid]="!!entryDraftError" aria-describedby="wl-edit-weight-err" />
-            <span class="ui-input-wrap__suffix">{{ entryDraft.unit }}</span>
-          </div>
-          <div class="ui-segmented" role="radiogroup" aria-label="Unit">
-            <button *ngFor="let u of units" type="button" role="radio" class="ui-segmented__option"
-                    [class.is-selected]="entryDraft.unit === u" [attr.aria-checked]="entryDraft.unit === u"
-                    (click)="entryDraft.unit = u">{{ u }}</button>
-          </div>
+        <div class="ui-input-wrap">
+          <input id="wl-edit-weight" name="weight" class="ui-input" type="text" inputmode="decimal" enterkeyhint="done"
+                 maxlength="10" [(ngModel)]="entryDraft.weight" [class.is-invalid]="entryDraftError"
+                 [attr.aria-invalid]="!!entryDraftError" aria-describedby="wl-edit-weight-err wl-edit-unit-hint" />
+          <span class="ui-input-wrap__suffix" data-testid="edit-entry-unit">{{ entryDraft.unit }}</span>
         </div>
+        <span class="wl-hint" id="wl-edit-unit-hint">The whole weighing is recorded in {{ entryDraft.unit }}.</span>
         <span class="wl-error" id="wl-edit-weight-err" *ngIf="entryDraftError">{{ entryDraftError }}</span>
       </div>
       <div class="ui-field">
