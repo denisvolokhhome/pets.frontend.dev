@@ -27,6 +27,15 @@ export const SEARCH_RADII = [10, 20, 40, 60];
 export const MAX_SEARCH_RADIUS = SEARCH_RADII[SEARCH_RADII.length - 1];
 
 /**
+ * Set when a guest presses "Notify me" and is sent to sign up; only a return link
+ * for that same search (?alert=1) may then save the alert without another click,
+ * so a crafted link cannot subscribe a signed-in pet seeker. localStorage, because
+ * email verification usually opens in a new tab.
+ */
+const PENDING_ALERT_KEY = 'search_alert_pending';
+const PENDING_ALERT_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
  * Main container component for the Pet Search with Map feature
  * Airbnb-style split layout: map on left, breeder list on right
  */
@@ -172,11 +181,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     } else if (params.get('view') === 'map') {
       this.viewMode = 'map';
     }
-    this.pendingAlert = params.get('alert') === '1' && this.searchAlertsEnabled;
+    const breedId = Number(params.get('breed_id'));
+    const hasBreed = Number.isInteger(breedId) && breedId > 0;
+    this.pendingAlert = params.get('alert') === '1' && this.searchAlertsEnabled &&
+      this.takePendingAlert(this.alertKey(hasBreed ? breedId : null));
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
 
-    const breedId = Number(params.get('breed_id'));
-    if (Number.isInteger(breedId) && breedId > 0) {
+    if (hasBreed) {
       // The breed filter shows a name, so look the breed up before searching
       this.searchService.getBreed(breedId).subscribe({
         next: breed => {
@@ -621,9 +632,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   notifyMe(): void {
     if (!this.searchAlertsEnabled || !this.lastSearchCenter || this.alertState === 'saving') return;
     if (!localStorage.getItem('id_token')) {
-      this.router.navigate(['/register'], {
-        queryParams: { type: 'pet_seeker', returnUrl: this.searchUrl(true) },
-      });
+      const returnUrl = this.searchUrl(true);
+      try {
+        localStorage.setItem(PENDING_ALERT_KEY, JSON.stringify({
+          key: this.alertKey(this.selectedBreed?.id ?? null), ts: Date.now(),
+        }));
+      } catch { /* storage unavailable: the user presses Notify me again after signing in */ }
+      this.router.navigate(['/register'], { queryParams: { type: 'pet_seeker', returnUrl } });
       return;
     }
     const user = this.authService.currentUser;
@@ -656,6 +671,24 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.alertSub = this.authService.IsLoggedIn().subscribe(user => {
       if (user) this.notifyMe();
     });
+  }
+
+  /** True (once) when this page was opened by the return link of the guest's own "Notify me". */
+  private takePendingAlert(key: string): boolean {
+    try {
+      const raw = localStorage.getItem(PENDING_ALERT_KEY);
+      localStorage.removeItem(PENDING_ALERT_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      return saved.key === key && Date.now() - saved.ts < PENDING_ALERT_TTL_MS;
+    } catch {
+      return false;
+    }
+  }
+
+  /** The criteria an alert is saved for, as one comparable string. */
+  private alertKey(breedId: number | null): string {
+    return JSON.stringify([this.zipCode, this.radius, this.selectedAnimalKind || null, breedId]);
   }
 
   /** This search as a /search-pets link (the same shape as the links in alert emails). */

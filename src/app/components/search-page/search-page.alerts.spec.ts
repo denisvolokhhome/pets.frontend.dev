@@ -39,8 +39,12 @@ describe('SearchPageComponent search alerts', () => {
     user = null;
     sessionStorage.removeItem('search_page_state');
     localStorage.removeItem('id_token');
+    localStorage.removeItem('search_alert_pending');
   });
-  afterEach(() => localStorage.removeItem('id_token'));
+  afterEach(() => {
+    localStorage.removeItem('id_token');
+    localStorage.removeItem('search_alert_pending');
+  });
 
   it('opens the search from an email link and clears the address', () => {
     build({ zip: '20850', radius: '60', kind: 'dog', breed_id: '12', view: 'offspring' });
@@ -94,15 +98,30 @@ describe('SearchPageComponent search alerts', () => {
     expect(alerts.create).not.toHaveBeenCalled();
   });
 
-  it('saves the alert for a pet seeker coming back with ?alert=1', () => {
+  it('saves the alert when the guest comes back from sign-up with ?alert=1', () => {
+    // The guest presses Notify me on this search...
+    build({ zip: '20850', radius: '60', kind: 'cat' });
+    page.ngOnInit();
+    page.notifyMe();
+    const returnUrl: string = router.navigate.calls.mostRecent().args[1].queryParams.returnUrl;
+    // ...signs up as a pet seeker and is sent back
     localStorage.setItem('id_token', 't');
     user = { id: 'p', is_breeder: false, account_type: 'pet_seeker', email: 'p@x.us' };
-    build({ zip: '20850', radius: '60', kind: 'cat', alert: '1' });
+    build(Object.fromEntries(new URLSearchParams(returnUrl.split('?')[1])));
     page.ngOnInit();
     expect(alerts.create).toHaveBeenCalledOnceWith({
       latitude: 39.1, longitude: -77.2, radius: 60, zip_code: '20850', breed_id: null, animal_kind: 'cat',
     });
     expect(page.alertState).toBe('created');
+  });
+
+  it('does not save an alert from a ?alert=1 link alone', () => {
+    localStorage.setItem('id_token', 't');
+    user = { id: 'p', is_breeder: false, account_type: 'pet_seeker' };
+    build({ zip: '20850', radius: '60', alert: '1' });
+    page.ngOnInit();
+    expect(alerts.create).not.toHaveBeenCalled();
+    expect(page.alertState).toBe('idle');
   });
 
   it('widens the radius to the maximum and searches again', () => {

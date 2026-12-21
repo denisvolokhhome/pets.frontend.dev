@@ -25,6 +25,22 @@
 | 7d | Signed out, click a breeder's map pin → **Contact** in the popup. Sign in as the pet seeker in the prompt. Then sign in as a breeder and open a popup. | Signed out: the sign-in prompt; after signing in you land in a new conversation with that breeder. As a breeder: the popup has no **Contact** button. |
 | 7b | Click the **Has offspring** chip in the search row (on mobile: Filters → Availability → **Only breeders with offspring** → Search). | Breeders with 0 available offspring disappear; click again to bring them back. The choice survives going to a puppy page and back. | |
 
+## B2. Search alerts ("Notify me when pets are available")
+
+Needs `enableSearchAlerts` on (dev) and `ENABLE_SEARCH_ALERTS=true` on the backend. Use a ZIP with no available pets within 60 miles (e.g. `10001` on a fresh dev DB).
+
+| # | Action | Expected result | Pass |
+|---|--------|-----------------|------|
+| A1 | Signed out, search the empty ZIP at **20 mi**. | Results (mobile: the **Results** tab opens by itself) show the card: paw, **No available pets nearby**, "We can let you know when a new pet matches your search.", **Notify me when pets are available**, "Free pet seeker account", links **Search within 60 miles** and **Change ZIP code**. The map says "Try a wider radius, fewer filters, or a different ZIP code." | |
+| A2 | Click **Search within 60 miles**. | The search runs again at 60 mi. The card now offers only **Change ZIP code**; the map says "Try a different ZIP code or fewer filters." (no wider radius). | |
+| A3 | Click **Notify me…**. | Sign-up form for **Looking for a pet**. **Sign in here** keeps the way back. Sign up (or sign in as Marcus). | |
+| A4 | After verifying the email (or signing in). | Back on the same search (same ZIP, radius, filters, view). The card says **You’re subscribed.** with Marcus’s email and **Manage alerts**; toast "We’ll email you when a new pet matches this search." The address bar no longer has the search parameters. | |
+| A5 | Click **Notify me…** on the same search again (new search, same values). | **You’re already subscribed to this search.** | |
+| A6 | As a breeder, search the empty ZIP and click **Notify me…**. | "Pet alerts are for pet seeker accounts. This account can’t subscribe to new pets." Nothing is saved. | |
+| A7 | As Marcus: **Settings → Search alerts**. | One row per alert: "Dogs: … — within 60 miles of ZIP …", saved date, "No emails yet", **See pets** and a delete button. **See pets** reopens that search in the Offspring view. Delete asks for confirmation and removes the row. | |
+| A8 | Open the **Cancel this alert** link from an alert email (`/search-alerts/unsubscribe?token=…`), signed out. | "Cancelling your alert…", then **You’re unsubscribed** with the search description. Opening it again: still unsubscribed. A deleted alert or a broken token: **This link doesn’t work**. | |
+| A9 | Open a **See all matches** link from an alert email (`/search-pets?view=offspring&radius=60&zip=…&kind=dog&breed_id=…`). | The search runs with that ZIP, radius, animal type and breed, in the Offspring view. | |
+
 ## C. Breeder profile
 
 | # | Action | Expected result | Pass |
