@@ -124,6 +124,18 @@ describe('SearchPageComponent search alerts', () => {
     expect(page.alertState).toBe('idle');
   });
 
+  it('saves the search that was run, not form changes made since', () => {
+    localStorage.setItem('id_token', 't');
+    user = { id: 'p', is_breeder: false, account_type: 'pet_seeker' };
+    build({ zip: '20850', radius: '20' });
+    page.ngOnInit();
+    page.radius = 60;          // picked in the form, not searched yet
+    page.zipCode = '10001';
+    expect(page.atMaxRadius).toBeFalse();
+    page.notifyMe();
+    expect(alerts.create).toHaveBeenCalledOnceWith(jasmine.objectContaining({ radius: 20, zip_code: '20850' }));
+  });
+
   it('widens the radius to the maximum and searches again', () => {
     build({ zip: '20850', radius: '20' });
     page.ngOnInit();

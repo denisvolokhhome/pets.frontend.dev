@@ -17,3 +17,9 @@ export const billingEnabled = process.env['E2E_BILLING'] === '1' || environment.
 
 export const BILLING_OFF_REASON =
   'billing-disabled: enableBilling is off (the app is free), so there is no plan-limit UI';
+
+/** "Notify me" search alerts. On in the development build; E2E_SEARCH_ALERTS=1 against another flag-on build. */
+export const searchAlertsEnabled =
+  process.env['E2E_SEARCH_ALERTS'] === '1' || environment.enableSearchAlerts;
+
+export const SEARCH_ALERTS_OFF_REASON = 'enableSearchAlerts is off in this build';

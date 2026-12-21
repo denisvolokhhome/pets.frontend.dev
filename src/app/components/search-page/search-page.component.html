@@ -216,7 +216,7 @@
         <label class="filter-label">Distance</label>
         <div class="filter-pills">
           <button
-            *ngFor="let miles of [10, 20, 40, 60]"
+            *ngFor="let miles of radii"
             class="filter-pill"
             [class.active]="radius === miles"
             (click)="radius = miles; radiusChange(miles)">
@@ -304,18 +304,7 @@
       [breedId]="selectedBreed?.id ?? null"
       [animalKind]="selectedAnimalKind || null"
       [searchVersion]="searchVersion">
-      <app-search-alert-cta
-        ogEmpty
-        [alertsEnabled]="searchAlertsEnabled"
-        [state]="alertState"
-        [email]="authService.currentUser?.email ?? null"
-        [signedIn]="authService.isLoggedIn$ | async"
-        [atMaxRadius]="atMaxRadius"
-        [maxRadius]="maxRadius"
-        (notify)="notifyMe()"
-        (widenRadius)="widenRadius()"
-        (changeArea)="focusZip()">
-      </app-search-alert-cta>
+      <ng-container ogEmpty *ngTemplateOutlet="alertCta"></ng-container>
     </app-offspring-groups>
   </div>
 
@@ -354,7 +343,9 @@
         <div class="no-results-content">
           <i class="bi bi-search no-results-icon" aria-hidden="true"></i>
           <h3>No breeders found</h3>
-          <p>{{ atMaxRadius ? 'Try a different ZIP code or fewer filters.' : 'Try a wider radius, fewer filters, or a different ZIP code.' }}</p>
+          <p>{{ atMaxRadius
+            ? (searchAlertsEnabled ? 'Try a different ZIP code, or get an email when new pets are listed.' : 'Try a different ZIP code or fewer filters.')
+            : 'Try a wider radius, fewer filters, or a different ZIP code.' }}</p>
         </div>
       </div>
     </div>
@@ -396,18 +387,9 @@
       <div class="results-list">
 
         <!-- No available pets: offer an alert for this search -->
-        <app-search-alert-cta
-        *ngIf="hasNoAvailablePets()" class="results-alert-cta"
-        [alertsEnabled]="searchAlertsEnabled"
-        [state]="alertState"
-        [email]="authService.currentUser?.email ?? null"
-        [signedIn]="authService.isLoggedIn$ | async"
-        [atMaxRadius]="atMaxRadius"
-        [maxRadius]="maxRadius"
-        (notify)="notifyMe()"
-        (widenRadius)="widenRadius()"
-        (changeArea)="focusZip()">
-      </app-search-alert-cta>
+        <div *ngIf="hasNoAvailablePets()" class="results-alert-cta">
+          <ng-container *ngTemplateOutlet="alertCta"></ng-container>
+        </div>
 
         <!-- Breeders section -->
         <div *ngIf="searchMode !== 'services'">
@@ -497,6 +479,21 @@
       </div>
     </div>
   </div>
+
+  <!-- "No available pets nearby" card (results list and Offspring view) -->
+  <ng-template #alertCta>
+    <app-search-alert-cta
+      [alertsEnabled]="searchAlertsEnabled"
+      [state]="alertState"
+      [email]="authService.currentUser?.email ?? null"
+      [signedIn]="hasSession"
+      [atMaxRadius]="atMaxRadius"
+      [maxRadius]="maxRadius"
+      (notify)="notifyMe()"
+      (widenRadius)="widenRadius()"
+      (changeArea)="focusZip()">
+    </app-search-alert-cta>
+  </ng-template>
 
   <!-- Guest sign-in before contacting a breeder from a map popup -->
   <app-guest-prompt-modal

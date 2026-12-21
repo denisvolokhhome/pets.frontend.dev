@@ -25,8 +25,7 @@
 .sa-settings__actions { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
 
 @media (max-width: 480px) {
-  .sa-settings__item { flex-wrap: wrap; align-items: flex-start; padding: 0.75rem; }
+  .sa-settings__item { align-items: flex-start; gap: 0.5rem; padding: 0.625rem 0.75rem; }
   .sa-settings__icon { margin-top: 0.125rem; }
-  .sa-settings__main { flex-basis: calc(100% - 2rem); }
-  .sa-settings__actions { width: 100%; justify-content: flex-end; }
+  .sa-settings__title { font-size: 0.9375rem; }
 }

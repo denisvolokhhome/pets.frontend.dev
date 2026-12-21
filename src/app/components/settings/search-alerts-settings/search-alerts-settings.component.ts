@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { SearchAlert } from 'src/app/models/search-alert';
+import { SearchAlert, searchLinkParams } from 'src/app/models/search-alert';
 import { SearchAlertService } from 'src/app/services/search-alert.service';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
@@ -54,11 +54,8 @@ export class SearchAlertsSettingsComponent implements OnInit {
 
   /** The same search on the map page (the link the alert emails use). */
   searchParams(a: SearchAlert): Record<string, string | number> {
-    const params: Record<string, string | number> = { view: 'offspring', radius: a.radius };
-    if (a.zip_code) params['zip'] = a.zip_code;
-    if (a.animal_kind) params['kind'] = a.animal_kind;
-    if (a.breed_id) params['breed_id'] = a.breed_id;
-    return params;
+    return searchLinkParams(
+      { zipCode: a.zip_code, radius: a.radius, animalKind: a.animal_kind, breedId: a.breed_id }, 'offspring');
   }
 
   async remove(a: SearchAlert): Promise<void> {

@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { SearchAlertOutcome } from 'src/app/models/search-alert';
 
+let nextId = 0;
+
 /** Where the "Notify me" request stands; 'idle' until the user presses the button. */
 export type SearchAlertCtaState = 'idle' | 'saving' | SearchAlertOutcome;
 
@@ -19,6 +21,9 @@ export type SearchAlertCtaState = 'idle' | 'saving' | SearchAlertOutcome;
   styleUrls: ['./search-alert-cta.component.css'],
 })
 export class SearchAlertCtaComponent {
+  /** The page can show the card twice (results list and Offspring view) */
+  readonly titleId = `sa-cta-title-${++nextId}`;
+
   /** environment.enableSearchAlerts: without it the card only suggests other searches */
   @Input() alertsEnabled = false;
   @Input() state: SearchAlertCtaState = 'idle';

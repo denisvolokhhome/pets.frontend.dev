@@ -45,3 +45,4 @@ test-results/.last-run.json
 # Playwright
 /playwright-report/
 /test-results/
+.qa-screenshots/

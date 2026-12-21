@@ -281,3 +281,7 @@ export function toBreederMarker(result: BreederSearchResult): BreederMarker {
 export function toBreederMarkers(results: BreederSearchResult[]): BreederMarker[] {
   return results.map(toBreederMarker);
 }
+
+/** Radius choices of the search bar and the filter drawer (miles); the last is the widest. */
+export const SEARCH_RADII = [10, 20, 40, 60];
+export const MAX_SEARCH_RADIUS = SEARCH_RADII[SEARCH_RADII.length - 1];

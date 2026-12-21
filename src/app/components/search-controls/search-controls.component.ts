@@ -3,7 +3,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime, switchMap, catchError, map } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SearchService, normalizeBreedName } from '../../services/search.service';
-import { Breed } from '../../models/search';
+import { Breed, SEARCH_RADII } from '../../models/search';
 
 @Component({
   standalone: false,
@@ -43,7 +43,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   zipError: string | null = null;
   radiusError: string | null = null;
 
-  quickSelectRadii = [10, 20, 40, 60];
+  quickSelectRadii = SEARCH_RADII;
   customRadiusInput: number | null = null;
 
   constructor(private searchService: SearchService, private cdr: ChangeDetectorRef, private ngZone: NgZone) {}

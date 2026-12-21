@@ -1,7 +1,7 @@
-<section class="sa-cta" data-testid="search-alert-cta" aria-labelledby="sa-cta-title">
+<section class="sa-cta" data-testid="search-alert-cta" [attr.aria-labelledby]="titleId">
   <span class="pet-icon pet-icon--paw sa-cta__icon" aria-hidden="true"></span>
   <div class="sa-cta__body">
-    <h3 class="sa-cta__title" id="sa-cta-title">No available pets nearby</h3>
+    <h3 class="sa-cta__title" [id]="titleId">No available pets nearby</h3>
 
     <p class="sa-cta__text" *ngIf="alertsEnabled && !saved && state !== 'limit' && state !== 'not-pet-seeker'">
       We can let you know when a new pet matches your search.

@@ -16,15 +16,14 @@ import {
   BreederSearchResult,
   BreederMarker,
   toBreederMarkers,
-  SearchValidators
+  SearchValidators,
+  SEARCH_RADII,
+  MAX_SEARCH_RADIUS
 } from '../../models/search';
+import { AnimalKind, SearchCriteria, searchCriteriaKey, searchLinkParams } from '../../models/search-alert';
 import { environment } from 'src/environments/environment';
 
 export type SearchMode = 'breeders' | 'services' | 'both';
-
-/** Radius choices of the search bar and the filter drawer (miles) */
-export const SEARCH_RADII = [10, 20, 40, 60];
-export const MAX_SEARCH_RADIUS = SEARCH_RADII[SEARCH_RADII.length - 1];
 
 /**
  * Set when a guest presses "Notify me" and is sent to sign up; only a return link
@@ -106,9 +105,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   // "Notify me when pets are available" on an empty search (pet seekers)
   readonly searchAlertsEnabled = environment.enableSearchAlerts;
   readonly maxRadius = MAX_SEARCH_RADIUS;
+  readonly radii = SEARCH_RADII;
   alertState: SearchAlertCtaState = 'idle';
-  /** Centre of the last search that came back, which an alert is saved for */
-  private lastSearchCenter: Coordinates | null = null;
+  /**
+   * The last search that came back, as it was sent: the empty card and "Notify me"
+   * use it, not the form, which the user may have changed without searching again.
+   */
+  private searched: (SearchCriteria & Coordinates) | null = null;
   /** Opened with ?alert=1 (back from sign-up / sign-in): save the alert once the search is back */
   private pendingAlert = false;
   private alertSub?: Subscription;
@@ -183,8 +186,12 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     }
     const breedId = Number(params.get('breed_id'));
     const hasBreed = Number.isInteger(breedId) && breedId > 0;
-    this.pendingAlert = params.get('alert') === '1' && this.searchAlertsEnabled &&
-      this.takePendingAlert(this.alertKey(hasBreed ? breedId : null));
+    this.pendingAlert = params.get('alert') === '1' && this.searchAlertsEnabled && this.takePendingAlert({
+      zipCode: this.zipCode,
+      radius: this.radius,
+      animalKind: (this.selectedAnimalKind || null) as AnimalKind | null,
+      breedId: hasBreed ? breedId : null,
+    });
     this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
 
     if (hasBreed) {
@@ -364,6 +371,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
 
     const radiusKm = this.radius * 1.60934; // miles → km
     this.searchVersion++;
+    const criteria: SearchCriteria & Coordinates = {
+      ...coordinates,
+      zipCode: SearchValidators.isValidZipCode(this.zipCode) ? this.zipCode : null,
+      radius: this.radius,
+      animalKind: (this.selectedAnimalKind || null) as AnimalKind | null,
+      breedId: this.selectedBreed?.id ?? null,
+    };
     // A new search has its own "Notify me" answer
     this.alertSub?.unsubscribe();
     this.alertState = 'idle';
@@ -418,7 +432,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           }));
 
         this.breederMarkers = [...breederMarkers, ...serviceMarkers];
-        this.lastSearchCenter = coordinates;
+        this.searched = criteria;
         this.hasSearched = true;
         this.isLoading = false;
         this.error = null;
@@ -426,7 +440,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
 
         const total = this.searchResults.length + this.serviceResults.length;
-        if (total > 0) {
+        // No toast when the "No available pets" card is shown: "Found 3 breeders" would contradict it
+        if (total > 0 && !this.hasNoAvailablePets()) {
           const breederMsg = `${this.searchResults.length} breeder${this.searchResults.length !== 1 ? 's' : ''}`;
           const serviceMsg = this.serviceProvidersEnabled
             ? ` and ${this.serviceResults.length} service provider${this.serviceResults.length !== 1 ? 's' : ''}`
@@ -620,8 +635,14 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       this.searchResults.every(b => (b.available_offspring_count ?? 1) === 0);
   }
 
+  /** The search on screen already used the widest radius, so suggest another area instead */
   get atMaxRadius(): boolean {
-    return this.radius >= MAX_SEARCH_RADIUS;
+    return (this.searched?.radius ?? this.radius) >= MAX_SEARCH_RADIUS;
+  }
+
+  /** A token is stored: the card's guest hint and "Notify me" go by the same test */
+  get hasSession(): boolean {
+    return !!localStorage.getItem('id_token');
   }
 
   /**
@@ -630,13 +651,14 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * account types are told alerts are for pet seekers.
    */
   notifyMe(): void {
-    if (!this.searchAlertsEnabled || !this.lastSearchCenter || this.alertState === 'saving') return;
-    if (!localStorage.getItem('id_token')) {
-      const returnUrl = this.searchUrl(true);
+    const searched = this.searched;
+    if (!this.searchAlertsEnabled || !searched || this.alertState === 'saving') return;
+    if (!this.hasSession) {
+      const returnUrl = this.router.serializeUrl(this.router.createUrlTree(['/search-pets'], {
+        queryParams: { ...searchLinkParams(searched, this.viewMode), alert: 1 },
+      }));
       try {
-        localStorage.setItem(PENDING_ALERT_KEY, JSON.stringify({
-          key: this.alertKey(this.selectedBreed?.id ?? null), ts: Date.now(),
-        }));
+        localStorage.setItem(PENDING_ALERT_KEY, JSON.stringify({ key: searchCriteriaKey(searched), ts: Date.now() }));
       } catch { /* storage unavailable: the user presses Notify me again after signing in */ }
       this.router.navigate(['/register'], { queryParams: { type: 'pet_seeker', returnUrl } });
       return;
@@ -647,26 +669,32 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       return;
     }
     this.alertState = 'saving';
-    const center = this.lastSearchCenter;
     this.alertSub?.unsubscribe();
     this.alertSub = this.searchAlertService.create({
-      latitude: center.latitude,
-      longitude: center.longitude,
-      radius: this.radius,
-      zip_code: SearchValidators.isValidZipCode(this.zipCode) ? this.zipCode : null,
-      breed_id: this.selectedBreed?.id ?? null,
-      animal_kind: (this.selectedAnimalKind || null) as 'dog' | 'cat' | null,
+      latitude: searched.latitude,
+      longitude: searched.longitude,
+      radius: searched.radius,
+      zip_code: searched.zipCode,
+      breed_id: searched.breedId,
+      animal_kind: searched.animalKind,
     }).subscribe(({ outcome }) => {
       this.alertState = outcome;
-      // Shown in the card when it is on screen; the toast covers a search that now has pets
-      if (outcome === 'created') this.toastService.success('We’ll email you when a new pet matches this search.');
+      // The card shows the answer; a toast only when no card is on screen (the search now has pets)
+      if (outcome === 'created' && !this.alertCardOnScreen()) {
+        this.toastService.success('We’ll email you when a new pet matches this search.');
+      }
       this.cdr.detectChanges();
     });
   }
 
+  private alertCardOnScreen(): boolean {
+    return Array.from(document.querySelectorAll<HTMLElement>('.search-page app-search-alert-cta'))
+      .some(el => el.offsetParent !== null);
+  }
+
   /** Back from sign-up / sign-in with ?alert=1: save the alert once the profile is known. */
   private finishPendingAlert(): void {
-    if (!localStorage.getItem('id_token')) return;  // came back without an account
+    if (!this.hasSession) return;  // came back without an account
     this.alertSub?.unsubscribe();
     this.alertSub = this.authService.IsLoggedIn().subscribe(user => {
       if (user) this.notifyMe();
@@ -674,34 +702,16 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   /** True (once) when this page was opened by the return link of the guest's own "Notify me". */
-  private takePendingAlert(key: string): boolean {
+  private takePendingAlert(criteria: SearchCriteria): boolean {
     try {
       const raw = localStorage.getItem(PENDING_ALERT_KEY);
       localStorage.removeItem(PENDING_ALERT_KEY);
       if (!raw) return false;
       const saved = JSON.parse(raw);
-      return saved.key === key && Date.now() - saved.ts < PENDING_ALERT_TTL_MS;
+      return saved.key === searchCriteriaKey(criteria) && Date.now() - saved.ts < PENDING_ALERT_TTL_MS;
     } catch {
       return false;
     }
-  }
-
-  /** The criteria an alert is saved for, as one comparable string. */
-  private alertKey(breedId: number | null): string {
-    return JSON.stringify([this.zipCode, this.radius, this.selectedAnimalKind || null, breedId]);
-  }
-
-  /** This search as a /search-pets link (the same shape as the links in alert emails). */
-  private searchUrl(withAlert: boolean): string {
-    const queryParams: Record<string, string | number> = {
-      zip: this.zipCode,
-      radius: this.radius,
-      view: this.viewMode,
-    };
-    if (this.selectedAnimalKind) queryParams['kind'] = this.selectedAnimalKind;
-    if (this.selectedBreed?.id) queryParams['breed_id'] = this.selectedBreed.id;
-    if (withAlert) queryParams['alert'] = 1;
-    return this.router.serializeUrl(this.router.createUrlTree(['/search-pets'], { queryParams }));
   }
 
   /** Empty search card: search again at the widest radius. */
