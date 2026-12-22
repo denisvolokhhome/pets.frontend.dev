@@ -440,7 +440,7 @@ export class OffspringEditComponent implements OnInit, OnChanges {
   /** Fill Name with a random boy or girl name; each click gives another one. */
   suggestName(): void {
     const sex = this.nameSex;
-    if (!sex) return;
+    if (this.mode !== 'create' || !sex) return;
     this.name.setValue(suggestPetName(sex, this.name.value));
     this.name.markAsDirty();
   }

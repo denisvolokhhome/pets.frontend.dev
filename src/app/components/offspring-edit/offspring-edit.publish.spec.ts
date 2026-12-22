@@ -32,4 +32,23 @@ describe('OffspringEditComponent publish checkbox', () => {
     cmp.createOffspring();
     expect(svc.createOffspring).toHaveBeenCalledWith(jasmine.objectContaining({ is_published: true }));
   });
+
+  it('suggests names only when adding a puppy, never over a saved name', () => {
+    cmp.mode = 'edit';
+    cmp.offspring = { id: 'o1', breeding_id: 1, name: 'Biscuit', gender: 'Male', date_of_birth: '2026-11-08',
+                      status: 'Available', price: null, is_published: true } as any;
+    cmp.populateForm();
+    cmp.suggestName();
+    expect(cmp.form.get('name')!.value).toBe('Biscuit');
+
+    cmp.mode = 'create';
+    cmp.suggestName();
+    expect(cmp.form.get('name')!.value).not.toBe('Biscuit');
+  });
+
+  it('starts a new offspring as Male, so Suggest offers boy names', () => {
+    cmp.mode = 'create';
+    expect(cmp.form.get('gender')!.value).toBe('Male');
+    expect(cmp.nameSexWord).toBe('boy');
+  });
 });
