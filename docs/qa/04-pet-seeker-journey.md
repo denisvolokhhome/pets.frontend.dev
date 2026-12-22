@@ -41,7 +41,7 @@ Needs `enableSearchAlerts` on (dev) and `ENABLE_SEARCH_ALERTS=true` on the backe
 | A7 | As Marcus: **Settings → Search alerts**. | One row per alert: "Dogs: … — within 60 miles of ZIP …", saved date, "No emails yet", **See pets** and a delete button. **See pets** reopens that search in the Offspring view. Delete asks for confirmation and removes the row. | |
 | A8 | Open the **Cancel this alert** link from an alert email (`/search-alerts/unsubscribe?token=…`), signed out. | "Cancelling your alert…", then **You’re unsubscribed** with the search description. Opening it again: still unsubscribed. A deleted alert or a broken token: **This link doesn’t work**. | |
 | A9 | Open a **See all matches** link from an alert email (`/search-pets?view=offspring&radius=60&zip=…&kind=dog&breed_id=…`). | The search runs with that ZIP, radius, animal type and breed, in the Offspring view. | |
-| V1 | On home click **Find your pet** (or **Browse available pets**); then open `/search-pets?view=breeders`. | `/search-pets?view=pets` opens the **Offspring** view (pets); `?view=breeders` opens the **Map** view (breeders). The ZIP and radius of the last search stay the same in both. | |
+| V1 | On home click **Find your pet** (or **Browse available pets**); back on home, click **See breeders near you** under the hero buttons. | `/search-pets?view=pets` opens the **Offspring** view (pets); `?view=breeders` opens the **Map** view (breeders). The ZIP and radius of the last search stay the same in both. | |
 | V2 | Switch Map / Offspring, then open `/search-pets` from the top bar (or in a new tab). | The address follows the switch (`?view=breeders` / `?view=pets`); without `?view` the page opens the view used last. | |
 
 ## C. Breeder profile

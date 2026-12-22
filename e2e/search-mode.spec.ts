@@ -1,7 +1,8 @@
 import { test, expect, Page } from '@playwright/test';
 
 /**
- * UX-01: links set the result type (home "Find your pet" → ?view=pets; ?view=breeders),
+ * UX-01: the home page links set the result type ("Find your pet" → ?view=pets,
+ * "See breeders near you" → ?view=breeders),
  * the address keeps it, and /search-pets without it reopens the last one; ZIP and
  * radius carry over. UX-03: the empty search card names the search ("No pets found
  * within 60 miles of 10001") and offers only ways out that can work: Expand to 60 mi,
@@ -54,7 +55,7 @@ test.describe('Search mode and empty search', () => {
     await mockApi(page, mock);
   });
 
-  test('Find your pet opens Pets; ?view=breeders opens Breeders, keeping ZIP and radius', async ({ page, isMobile }) => {
+  test('home: Find your pet opens Pets, See breeders near you opens Breeders, keeping ZIP and radius', async ({ page, isMobile }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Find your pet' }).first().click();
     await expect(page).toHaveURL(/\/search-pets\?view=pets$/);
@@ -65,8 +66,9 @@ test.describe('Search mode and empty search', () => {
     await expect(card(page)).toBeVisible({ timeout: 15000 });
     await expect(page).toHaveURL(/\/search-pets\?view=pets$/);
 
-    // A breeders link (?view=breeders) keeps the same ZIP and radius
-    await page.goto('/search-pets?view=breeders');
+    // "See breeders near you" opens Breeders with the same ZIP and radius
+    await page.goto('/');
+    await page.getByRole('link', { name: 'See breeders near you' }).click();
     await expect(page).toHaveURL(/\/search-pets\?view=breeders$/);
     await expect(offspringView(page)).toHaveCount(0);
     const zip = isMobile ? page.locator('.mobile-zip-input') : page.locator('.desktop-header input[inputmode="numeric"]');

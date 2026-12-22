@@ -69,6 +69,13 @@ describe('HomeNextComponent example listings', () => {
     expect(breeder.querySelector('.verify-title')?.textContent).toContain('Checks this breeder passed');
   });
 
+  it('offers the Breeders mode of the search next to Find your pet', () => {
+    const link = el.querySelector<HTMLAnchorElement>('.hero [data-testid="home-see-breeders"]')!;
+    expect(link.textContent).toContain('See breeders near you');
+    expect(link.getAttribute('href')).toBe('/search-pets?view=breeders');
+    expect(el.querySelector('.cards-grid a, .cards-grid button')).toBeNull();  // examples stay non-interactive
+  });
+
   it('links the examples to the live catalog', () => {
     const link = el.querySelector<HTMLAnchorElement>('.demo-note a')!;
     expect(link.textContent).toContain('Browse available pets');

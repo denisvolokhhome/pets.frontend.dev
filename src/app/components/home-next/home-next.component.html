@@ -21,6 +21,10 @@
           <button class="btn btn--primary btn--lg btn--hero" (click)="findPet()"><i class="bi bi-geo-alt" aria-hidden="true"></i>Find your pet<i class="bi bi-arrow-right btn-arrow" aria-hidden="true"></i></button>
           <button class="btn btn--outline btn--lg" (click)="register('breeder')">I’m a breeder</button>
         </div>
+        <!-- Breeders mode of the search (UX-01); "Find your pet" opens Pets -->
+        <a class="hero-link" routerLink="/search-pets" [queryParams]="{ view: 'breeders' }" data-testid="home-see-breeders">
+          <i class="bi bi-house-heart" aria-hidden="true"></i>See breeders near you<i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
       </div>
       <div class="hero-visual">
         <div class="hero-photo">

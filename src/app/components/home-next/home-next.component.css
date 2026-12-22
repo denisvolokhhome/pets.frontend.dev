@@ -115,6 +115,11 @@
 .hero h1 { font-family: var(--font-display); font-weight: 500; font-size: var(--text-3xl); line-height: 1.02; letter-spacing: -0.03em; margin-block: var(--space-5) var(--space-6); max-width: 15ch; }
 .hero h1 em { font-style: italic; color: var(--clay); font-weight: 400; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
+.hero-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; margin-top: var(--space-3); color: var(--clay); font-weight: 600; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .18s var(--ease); }
+.hero-link:hover { text-decoration-color: currentColor; }
+.hero-link:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; border-radius: var(--radius-sm); }
+.hero-link .bi-arrow-right { transition: transform .18s var(--ease); }
+.hero-link:hover .bi-arrow-right { transform: translateX(3px); }
 .hero-visual { position: relative; }
 .hero-visual { max-width: 500px; margin-inline: auto; width: 100%; }
 .hero-photo { border-radius: var(--radius-xl); overflow: hidden; aspect-ratio: 4 / 5; box-shadow: var(--shadow-lg); }
