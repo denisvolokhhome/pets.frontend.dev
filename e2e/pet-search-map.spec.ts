@@ -222,7 +222,7 @@ test.describe('Pet Search Map - E2E Tests', () => {
       await expect(page.locator('.error-banner')).toContainText(/valid 5-digit zip/i);
     } else {
       await zipInput(page, isMobile).fill('ABCDE');
-      await expect(page.locator('.zip-group .error-message')).toHaveText(/only numbers/i);
+      await expect(page.locator('#zipCode-error')).toHaveText(/only numbers/i);
       await expect(searchButton(page, isMobile)).toBeDisabled();
     }
   });

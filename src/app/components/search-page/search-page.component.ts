@@ -22,6 +22,7 @@ import {
 } from '../../models/search';
 import { AnimalKind, SearchCriteria, searchCriteriaKey, searchLinkParams } from '../../models/search-alert';
 import { environment } from 'src/environments/environment';
+import { ComboboxNav } from '../../utils/combobox-nav';
 
 export type SearchMode = 'breeders' | 'services' | 'both';
 
@@ -135,6 +136,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   drawerBreedOpen: boolean = false;
   /** Drawer breed text that matches no single breed */
   drawerBreedError: string | null = null;
+  /** "Golden Retriever selected" under the drawer field after a pick from the list */
+  drawerBreedStatus: string | null = null;
+  readonly drawerBreedNav = new ComboboxNav('search-drawer-breed-option');
   private drawerBreedSearch$ = new Subject<string>();
   private drawerBreedSub!: Subscription;
 
@@ -208,7 +212,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         );
       })
     ).subscribe(breeds => {
+      // A late answer for text that was picked or cleared meanwhile must not reopen the list
+      if (!this.drawerBreedTerm || (this.selectedBreed && normalizeBreedName(this.selectedBreed.name) === normalizeBreedName(this.drawerBreedTerm))) return;
       this.drawerBreedSuggestions = breeds;
+      this.drawerBreedNav.reset(breeds.length);
       // Also open on 0 matches, to show "No breeds found"
       this.drawerBreedOpen = breeds.length > 0 || this.drawerBreedTerm.length >= 2;
       this.cdr.detectChanges();
@@ -915,6 +922,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.isMobileFilterOpen = true;
     // Sync drawer breed term with current selection
     this.drawerBreedTerm = this.selectedBreed?.name ?? '';
+    this.drawerBreedStatus = null;
     document.body.style.overflow = 'hidden';
   }
 
@@ -939,12 +947,14 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           this.onSearch();
         } else {
           this.drawerBreedError = 'Pick a breed from the list';
+          document.getElementById('search-drawer-breed')?.focus();
           this.drawerBreedSearch$.next(this.drawerBreedTerm);
         }
         this.cdr.detectChanges();
       },
       error: () => {
         this.drawerBreedError = 'Could not check the breed. Pick one from the list';
+        document.getElementById('search-drawer-breed')?.focus();
         this.cdr.detectChanges();
       },
     });
@@ -957,6 +967,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.onlyWithOffspring = false;
     this.drawerBreedTerm = '';
     this.drawerBreedError = null;
+    this.drawerBreedStatus = null;
     this.drawerBreedSuggestions = [];
   }
 
@@ -972,6 +983,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   onDrawerBreedInput(value: string): void {
     this.drawerBreedTerm = value;
     this.drawerBreedError = null;
+    this.drawerBreedStatus = null;
     if (this.selectedBreed && normalizeBreedName(value) !== normalizeBreedName(this.selectedBreed.name)) {
       this.selectedBreed = null;
     }
@@ -988,16 +1000,39 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     setTimeout(() => { this.drawerBreedOpen = false; }, 200);
   }
 
+  /** Arrows/Enter/Escape in the drawer breed field (same keyboard model as the desktop bar). */
+  onDrawerBreedKeydown(event: KeyboardEvent): void {
+    const used = this.drawerBreedNav.handleKeydown(event, {
+      items: this.drawerBreedSuggestions,
+      open: this.drawerBreedOpen,
+      setOpen: open => (this.drawerBreedOpen = open),
+      select: breed => this.pickDrawerBreed(breed),
+    });
+    if (!used && event.key === 'Enter') {
+      event.preventDefault();
+      this.drawerBreedOpen = false;
+      this.applyMobileFilters();
+    }
+  }
+
+  /** A breed picked from the drawer list, by tap or Enter. */
+  pickDrawerBreed(breed: Breed): void {
+    this.selectDrawerBreed(breed);
+    this.drawerBreedStatus = `${breed.name} selected`;
+  }
+
   selectDrawerBreed(breed: Breed): void {
     this.drawerBreedError = null;
     this.selectedBreed = breed;
     this.drawerBreedTerm = breed.name;
     this.drawerBreedSuggestions = [];
+    this.drawerBreedNav.reset(0);
     this.drawerBreedOpen = false;
   }
 
   clearDrawerBreed(): void {
     this.drawerBreedError = null;
+    this.drawerBreedStatus = null;
     this.selectedBreed = null;
     this.drawerBreedTerm = '';
     this.drawerBreedSuggestions = [];

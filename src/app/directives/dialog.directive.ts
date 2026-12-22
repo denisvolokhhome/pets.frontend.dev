@@ -18,7 +18,8 @@ const FOCUSABLE = [
  *   first focusable one, else the dialog itself) and keeps Tab / Shift+Tab inside it;
  * - makes everything outside it `inert`, so neither the keyboard nor screen readers reach the
  *   page behind it (only the elements it changed are restored afterwards);
- * - emits `dialogClose` on Escape, only for the topmost open dialog;
+ * - emits `dialogClose` on Escape, only for the topmost open dialog (an expanded combobox
+ *   inside it gets that Escape first, to close its list);
  * - returns focus to the element that opened it when it closes or is destroyed.
  * A backdrop rendered as a sibling of the dialog needs `data-dialog-backdrop` to stay clickable.
  * An inactive dialog that stays in the DOM (drawers) is itself made `inert` and aria-hidden.
@@ -136,6 +137,9 @@ export class DialogDirective implements OnDestroy {
   private handleKeydown(e: KeyboardEvent): void {
     if (!this.isTop) return;
     if (e.key === 'Escape') {
+      // An open suggestion list inside the dialog closes first (the combobox handles that key)
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[role="combobox"][aria-expanded="true"]')) return;
       e.preventDefault();
       e.stopPropagation();
       this.zone.run(() => this.dialogClose.emit());

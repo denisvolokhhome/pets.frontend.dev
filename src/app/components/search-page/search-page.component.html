@@ -173,26 +173,37 @@
             (input)="onDrawerBreedInput($any($event.target).value)"
             (focus)="drawerBreedOpen = drawerBreedSuggestions.length > 0"
             (blur)="onDrawerBreedBlur()"
-            (keydown.enter)="applyMobileFilters()"
+            (keydown)="onDrawerBreedKeydown($event)"
             placeholder="Search breed (optional)"
             autocomplete="off"
+            role="combobox"
+            [attr.aria-expanded]="drawerBreedOpen"
+            aria-controls="search-drawer-breed-listbox"
+            aria-autocomplete="list"
+            [attr.aria-activedescendant]="drawerBreedNav.activeDescendant(drawerBreedOpen, drawerBreedSuggestions.length)"
             [class.drawer-input--error]="drawerBreedError"
             [appFieldError]="drawerBreedError ? 'search-drawer-breed-error' : null"
           />
           <button *ngIf="drawerBreedTerm" class="drawer-input-clear" (click)="clearDrawerBreed()" aria-label="Clear breed"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen">
+          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen" role="listbox" id="search-drawer-breed-listbox" aria-label="Breeds">
             <div
               class="drawer-breed-option"
-              *ngFor="let b of drawerBreedSuggestions"
-              (mousedown)="selectDrawerBreed(b)">
+              *ngFor="let b of drawerBreedSuggestions; let i = index"
+              role="option"
+              [id]="drawerBreedNav.optionId(i)"
+              [class.active]="i === drawerBreedNav.activeIndex"
+              [attr.aria-selected]="i === drawerBreedNav.activeIndex"
+              (mousedown)="$event.preventDefault()"
+              (click)="pickDrawerBreed(b)">
               {{ b.name }}
             </div>
-            <div class="drawer-breed-option drawer-breed-empty" *ngIf="drawerBreedSuggestions.length === 0">
+            <div class="drawer-breed-option drawer-breed-empty" *ngIf="drawerBreedSuggestions.length === 0" role="option" aria-disabled="true">
               <i class="bi bi-search" aria-hidden="true"></i>&nbsp;No breeds found
             </div>
           </div>
         </div>
         <p class="drawer-field-error" id="search-drawer-breed-error" *ngIf="drawerBreedError" role="alert">{{ drawerBreedError }}</p>
+        <p class="drawer-field-ok" role="status"><ng-container *ngIf="drawerBreedStatus"><i class="bi bi-check-circle" aria-hidden="true"></i> {{ drawerBreedStatus }}</ng-container></p>
       </div>
 
       <!-- Availability -->

@@ -12,6 +12,7 @@ import { DialogDirective } from './dialog.directive';
     <div *ngIf="open" id="dialog" role="dialog" aria-modal="true" appDialog (dialogClose)="open = false; closed = closed + 1">
       <button id="first">First</button>
       <button id="second" (click)="inner = true">Second</button>
+      <input id="combo" role="combobox" [attr.aria-expanded]="listOpen">
       <button id="last">Last</button>
       <div *ngIf="inner" id="inner" role="dialog" appDialog (dialogClose)="inner = false">
         <button id="inner-btn">Inner</button>
@@ -26,6 +27,7 @@ class HostComponent {
   open = false;
   inner = false;
   drawerOpen = false;
+  listOpen = false;
   closed = 0;
 }
 
@@ -84,6 +86,21 @@ describe('DialogDirective (shared modal focus management)', () => {
     expect(document.activeElement?.id).toBe('opener');
     expect(byId('opener').closest('[inert]')).toBeNull();
     expect(byId('page-link').closest('[inert]')).toBeNull();
+  });
+
+  it('leaves Escape to an expanded combobox inside it (its list closes first)', async () => {
+    await openDialog();
+    host.listOpen = true;
+    fixture.detectChanges();
+    byId('combo').focus();
+    key('Escape');
+    fixture.detectChanges();
+    expect(host.open).toBeTrue();
+    host.listOpen = false;
+    fixture.detectChanges();
+    key('Escape');
+    fixture.detectChanges();
+    expect(host.open).toBeFalse();
   });
 
   it('Escape closes only the topmost dialog', async () => {

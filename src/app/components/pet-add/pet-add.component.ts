@@ -7,6 +7,7 @@ import { IBreed } from 'src/app/models/breed';
 import { ILocation } from 'src/app/models/location';
 import { IPetType, PET_TYPES } from 'src/app/models/pet-type';
 import { DatePipe } from '@angular/common';
+import { ComboboxNav } from 'src/app/utils/combobox-nav';
 
 @Component({
   standalone: false,
@@ -24,6 +25,12 @@ export class PetAddComponent implements OnInit {
   breeds: IBreed[] = [];
   filteredBreeds: IBreed[] = [];
   showBreedDropdown: boolean = false;
+  /** Keyboard highlight in the breed list (APG combobox) */
+  readonly breedNav = new ComboboxNav('pet-add-breed-option');
+
+  get breedListOpen(): boolean {
+    return this.showBreedDropdown && this.filteredBreeds.length > 0;
+  }
 
   // ── Locations ───────────────────────────────────────────────────────────────
   locations: ILocation[] = [];
@@ -102,11 +109,24 @@ export class PetAddComponent implements OnInit {
       ? this.breeds.filter(b => b.name.toLowerCase().includes(searchTerm))
       : this.breeds;
     this.showBreedDropdown = true;
+    // Typing highlights the first match, so Enter picks it; an empty field highlights nothing
+    this.breedNav.reset(this.filteredBreeds.length, !!searchTerm);
+  }
+
+  /** Arrows move the highlight, Enter picks it (instead of submitting the form), Escape closes. */
+  onBreedKeydown(event: KeyboardEvent): void {
+    this.breedNav.handleKeydown(event, {
+      items: this.filteredBreeds,
+      open: this.breedListOpen,
+      setOpen: open => (this.showBreedDropdown = open),
+      select: breed => this.selectBreed(breed.name),
+    });
   }
 
   selectBreed(breedName: string): void {
     this.breed_name.setValue(breedName);
     this.showBreedDropdown = false;
+    this.breedNav.reset(0);
   }
 
   onBreedBlur(): void {

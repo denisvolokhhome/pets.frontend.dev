@@ -49,7 +49,6 @@
 }
 
 .form-control.error { border-color: var(--error-500); }
-.error-message { color: var(--error-500); font-size: 0.6875rem; margin-top: 2px; position: absolute; bottom: -16px; left: 0; white-space: nowrap; }
 
 /* Breed Dropdown */
 .breed-dropdown {
@@ -77,6 +76,14 @@
 }
 
 .breed-option:hover { background: var(--n-100); }
+/* Highlighted option (keyboard or pointer): what Enter picks */
+.breed-option.active,
+.breed-option.active:hover {
+  background: var(--n-100);
+  box-shadow: inset 3px 0 0 var(--secondary-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
 .breed-option.no-results { color: var(--n-500); cursor: default; }
 .breed-option.no-results:hover { background: var(--color-surface); }
 .breed-option.error-option { color: var(--error-500); cursor: default; background: var(--error-softer); gap: 0.5rem; }
@@ -202,5 +209,30 @@ button.breed-clear[class] {
 button.breed-clear[class]:hover { background: var(--n-100); color: var(--ink); }
 button.breed-clear[class]:focus-visible { outline: 2px solid var(--secondary-color); outline-offset: 1px; }
 
-/* Keep the "Pick a breed from the list" hint readable above the suggestions */
-.breed-dropdown.breed-dropdown--below-hint { top: calc(100% + 18px); }
+/* Errors and the picked breed: a row in the normal flow under the fields, so the
+   panel grows with it instead of the text spilling over its edge or the map */
+.search-controls-messages {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+}
+.field-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.field-message:empty { margin: 0; }
+.field-message i { line-height: inherit; }
+.field-message--error { color: var(--error); }
+.field-message--ok { color: var(--pine); font-weight: 500; }
+/* A breed message on its own starts under the breed field (past the ZIP field and the gap) */
+.field-message--breed:first-child { margin-left: calc(100px + 0.625rem); }
+@media (min-width: 769px) and (max-width: 1024px) {
+  .field-message--breed:first-child { margin-left: calc(76px + 0.375rem); }
+}
+@media (max-width: 768px) {
+  .field-message--breed:first-child { margin-left: 0; }
+}

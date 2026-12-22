@@ -91,6 +91,14 @@
   color: var(--primary-strong);
 }
 
+/* Highlighted option (keyboard): what Enter picks */
+.autocomplete-item.active {
+  background: var(--error-softer);
+  color: var(--primary-strong);
+  box-shadow: inset 3px 0 0 var(--clay);
+  font-weight: 600;
+}
+
 .autocomplete-item.no-results {
   color: var(--text-secondary);
   cursor: default;

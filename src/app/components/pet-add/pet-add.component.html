@@ -91,19 +91,25 @@
                 (input)="filterBreeds($event)"
                 (focus)="showBreedDropdown = true"
                 (blur)="onBreedBlur()"
+                (keydown)="onBreedKeydown($event)"
                 autocomplete="off"
                 role="combobox"
-                [attr.aria-expanded]="showBreedDropdown"
+                [attr.aria-expanded]="breedListOpen"
+                aria-controls="pet-add-breed-listbox"
                 aria-autocomplete="list"
-                aria-haspopup="listbox"
+                [attr.aria-activedescendant]="breedNav.activeDescendant(breedListOpen, filteredBreeds.length)"
               />
               <i class="bi bi-search autocomplete-icon" aria-hidden="true"></i>
-              <div class="autocomplete-dropdown" role="listbox" *ngIf="showBreedDropdown && filteredBreeds.length > 0">
+              <div class="autocomplete-dropdown" role="listbox" id="pet-add-breed-listbox" aria-label="Breeds" *ngIf="breedListOpen">
                 <div
-                  *ngFor="let breed of filteredBreeds"
+                  *ngFor="let breed of filteredBreeds; let i = index"
                   class="autocomplete-item"
                   role="option"
-                  (mousedown)="selectBreed(breed.name)"
+                  [id]="breedNav.optionId(i)"
+                  [class.active]="i === breedNav.activeIndex"
+                  [attr.aria-selected]="i === breedNav.activeIndex"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="selectBreed(breed.name)"
                 >
                   {{ breed.name }}
                 </div>
