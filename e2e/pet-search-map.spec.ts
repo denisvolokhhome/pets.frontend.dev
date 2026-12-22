@@ -219,7 +219,7 @@ test.describe('Pet Search Map - E2E Tests', () => {
     if (isMobile) {
       // The compact bar validates on search
       await searchZip(page, isMobile, 'ABCDE');
-      await expect(page.locator('.error-banner')).toContainText(/valid 5-digit zip/i);
+      await expect(page.locator('.error-banner')).toContainText('Enter a 5-digit ZIP code, for example 10001.');
     } else {
       await zipInput(page, isMobile).fill('ABCDE');
       await expect(page.locator('#zipCode-error')).toHaveText(/only numbers/i);

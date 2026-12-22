@@ -206,7 +206,7 @@ export class SearchValidators {
     if (!filters.zipCode || !this.isValidZipCode(filters.zipCode)) {
       return {
         valid: false,
-        error: 'Valid 5-digit ZIP code is required'
+        error: ZIP_CODE_ERROR
       };
     }
 
@@ -283,5 +283,8 @@ export function toBreederMarkers(results: BreederSearchResult[]): BreederMarker[
 }
 
 /** Radius choices of the search bar and the filter drawer (miles); the last is the widest. */
+/** Shown wherever a ZIP code is not 5 digits (search bar, mobile search, filter validation). */
+export const ZIP_CODE_ERROR = 'Enter a 5-digit ZIP code, for example 10001.';
+
 export const SEARCH_RADII = [10, 20, 40, 60];
 export const MAX_SEARCH_RADIUS = SEARCH_RADII[SEARCH_RADII.length - 1];

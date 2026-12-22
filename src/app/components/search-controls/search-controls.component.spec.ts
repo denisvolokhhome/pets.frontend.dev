@@ -182,6 +182,7 @@ describe('SearchControlsComponent breed matching (BR-01)', () => {
         const zip: HTMLInputElement = fixture.nativeElement.querySelector('#zipCode');
         const error = fixture.nativeElement.querySelector('.search-controls-messages #zipCode-error');
         expect(error).not.toBeNull();
+        expect(error.textContent.trim()).toBe('Enter a 5-digit ZIP code, for example 10001.');
         expect(zip.getAttribute('aria-describedby')).toBe('zipCode-error');
         expect(document.activeElement).toBe(zip);
       } finally {

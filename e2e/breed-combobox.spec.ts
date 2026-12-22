@@ -112,7 +112,7 @@ test.describe('UX-04: field errors stay inside the search panel', () => {
       await zip.fill('12');
       await page.getByRole('button', { name: 'Search' }).click();
       const zipError = page.locator('#zipCode-error');
-      await expect(zipError).toBeVisible();
+      await expect(zipError).toHaveText('Enter a 5-digit ZIP code, for example 10001.');
       await expect(zip).toBeFocused();
       await expect(zip).toHaveAttribute('aria-describedby', 'zipCode-error');
       await expect(zip).toHaveAttribute('aria-invalid', 'true');

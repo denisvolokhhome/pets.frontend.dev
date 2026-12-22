@@ -3,7 +3,7 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime, switchMap, catchError, map } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SearchService, normalizeBreedName } from '../../services/search.service';
-import { Breed, SEARCH_RADII } from '../../models/search';
+import { Breed, SEARCH_RADII, ZIP_CODE_ERROR } from '../../models/search';
 import { ComboboxNav } from '../../utils/combobox-nav';
 
 @Component({
@@ -236,7 +236,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
    */
   onSearch(): void {
     if (!this.zipCode || this.zipCode.length !== 5) {
-      this.zipError = 'Please enter a valid 5-digit ZIP code';
+      this.zipError = ZIP_CODE_ERROR;
     }
     if (this.zipError) {
       // The Search button is disabled while the ZIP is wrong: keep focus on the field to fix

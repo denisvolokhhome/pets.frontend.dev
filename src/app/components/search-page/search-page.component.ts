@@ -18,7 +18,8 @@ import {
   toBreederMarkers,
   SearchValidators,
   SEARCH_RADII,
-  MAX_SEARCH_RADIUS
+  MAX_SEARCH_RADIUS,
+  ZIP_CODE_ERROR
 } from '../../models/search';
 import { AnimalKind, SearchCriteria, searchCriteriaKey, searchLinkParams } from '../../models/search-alert';
 import { environment } from 'src/environments/environment';
@@ -422,7 +423,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   onSearch(): void {
     // Validate ZIP code
     if (!SearchValidators.isValidZipCode(this.zipCode)) {
-      this.showSearchError('Please enter a valid 5-digit ZIP code.', false);
+      this.showSearchError(ZIP_CODE_ERROR, false);
       return;
     }
 
