@@ -22,19 +22,19 @@
   color: var(--stone);
 }
 .sa-cta__chip { display: inline-flex; align-items: center; }
-.sa-cta__chip + .sa-cta__chip::before {
+.sa-cta__chip:not(.sa-cta__chip--mode) + .sa-cta__chip::before {
   content: '·';
   margin: 0 0.5rem;
   color: var(--n-400);
 }
 .sa-cta__chip--mode {
   padding: 0.25rem 0.75rem;
-  border-radius: 999px;
+  margin-right: 0.625rem;
+  border-radius: var(--radius-pill);
   background: var(--pine);
   color: var(--cream);
   font-weight: 600;
 }
-.sa-cta__chip--mode + .sa-cta__chip::before { margin-left: 0.625rem; content: ''; margin-right: 0; }
 
 .sa-cta__title {
   margin: 0;
@@ -108,5 +108,6 @@
   .sa-cta__alert-actions .ui-btn { width: 100%; }
   /* Two short buttons side by side, not a tall stack */
   .sa-cta__actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .sa-cta__actions .ui-btn:only-child { grid-column: 1 / -1; }
+  /* An odd last button takes the whole row */
+  .sa-cta__actions .ui-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

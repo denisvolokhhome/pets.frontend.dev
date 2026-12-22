@@ -483,14 +483,14 @@
   <!-- "No available pets nearby" card (results list and Offspring view) -->
   <ng-template #alertCta let-view>
     <app-search-alert-cta
-      [mode]="view === 'offspring' ? 'pets' : 'breeders'"
+      [mode]="ctaMode(view)"
       [zipCode]="emptySearch.zipCode"
       [radius]="emptySearch.radius"
       [kindLabel]="emptySearch.kindLabel"
       [breedName]="emptySearch.breedName"
       [breederCount]="searchResults.length"
       [hasFilters]="hasNarrowingFilters(view)"
-      [onlyWithOffspring]="onlyWithOffspring"
+      [onlyWithOffspring]="emptySearch.onlyWithOffspring"
       [alertsEnabled]="searchAlertsEnabled"
       [state]="alertState"
       [email]="authService.currentUser?.email ?? null"

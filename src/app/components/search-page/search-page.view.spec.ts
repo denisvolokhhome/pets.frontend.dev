@@ -112,9 +112,13 @@ describe('SearchPageComponent view and empty search', () => {
   it('describes the searched area and clears filters with a new search', () => {
     build({ zip: '10001', radius: '60', kind: 'dog' });
     page.ngOnInit();
-    expect(page.emptySearch).toEqual({ zipCode: '10001', radius: 60, breedName: null, kindLabel: 'Dog' });
+    expect(page.emptySearch).toEqual({ zipCode: '10001', radius: 60, breedName: null, kindLabel: 'Dog', onlyWithOffspring: false });
     expect(page.hasNarrowingFilters('offspring')).toBeTrue();
+    // Picked in the form but not searched: the card still describes the search that ran
+    page.selectedBreed = { id: 3, name: 'Poodle', code: null } as any;
     page.onlyWithOffspring = true;
+    expect(page.emptySearch.breedName).toBeNull();
+    expect(page.hasNarrowingFilters('map')).toBeTrue();  // the kind
     search.searchBreeders.calls.reset();
     page.clearSearchFilters();
     expect(page.selectedAnimalKind).toBe('');

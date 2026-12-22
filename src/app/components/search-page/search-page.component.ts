@@ -25,6 +25,15 @@ import { environment } from 'src/environments/environment';
 
 export type SearchMode = 'breeders' | 'services' | 'both';
 
+/** What the empty search card describes: the search on screen, as it was sent. */
+export interface EmptySearch {
+  zipCode: string | null;
+  radius: number;
+  breedName: string | null;
+  kindLabel: string | null;
+  onlyWithOffspring: boolean;
+}
+
 /**
  * Set when a guest presses "Notify me" and is sent to sign up; only a return link
  * for that same search (?alert=1) may then save the alert without another click,
@@ -142,6 +151,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * use it, not the form, which the user may have changed without searching again.
    */
   private searched: (SearchCriteria & Coordinates) | null = null;
+  /** The breed name and "Has offspring" of that search, for the empty card's chips and Clear filters */
+  private searchedExtras: { breedName: string | null; onlyWithOffspring: boolean } | null = null;
   /** Opened with ?alert=1 (back from sign-up / sign-in): save the alert once the search is back */
   private pendingAlert = false;
   private alertSub?: Subscription;
@@ -176,9 +187,15 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       this.syncViewParam();
     }
     // A link to another view while the page is open (same route, so no new component)
+    // (syncViewParam's own navigation comes back here with the current view: a no-op)
     this.viewParamSub = this.route.queryParamMap?.subscribe(map => {
       const view = parseSearchView(map.get('view'));
-      if (view && view !== this.viewMode) this.setViewMode(view);
+      if (view && view !== this.viewMode) {
+        this.setViewMode(view);
+      } else if (!map.has('view')) {
+        // e.g. the top bar's /search-pets while the page is open: keep the view in the address
+        this.syncViewParam();
+      }
     });
 
     // Drawer breed autocomplete
@@ -497,6 +514,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
 
         this.breederMarkers = [...breederMarkers, ...serviceMarkers];
         this.searched = criteria;
+        this.searchedExtras = { breedName: this.selectedBreed?.name ?? null, onlyWithOffspring: this.onlyWithOffspring };
         this.hasSearched = true;
         this.isLoading = false;
         this.error = null;
@@ -522,7 +540,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
 
         this.saveSearchState();
         localStorage.setItem('last_zip_code', this.zipCode);
-        localStorage.setItem(LAST_RADIUS_KEY, String(this.radius));
+        try { localStorage.setItem(LAST_RADIUS_KEY, String(this.radius)); } catch { /* storage unavailable */ }
       },
       error: (err) => {
         this.showSearchError(err?.message || 'Search failed. Please try again.', true);
@@ -592,7 +610,6 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   setViewMode(mode: SearchView): void {
     if (this.viewMode === mode) return;
     this.applyView(mode);
-    this.mobileActiveTab = mode === 'offspring' ? 'offspring' : (this.hasSearched ? 'list' : 'map');
     this.syncViewParam();
     this.saveSearchState();
     if (mode === 'map') {
@@ -719,19 +736,28 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   /** What the empty search card describes: the search on screen, as it was sent. */
-  get emptySearch(): { zipCode: string | null; radius: number; breedName: string | null; kindLabel: string | null } {
-    const kind = this.searched ? this.searched.animalKind : (this.selectedAnimalKind || null);
+  get emptySearch(): EmptySearch {
+    const s = this.searched;
+    const extras = this.searchedExtras;
+    const kind = s ? s.animalKind : (this.selectedAnimalKind || null);
     return {
-      zipCode: this.searched?.zipCode ?? (SearchValidators.isValidZipCode(this.zipCode) ? this.zipCode : null),
-      radius: this.searched?.radius ?? this.radius,
-      breedName: this.selectedBreed?.name ?? null,
+      zipCode: s ? s.zipCode : (SearchValidators.isValidZipCode(this.zipCode) ? this.zipCode : null),
+      radius: s?.radius ?? this.radius,
+      breedName: extras ? extras.breedName : (this.selectedBreed?.name ?? null),
       kindLabel: PET_TYPES.find(pt => pt.value === kind)?.label ?? null,
+      onlyWithOffspring: extras ? extras.onlyWithOffspring : this.onlyWithOffspring,
     };
   }
 
-  /** Filters the empty card can clear: animal type, breed and, for breeders, "Has offspring". */
+  /** Filters of the search on screen the empty card can clear: animal type, breed and, for breeders, "Has offspring". */
   hasNarrowingFilters(view: SearchView): boolean {
-    return !!this.selectedBreed || !!this.selectedAnimalKind || (view === 'map' && this.onlyWithOffspring);
+    const e = this.emptySearch;
+    return !!e.breedName || !!e.kindLabel || (view === 'map' && e.onlyWithOffspring);
+  }
+
+  /** The empty card's name for a view */
+  ctaMode(view: SearchView): 'pets' | 'breeders' {
+    return searchViewParam(view);
   }
 
   /** Empty search card: search again without animal type, breed and "Has offspring". */
@@ -998,6 +1024,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       searchVersion: this.searchVersion,
       drawerBreedTerm: this.drawerBreedTerm,
       searched: this.searched,
+      searchedExtras: this.searchedExtras,
       geoZip: this.geoZip,
     };
     sessionStorage.setItem('search_page_state', JSON.stringify(state));
@@ -1024,6 +1051,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       this.searchVersion = state.searchVersion ?? 0;
       this.drawerBreedTerm = state.drawerBreedTerm ?? '';
       this.searched = state.searched ?? null;
+      this.searchedExtras = state.searchedExtras ?? null;
       this.geoZip = state.geoZip ?? null;
       this.cdr.detectChanges();
       return this.hasSearched;
