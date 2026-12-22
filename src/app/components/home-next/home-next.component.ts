@@ -132,7 +132,8 @@ export class HomeNextComponent {
     this.router.navigate(['/register'], { queryParams: { type } });
   }
 
+  /** "Find your pet" opens the search in Pets (?view=pets), not the last used view. */
   findPet(): void {
-    this.router.navigate(['/search-pets']);
+    this.router.navigate(['/search-pets'], { queryParams: { view: 'pets' } });
   }
 }

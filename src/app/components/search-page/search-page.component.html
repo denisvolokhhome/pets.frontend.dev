@@ -3,7 +3,7 @@
   <!-- ===== DESKTOP Header Bar ===== -->
   <div class="search-header-bar desktop-header">
     <div class="search-header-left">
-      <h1 class="search-logo"><span class="pet-icon pet-icon--paw search-logo-icon" aria-hidden="true"></span> <span class="search-logo-text">{{ viewMode === 'offspring' ? 'Offspring Near You' : 'Find Breeders' + (serviceProvidersEnabled ? ' & Services' : '') }}</span></h1>
+      <h1 class="search-logo"><span class="pet-icon pet-icon--paw search-logo-icon" aria-hidden="true"></span> <span class="search-logo-text">{{ viewMode === 'offspring' ? 'Offspring ' + nearLabel : 'Find Breeders' + (serviceProvidersEnabled ? ' & Services' : '') }}</span></h1>
     </div>
     <div class="search-header-controls">
       <app-search-controls
@@ -304,7 +304,7 @@
       [breedId]="selectedBreed?.id ?? null"
       [animalKind]="selectedAnimalKind || null"
       [searchVersion]="searchVersion">
-      <ng-container ogEmpty *ngTemplateOutlet="alertCta"></ng-container>
+      <ng-container ogEmpty *ngTemplateOutlet="alertCta; context: { $implicit: 'offspring' }"></ng-container>
     </app-offspring-groups>
   </div>
 
@@ -356,8 +356,8 @@
          [class.mobile-hidden]="mobileActiveTab === 'map'">
       <div class="results-header">
         <h3 class="results-title">
-          <i class="bi bi-geo-alt-fill"></i>
-          Near You
+          <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+          <span data-testid="results-near">{{ nearLabel }}</span>
         </h3>
       </div>
 
@@ -388,7 +388,7 @@
 
         <!-- No available pets: offer an alert for this search -->
         <div *ngIf="hasNoAvailablePets()" class="results-alert-cta">
-          <ng-container *ngTemplateOutlet="alertCta"></ng-container>
+          <ng-container *ngTemplateOutlet="alertCta; context: { $implicit: 'map' }"></ng-container>
         </div>
 
         <!-- Breeders section -->
@@ -481,8 +481,16 @@
   </div>
 
   <!-- "No available pets nearby" card (results list and Offspring view) -->
-  <ng-template #alertCta>
+  <ng-template #alertCta let-view>
     <app-search-alert-cta
+      [mode]="view === 'offspring' ? 'pets' : 'breeders'"
+      [zipCode]="emptySearch.zipCode"
+      [radius]="emptySearch.radius"
+      [kindLabel]="emptySearch.kindLabel"
+      [breedName]="emptySearch.breedName"
+      [breederCount]="searchResults.length"
+      [hasFilters]="hasNarrowingFilters(view)"
+      [onlyWithOffspring]="onlyWithOffspring"
       [alertsEnabled]="searchAlertsEnabled"
       [state]="alertState"
       [email]="authService.currentUser?.email ?? null"
@@ -491,7 +499,9 @@
       [maxRadius]="maxRadius"
       (notify)="notifyMe()"
       (widenRadius)="widenRadius()"
-      (changeArea)="focusZip()">
+      (changeArea)="focusZip()"
+      (clearFilters)="clearSearchFilters()"
+      (browseBreeders)="setViewMode('map')">
     </app-search-alert-cta>
   </ng-template>
 

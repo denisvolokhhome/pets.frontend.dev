@@ -90,7 +90,7 @@
           <p id="hn-demo-title" class="demo-note-title">What a listing shows</p>
           <p class="demo-note-sub">These samples show how a pet profile works. They are not real pets and cannot be saved.</p>
         </div>
-        <a class="btn btn--primary" routerLink="/search-pets">Browse available pets<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        <a class="btn btn--primary" routerLink="/search-pets" [queryParams]="{ view: 'pets' }">Browse available pets<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
       </div>
 
       <div class="cards-grid">

@@ -28,7 +28,7 @@ describe('SearchPageComponent search alerts', () => {
       get isPetSeeker() { return !!user && !user.is_breeder && user.account_type !== 'service'; },
       IsLoggedIn: () => of(user),
     };
-    const route: any = { snapshot: { queryParamMap: convertToParamMap(query) } };
+    const route: any = { snapshot: { queryParamMap: convertToParamMap(query) }, queryParamMap: of(convertToParamMap(query)) };
     const toast: any = { success: jasmine.createSpy('success') };
     const cdr: any = { detectChanges: () => {} };
     page = new SearchPageComponent(search, {} as any, toast, cdr, router, route, alerts as any, auth);
@@ -38,6 +38,8 @@ describe('SearchPageComponent search alerts', () => {
   beforeEach(() => {
     user = null;
     sessionStorage.removeItem('search_page_state');
+    localStorage.removeItem('search_last_view');
+    localStorage.removeItem('last_search_radius');
     localStorage.removeItem('id_token');
     localStorage.removeItem('search_alert_pending');
   });
@@ -46,7 +48,7 @@ describe('SearchPageComponent search alerts', () => {
     localStorage.removeItem('search_alert_pending');
   });
 
-  it('opens the search from an email link and clears the address', () => {
+  it('opens the search from an email link and leaves only the view in the address', () => {
     build({ zip: '20850', radius: '60', kind: 'dog', breed_id: '12', view: 'offspring' });
     page.ngOnInit();
     expect(page.zipCode).toBe('20850');
@@ -55,7 +57,7 @@ describe('SearchPageComponent search alerts', () => {
     expect(page.selectedBreed?.name).toBe('Poodle');
     expect(page.viewMode).toBe('offspring');
     expect(search.searchBreeders).toHaveBeenCalledWith(39.1, -77.2, 60, 12, 'dog', false);
-    expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: {}, replaceUrl: true }));
+    expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { view: 'pets' }, replaceUrl: true }));
     page.ngOnDestroy();
   });
 

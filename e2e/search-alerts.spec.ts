@@ -2,7 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { searchAlertsEnabled, SEARCH_ALERTS_OFF_REASON } from './support/flags';
 
 /**
- * Search alerts: the "No available pets nearby" card with "Notify me when pets are
+ * Search alerts: the empty search card ("No pets found within 60 miles of …") with "Notify me when pets are
  * available", Settings → Search alerts and the unsubscribe page from alert emails.
  * The API is mocked by host (Turnstile's own URLs contain `/api/`). Needs a build with
  * enableSearchAlerts on (see support/flags.ts); skipped otherwise.
@@ -82,7 +82,7 @@ test.describe('Search alerts', () => {
 
   test('empty search at 60 mi: no wider-radius advice, guest goes to pet seeker sign-up', async ({ page }) => {
     await openEmptySearch(page);
-    await expect(card(page)).toContainText('No available pets nearby');
+    await expect(card(page).getByTestId('search-empty-title')).toHaveText('No breeders found within 60 miles of 21701');
     await expect(card(page).getByTestId('search-alert-widen')).toHaveCount(0);
     await expect(card(page).getByTestId('search-alert-change-area')).toBeVisible();
     await expect(page.locator('.no-results-overlay')).toContainText('Try a different ZIP code');

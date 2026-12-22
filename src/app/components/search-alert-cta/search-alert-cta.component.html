@@ -1,13 +1,41 @@
 <section class="sa-cta" data-testid="search-alert-cta" [attr.aria-labelledby]="titleId">
-  <span class="pet-icon pet-icon--paw sa-cta__icon" aria-hidden="true"></span>
-  <div class="sa-cta__body">
-    <h3 class="sa-cta__title" [id]="titleId">No available pets nearby</h3>
+  <!-- What was searched -->
+  <ul class="sa-cta__chips" aria-label="Your search" data-testid="search-empty-chips">
+    <li class="sa-cta__chip sa-cta__chip--mode">{{ mode === 'pets' ? 'Pets' : 'Breeders' }}</li>
+    <li class="sa-cta__chip" *ngIf="zipCode">ZIP {{ zipCode }}</li>
+    <li class="sa-cta__chip">{{ radius }} mi</li>
+    <li class="sa-cta__chip" *ngIf="kindLabel">{{ kindLabel }}</li>
+    <li class="sa-cta__chip">{{ breedName || 'All breeds' }}</li>
+    <li class="sa-cta__chip" *ngIf="mode === 'breeders' && onlyWithOffspring">Has offspring</li>
+  </ul>
 
-    <p class="sa-cta__text" *ngIf="alertsEnabled && !saved && state !== 'limit' && state !== 'not-pet-seeker'">
-      We can let you know when a new pet matches your search.
-    </p>
-    <p class="sa-cta__text" *ngIf="!alertsEnabled">
-      {{ atMaxRadius ? 'Try a different ZIP code or fewer filters.' : 'Try a wider radius, fewer filters, or a different ZIP code.' }}
+  <h3 class="sa-cta__title" [id]="titleId" data-testid="search-empty-title">{{ title }}</h3>
+  <p class="sa-cta__text" data-testid="search-empty-advice">{{ advice }}</p>
+
+  <div class="sa-cta__actions">
+    <button type="button" class="ui-btn ui-btn--primary" *ngIf="!atMaxRadius"
+            data-testid="search-alert-widen" (click)="widenRadius.emit()">
+      Expand to {{ maxRadius }} mi
+    </button>
+    <button type="button" class="ui-btn" [ngClass]="atMaxRadius ? 'ui-btn--primary' : 'ui-btn--secondary'"
+            data-testid="search-alert-change-area" (click)="changeArea.emit()">
+      Change ZIP
+    </button>
+    <button type="button" class="ui-btn ui-btn--secondary" *ngIf="hasFilters"
+            data-testid="search-empty-clear-filters" (click)="clearFilters.emit()">
+      Clear filters
+    </button>
+    <button type="button" class="ui-btn ui-btn--secondary" *ngIf="canBrowseBreeders"
+            data-testid="search-empty-browse-breeders" (click)="browseBreeders.emit()">
+      Browse breeders
+    </button>
+  </div>
+
+  <!-- Search alerts: get an email when a pet matching this search is listed -->
+  <div class="sa-cta__alert" *ngIf="alertsEnabled" data-testid="search-alert-block">
+    <p class="sa-cta__alert-text" *ngIf="!saved && state !== 'limit' && state !== 'not-pet-seeker'">
+      <i class="bi bi-bell" aria-hidden="true"></i>
+      Or we can let you know when a new pet matches your search.
     </p>
 
     <!-- Saved -->
@@ -32,21 +60,13 @@
     </div>
     <p class="sa-cta__error" *ngIf="state === 'error'" role="alert">We couldn’t save the alert. Please try again.</p>
 
-    <div class="sa-cta__actions" *ngIf="showButton">
-      <button type="button" class="ui-btn ui-btn--primary" data-testid="search-alert-notify"
+    <div class="sa-cta__alert-actions" *ngIf="showButton">
+      <button type="button" class="ui-btn ui-btn--secondary" data-testid="search-alert-notify"
               [disabled]="state === 'saving'" (click)="notify.emit()">
+        <i class="bi bi-envelope" aria-hidden="true"></i>
         {{ state === 'saving' ? 'Saving…' : 'Notify me when pets are available' }}
       </button>
       <span class="sa-cta__hint" *ngIf="!signedIn">Free pet seeker account</span>
-    </div>
-
-    <div class="sa-cta__links">
-      <button type="button" class="ui-link" *ngIf="!atMaxRadius" data-testid="search-alert-widen" (click)="widenRadius.emit()">
-        Search within {{ maxRadius }} miles
-      </button>
-      <button type="button" class="ui-link" data-testid="search-alert-change-area" (click)="changeArea.emit()">
-        Change ZIP code
-      </button>
     </div>
   </div>
 </section>

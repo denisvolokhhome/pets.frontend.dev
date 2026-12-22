@@ -1,9 +1,6 @@
 :host { display: block; }
 
 .sa-cta {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.875rem;
   padding: 1.25rem 1.5rem;
   background: var(--cream);
   border: 1px solid var(--n-200);
@@ -11,20 +8,39 @@
   text-align: left;
 }
 
-.sa-cta__icon {
-  width: 1.75rem;
-  height: 1.75rem;
-  margin-top: 0.125rem;
-  color: var(--clay);
+/* What was searched: "Pets · ZIP 10001 · 60 mi · All breeds" */
+.sa-cta__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--stone);
 }
-
-.sa-cta__body { min-width: 0; flex: 1; }
+.sa-cta__chip { display: inline-flex; align-items: center; }
+.sa-cta__chip + .sa-cta__chip::before {
+  content: '·';
+  margin: 0 0.5rem;
+  color: var(--n-400);
+}
+.sa-cta__chip--mode {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--pine);
+  color: var(--cream);
+  font-weight: 600;
+}
+.sa-cta__chip--mode + .sa-cta__chip::before { margin-left: 0.625rem; content: ''; margin-right: 0; }
 
 .sa-cta__title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.3125rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--ink);
 }
@@ -36,20 +52,39 @@
   color: var(--stone);
 }
 
-.sa-cta__actions {
+.sa-cta__actions,
+.sa-cta__alert-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  margin-top: 0.875rem;
+  margin-top: 1rem;
 }
+
+/* Search alert: below the ways out, one quieter step */
+.sa-cta__alert {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--n-200);
+}
+.sa-cta__alert-text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.sa-cta__alert-text > i { color: var(--clay); }
+.sa-cta__alert-actions { margin-top: 0.625rem; }
+.sa-cta__alert-actions .ui-btn { gap: 0.5rem; }
 
 .sa-cta__hint { font-size: 0.8125rem; color: var(--stone); }
 
 .sa-cta__note {
   display: flex;
   gap: 0.5rem;
-  margin-top: 0.75rem;
   padding: 0.625rem 0.75rem;
   border-radius: 0.625rem;
   background: var(--n-100);
@@ -62,20 +97,16 @@
 .sa-cta__note--success { background: var(--success-soft); }
 .sa-cta__note--success > i { color: var(--success); }
 .sa-cta__email { font-weight: 600; overflow-wrap: anywhere; }
+.sa-cta .ui-link { color: var(--clay); }
 
 .sa-cta__error { margin: 0.625rem 0 0; font-size: 0.8125rem; color: var(--error); }
 
-.sa-cta__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin-top: 0.75rem;
-}
-.sa-cta .ui-link { color: var(--clay); font-size: 0.875rem; }
-
 @media (max-width: 480px) {
-  .sa-cta { padding: 1rem; gap: 0.625rem; }
-  .sa-cta__icon { width: 1.5rem; height: 1.5rem; }
+  .sa-cta { padding: 1rem; }
   .sa-cta__title { font-size: 1.1875rem; }
-  .sa-cta__actions .ui-btn { width: 100%; }
+  .sa-cta__actions .ui-btn,
+  .sa-cta__alert-actions .ui-btn { width: 100%; }
+  /* Two short buttons side by side, not a tall stack */
+  .sa-cta__actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .sa-cta__actions .ui-btn:only-child { grid-column: 1 / -1; }
 }

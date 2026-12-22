@@ -17,7 +17,7 @@
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 5 | Click the map icon in the top bar (or **Find Your Pet** on home). | Map search page. One search row: 🐾 (with the "Find Breeders" title on wide screens), ZIP, Breed, **Dog** / **Cat** / **Has offspring** chips, the 10/20/40/60 mi group, the **Map / Offspring** switch and **Search** on the right. No sideways scrolling, nothing clipped, at any desktop width. | |
+| 5 | Click the map icon in the top bar (or **Find your pet** on home). | Map search page. One search row: 🐾 (with the "Find Breeders" title on wide screens), ZIP, Breed, **Dog** / **Cat** / **Has offspring** chips, the 10/20/40/60 mi group, the **Map / Offspring** switch and **Search** on the right. No sideways scrolling, nothing clipped, at any desktop width. | |
 | 6 | ZIP `21701`, radius **40 mi**, **Search**. | Toast "Found N breeders" (**no** mention of service providers). Map pins + list. **Sunny Meadow Retrievers** is listed with its logo and breeds. | |
 | 7 | Filter by the **Dog** / **Cat** chips in the search row (on mobile: the chips above the results list). | List updates accordingly. | |
 | 7a | Look at the **Offsprings** link on each card. | Shows the number of available offspring, e.g. **Offsprings · 5** for Sunny Meadow. A breeder with none shows **Offsprings · 0**, greyed out and not clickable. | |
@@ -31,15 +31,17 @@ Needs `enableSearchAlerts` on (dev) and `ENABLE_SEARCH_ALERTS=true` on the backe
 
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| A1 | Signed out, search the empty ZIP at **20 mi**. | Results (mobile: the **Results** tab opens by itself) show the card: paw, **No available pets nearby**, "We can let you know when a new pet matches your search.", **Notify me when pets are available**, "Free pet seeker account", links **Search within 60 miles** and **Change ZIP code**. The map says "Try a wider radius, fewer filters, or a different ZIP code." | |
-| A2 | Click **Search within 60 miles**. | The search runs again at 60 mi. The card now offers only **Change ZIP code**; the map says "Try a different ZIP code or fewer filters." (no wider radius). | |
+| A1 | Signed out, search the empty ZIP at **20 mi**. | Results (mobile: the **Results** tab opens by itself) show the card: chips **Breeders** · ZIP … · 20 mi · All breeds, **No breeders found within 20 miles of …**, "Expand the search to 60 miles or try another ZIP code.", buttons **Expand to 60 mi** and **Change ZIP**, then "Or we can let you know when a new pet matches your search.", **Notify me when pets are available**, "Free pet seeker account". The map says "Try a wider radius, fewer filters, or a different ZIP code." With **Dog** on, the card also offers **Clear filters** (searches again without animal type, breed and Has offspring). | |
+| A2 | Click **Expand to 60 mi**. | The search runs again at 60 mi. The card now offers **Change ZIP** only (no wider radius); the map says "Try a different ZIP code or fewer filters." **Change ZIP** puts the cursor in the ZIP field. In the **Offspring** view the card says **No pets found within 60 miles of …** and, when the area has breeders, offers **Browse breeders** (opens the Map view with them). The header says **Near …ZIP** (and "Offspring Near …ZIP"), not "Near You", unless the ZIP came from your location. | |
 | A3 | Click **Notify me…**. | Sign-up form for **Looking for a pet**. **Sign in here** keeps the way back. Sign up (or sign in as Marcus) **in the same browser**: the alert is finished only for the search this browser started, within 24 hours. | |
-| A4 | After verifying the email (or signing in). | Back on the same search (same ZIP, radius, filters, view). The card says **You’re subscribed.** with Marcus’s email and **Manage alerts** (a toast says the same only if the search now has pets and the card is gone). The address bar no longer has the search parameters. | |
+| A4 | After verifying the email (or signing in). | Back on the same search (same ZIP, radius, filters, view). The card says **You’re subscribed.** with Marcus’s email and **Manage alerts** (a toast says the same only if the search now has pets and the card is gone). The address bar keeps only the view (`?view=pets` or `?view=breeders`). | |
 | A5 | Click **Notify me…** on the same search again (new search, same values). | **You’re already subscribed to this search.** | |
 | A6 | As a breeder, search the empty ZIP and click **Notify me…**. | "Pet alerts are for pet seeker accounts. This account can’t subscribe to new pets." Nothing is saved. | |
 | A7 | As Marcus: **Settings → Search alerts**. | One row per alert: "Dogs: … — within 60 miles of ZIP …", saved date, "No emails yet", **See pets** and a delete button. **See pets** reopens that search in the Offspring view. Delete asks for confirmation and removes the row. | |
 | A8 | Open the **Cancel this alert** link from an alert email (`/search-alerts/unsubscribe?token=…`), signed out. | "Cancelling your alert…", then **You’re unsubscribed** with the search description. Opening it again: still unsubscribed. A deleted alert or a broken token: **This link doesn’t work**. | |
 | A9 | Open a **See all matches** link from an alert email (`/search-pets?view=offspring&radius=60&zip=…&kind=dog&breed_id=…`). | The search runs with that ZIP, radius, animal type and breed, in the Offspring view. | |
+| V1 | On home click **Find your pet** (or **Browse available pets**); then open `/search-pets?view=breeders`. | `/search-pets?view=pets` opens the **Offspring** view (pets); `?view=breeders` opens the **Map** view (breeders). The ZIP and radius of the last search stay the same in both. | |
+| V2 | Switch Map / Offspring, then open `/search-pets` from the top bar (or in a new tab). | The address follows the switch (`?view=breeders` / `?view=pets`); without `?view` the page opens the view used last. | |
 
 ## C. Breeder profile
 
