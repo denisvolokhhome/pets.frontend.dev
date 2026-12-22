@@ -72,6 +72,6 @@ describe('HomeNextComponent example listings', () => {
   it('links the examples to the live catalog', () => {
     const link = el.querySelector<HTMLAnchorElement>('.demo-note a')!;
     expect(link.textContent).toContain('Browse available pets');
-    expect(link.getAttribute('href')).toBe('/search-pets');
+    expect(link.getAttribute('href')).toBe('/search-pets?view=pets');
   });
 });
