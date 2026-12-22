@@ -28,7 +28,7 @@ interface SamplePet {
   status: 'Available' | 'Reserved';
   /** Health facts about this pet. */
   chips: string[];
-  /** The breeder, shown above the price. */
+  /** Breeder (kennel) name and its state, shown above the price. */
   kennel: string;
   region: string;
 }

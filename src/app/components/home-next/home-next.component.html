@@ -81,7 +81,7 @@
           <span class="eyebrow"><span class="num">02</span> Listings</span>
           <h2 id="hn-listings-heading" class="h2">Know who raised your pet before you see the price</h2>
         </div>
-        <p class="lead">Every listing starts with the breeder and the checks they have passed, then the pet’s health facts. The price comes last, so you compare breeders, not just numbers.</p>
+        <p class="lead">Every listing names the breeder before the price, next to the pet’s health facts, and the breeder’s profile shows the checks they have passed. You compare breeders, not just numbers.</p>
       </div>
 
       <div class="demo-note" role="note" aria-labelledby="hn-demo-title">
@@ -94,7 +94,7 @@
       </div>
 
       <div class="cards-grid">
-        <ul class="pets" aria-label="Example listings">
+        <ul class="pets" role="list" aria-label="Example listings">
           <li *ngFor="let pet of samplePets">
             <article class="pet-card" [attr.aria-label]="'Example listing: ' + pet.name">
               <div class="pet-media">
@@ -115,14 +115,14 @@
           </li>
         </ul>
 
-        <article class="breeder" aria-label="Example breeder profile: Sunny Creek Goldens">
+        <article class="breeder" aria-labelledby="hn-breeder-example hn-breeder-name">
           <div class="breeder-cover">
-            <span class="badge badge--example breeder-example">Example breeder profile</span>
+            <span id="hn-breeder-example" class="badge badge--example breeder-example">Example breeder profile</span>
             <img [src]="img + 'breeder-cover.webp'" alt="" loading="lazy" width="900" height="405" />
           </div>
           <div class="breeder-body">
             <img class="breeder-ava" [src]="img + 'breeder-avatar.webp'" alt="" loading="lazy" width="76" height="76" />
-            <p class="breeder-name">Sunny Creek Goldens</p>
+            <p id="hn-breeder-name" class="breeder-name">Sunny Creek Goldens</p>
             <p class="breeder-loc"><i class="bi bi-geo-alt" aria-hidden="true"></i>Dripping Springs, Texas · since 2014</p>
             <div class="stats">
               <div><b>4.9</b><span>126 reviews</span></div>
