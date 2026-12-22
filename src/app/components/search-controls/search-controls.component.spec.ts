@@ -149,6 +149,21 @@ describe('SearchControlsComponent breed matching (BR-01)', () => {
       tick(1000);
     }));
 
+    it('Enter while new suggestions are loading does not pick from the old list', fakeAsync(() => {
+      search.resolveBreed.and.returnValue(of(null));
+      const out = emitted();
+      type('gol');
+      expect(component.breedNav.activeIndex).toBe(0);
+      component.onBreedSearchInput('gold lab'); // answer still pending
+      fixture.detectChanges();
+      press('Enter');
+      expect(component.selectedBreed).toBeNull();
+      expect(search.resolveBreed).toHaveBeenCalled();
+      expect(component.breedPickError).toBe('Pick a breed from the list');
+      expect(out.searches).toBe(0);
+      tick(1000);
+    }));
+
     it('a click picks through the same action', fakeAsync(() => {
       type('gol');
       fixture.nativeElement.querySelector('#breed-option-0').click();
@@ -161,14 +176,17 @@ describe('SearchControlsComponent breed matching (BR-01)', () => {
     it('a wrong ZIP shows its error under the fields and keeps focus on the ZIP field', () => {
       component.zipCode = '12';
       document.body.appendChild(fixture.nativeElement);
-      component.onSearch();
-      fixture.detectChanges();
-      const zip: HTMLInputElement = fixture.nativeElement.querySelector('#zipCode');
-      const error = fixture.nativeElement.querySelector('.search-controls-messages #zipCode-error');
-      expect(error).not.toBeNull();
-      expect(zip.getAttribute('aria-describedby')).toBe('zipCode-error');
-      expect(document.activeElement).toBe(zip);
-      fixture.nativeElement.remove();
+      try {
+        component.onSearch();
+        fixture.detectChanges();
+        const zip: HTMLInputElement = fixture.nativeElement.querySelector('#zipCode');
+        const error = fixture.nativeElement.querySelector('.search-controls-messages #zipCode-error');
+        expect(error).not.toBeNull();
+        expect(zip.getAttribute('aria-describedby')).toBe('zipCode-error');
+        expect(document.activeElement).toBe(zip);
+      } finally {
+        fixture.nativeElement.remove();
+      }
     });
   });
 });

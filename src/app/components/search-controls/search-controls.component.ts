@@ -40,6 +40,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   breedStatus: string | null = null;
   /** Keyboard highlight in the suggestion list (APG combobox). */
   readonly breedNav = new ComboboxNav('breed-option');
+  private blurTimer?: ReturnType<typeof setTimeout>;
   @ViewChild('zipInput') private zipInput?: ElementRef<HTMLInputElement>;
   @ViewChild('breedInput') private breedInput?: ElementRef<HTMLInputElement>;
   /** A typed breed is being matched to the breed list before searching. */
@@ -113,6 +114,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.blurTimer);
     this.searchSub?.unsubscribe();
   }
 
@@ -134,6 +136,8 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
     this.breedSearchTerm = value;
     this.breedPickError = null;
     this.breedStatus = null;
+    // The shown suggestions are for the old text until the new answer comes: Enter must not pick from them
+    this.breedNav.reset(0);
     // Editing the text drops a breed picked earlier: the filter always matches what is shown.
     if (this.selectedBreed && normalizeBreedName(value) !== normalizeBreedName(this.selectedBreed.name)) {
       this.selectedBreed = null;
@@ -150,6 +154,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onBreedFocus(): void {
+    clearTimeout(this.blurTimer);
     if (this.breedSuggestions.length > 0) {
       this.showBreedDropdown = true;
     }
@@ -157,7 +162,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
 
   onBreedBlur(): void {
     // Delay to allow click on dropdown option to register
-    setTimeout(() => {
+    this.blurTimer = setTimeout(() => {
       this.showBreedDropdown = false;
     }, 200);
   }

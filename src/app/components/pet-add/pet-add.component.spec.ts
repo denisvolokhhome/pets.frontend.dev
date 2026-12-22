@@ -59,6 +59,13 @@ describe('PetAddComponent submit', () => {
     expect(enter.defaultPrevented).toBeTrue(); // the form is not submitted
     expect(component.breed_name.value).toBe('Golden Retriever');
     expect(component.breedListOpen).toBeFalse();
+    expect(component.breedStatus).toBe('Golden Retriever selected');
+
+    // Open list, nothing highlighted (focus on a filled field): Enter only closes the list
+    component.onBreedFocus();
+    expect(component.breedListOpen).toBeTrue();
+    expect(key('Enter').defaultPrevented).toBeTrue();
+    expect(component.breedListOpen).toBeFalse();
 
     component.filterBreeds({ target: { value: 'lab' } });
     key('Escape');

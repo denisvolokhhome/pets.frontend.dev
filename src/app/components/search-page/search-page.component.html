@@ -171,7 +171,7 @@
             class="drawer-input"
             [value]="drawerBreedTerm"
             (input)="onDrawerBreedInput($any($event.target).value)"
-            (focus)="drawerBreedOpen = drawerBreedSuggestions.length > 0"
+            (focus)="onDrawerBreedFocus()"
             (blur)="onDrawerBreedBlur()"
             (keydown)="onDrawerBreedKeydown($event)"
             placeholder="Search breed (optional)"
@@ -194,6 +194,7 @@
               [class.active]="i === drawerBreedNav.activeIndex"
               [attr.aria-selected]="i === drawerBreedNav.activeIndex"
               (mousedown)="$event.preventDefault()"
+              (mousemove)="drawerBreedNav.activeIndex = i"
               (click)="pickDrawerBreed(b)">
               {{ b.name }}
             </div>

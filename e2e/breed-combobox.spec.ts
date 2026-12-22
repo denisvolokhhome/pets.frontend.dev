@@ -144,6 +144,36 @@ test.describe('UX-04: field errors stay inside the search panel', () => {
   }
 });
 
+test.describe('UX-04 at 200% zoom of a 1280px window (phone layout)', () => {
+  test.skip(({ isMobile }) => isMobile, 'desktop browser zoomed in');
+
+  test('the drawer breed hint stays in the drawer, under its field', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 400 });
+    const searches = await mockApi(page);
+    await page.goto('/search-pets');
+    await page.locator('.mobile-zip-input').fill('20850');
+    await page.getByRole('button', { name: 'Open filters' }).click();
+    const breed = page.locator('#search-drawer-breed');
+    await breed.fill('xyz');
+    await page.locator('.filter-apply-btn').click();
+    const error = page.locator('#search-drawer-breed-error');
+    await expect(error).toHaveText(/Pick a breed/);
+    await expect(breed).toBeFocused();
+    await expect(breed).toHaveAttribute('aria-describedby', 'search-drawer-breed-error');
+    await expect(page.getByRole('listbox')).toBeVisible(); // "No breeds found"
+    await page.keyboard.press('Escape'); // closes the list, not the drawer
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+    const drawer = await box(page, '.filter-drawer');
+    const field = await box(page, '#search-drawer-breed');
+    const err = await box(page, '#search-drawer-breed-error');
+    expect(err.y).toBeGreaterThanOrEqual(field.y + field.height);
+    expect(err.x + err.width).toBeLessThanOrEqual(drawer.x + drawer.width);
+    expect(searches).toHaveLength(0);
+    await page.screenshot({ path: `${SHOTS}/zoom200-drawer-breed-error.png` });
+  });
+});
+
 test.describe('UX-02 on phones: the filter drawer breed field', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone layout');
 

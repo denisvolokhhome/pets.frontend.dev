@@ -139,6 +139,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   /** "Golden Retriever selected" under the drawer field after a pick from the list */
   drawerBreedStatus: string | null = null;
   readonly drawerBreedNav = new ComboboxNav('search-drawer-breed-option');
+  private drawerBreedBlurTimer?: ReturnType<typeof setTimeout>;
   private drawerBreedSearch$ = new Subject<string>();
   private drawerBreedSub!: Subscription;
 
@@ -223,6 +224,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.drawerBreedBlurTimer);
     this.drawerBreedSub?.unsubscribe();
     this.pendingContactSub?.unsubscribe();
     this.alertSub?.unsubscribe();
@@ -984,6 +986,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.drawerBreedTerm = value;
     this.drawerBreedError = null;
     this.drawerBreedStatus = null;
+    // The shown suggestions are for the old text until the new answer comes: Enter must not pick from them
+    this.drawerBreedNav.reset(0);
     if (this.selectedBreed && normalizeBreedName(value) !== normalizeBreedName(this.selectedBreed.name)) {
       this.selectedBreed = null;
     }
@@ -996,8 +1000,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.drawerBreedSearch$.next(value);
   }
 
+  onDrawerBreedFocus(): void {
+    clearTimeout(this.drawerBreedBlurTimer);
+    this.drawerBreedOpen = this.drawerBreedSuggestions.length > 0;
+  }
+
   onDrawerBreedBlur(): void {
-    setTimeout(() => { this.drawerBreedOpen = false; }, 200);
+    this.drawerBreedBlurTimer = setTimeout(() => { this.drawerBreedOpen = false; }, 200);
   }
 
   /** Arrows/Enter/Escape in the drawer breed field (same keyboard model as the desktop bar). */

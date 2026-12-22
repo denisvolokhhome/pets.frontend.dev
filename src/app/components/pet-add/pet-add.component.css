@@ -111,3 +111,7 @@
   color: var(--text-secondary);
 }
 
+
+/* "Golden Retriever selected" after a pick */
+.breed-status { margin: 0.375rem 0 0; color: var(--pine); font-size: 0.8125rem; font-weight: 500; }
+.breed-status:empty { margin: 0; }
