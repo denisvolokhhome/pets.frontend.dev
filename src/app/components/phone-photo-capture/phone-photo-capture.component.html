@@ -29,7 +29,7 @@
         <ng-container *ngIf="uploadedCount > 0">{{ uploadedCount }} {{ uploadedCount === 1 ? 'photo' : 'photos' }} added to {{ subject?.name }}</ng-container>
         <ng-container *ngIf="uploadedCount === 0">No new photos</ng-container>
       </h1>
-      <p class="ppc-muted" *ngIf="uploadedCount > 0">They're already on your computer. You can close this tab.</p>
+      <p class="ppc-muted" *ngIf="uploadedCount > 0">They're saved to {{ subject?.name }}, and an open Edit Pet dialog on your computer shows them. You can close this tab.</p>
       <button type="button" class="ui-btn ui-btn--secondary ppc-wide" *ngIf="remaining > 0" (click)="takeMore()">
         <i class="bi bi-camera" aria-hidden="true"></i>Take more photos
       </button>
@@ -72,7 +72,7 @@
             <img *ngIf="!item.noPreview" [src]="item.previewUrl" alt="" (error)="item.noPreview = true" />
             <span *ngIf="item.noPreview" class="ppc-nopreview"><i class="bi bi-image" aria-hidden="true"></i>{{ item.file.name }}</span>
             <span class="ppc-badge ppc-badge--ok" *ngIf="item.status === 'done'"><i class="bi bi-check-lg" aria-hidden="true"></i>Uploaded</span>
-            <div class="ppc-progress" *ngIf="item.status === 'queued' || item.status === 'preparing' || item.status === 'uploading'">
+            <div class="ppc-progress" *ngIf="isInFlight(item)">
               <span class="ppc-progress__label">
                 {{ item.status === 'uploading' ? 'Uploading ' + item.progress + '%' : item.status === 'preparing' ? 'Preparing…' : 'Waiting…' }}
               </span>

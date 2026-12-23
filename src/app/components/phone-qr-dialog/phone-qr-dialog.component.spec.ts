@@ -21,10 +21,8 @@ describe('PhoneQrDialogComponent', () => {
 
   afterEach(() => c.ngOnDestroy());
 
-  it('asks for a code for its target path and reports the phone once connected', fakeAsync(() => {
-    const connected: string[] = [];
+  it('asks for a code for its target path and closes once the phone is connected', fakeAsync(() => {
     let closed = 0;
-    c.connected.subscribe(s => connected.push(s));
     c.closed.subscribe(() => closed++);
     c.ngOnInit();
     flushMicrotasks();
@@ -34,7 +32,6 @@ describe('PhoneQrDialogComponent', () => {
     status = 'used';
     tick(2000);
     expect(c.state).toBe('used');
-    expect(connected).toEqual(['used']);
     tick(2500);
     expect(closed).toBe(1);
     discardPeriodicTasks();

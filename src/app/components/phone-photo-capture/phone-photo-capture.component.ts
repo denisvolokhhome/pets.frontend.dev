@@ -10,6 +10,13 @@ import { PhotoPrepError, preparePhoto } from '../../utils/prepare-photo';
 type PageState = 'loading' | 'ready' | 'not-found' | 'error' | 'done';
 type ItemStatus = 'queued' | 'preparing' | 'uploading' | 'done' | 'failed';
 
+const IN_FLIGHT: ReadonlySet<ItemStatus> = new Set<ItemStatus>(['queued', 'preparing', 'uploading']);
+
+/** Queued, being converted or uploading. */
+export function isInFlight(item: CaptureItem): boolean {
+  return IN_FLIGHT.has(item.status);
+}
+
 export interface CaptureItem {
   key: number;
   /** As picked; replaced by the converted file once prepared. */
@@ -71,7 +78,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
 
   /** Stored photos plus the ones on their way (uploads before the last load are in `subject` already). */
   get used(): number {
-    const onTheWay = this.items.filter(i => i.status !== 'failed' && i.status !== 'done').length;
+    const onTheWay = this.items.filter(isInFlight).length;
     return (this.subject?.photos.length ?? 0) + onTheWay + this.uploadedCount - this.doneAtLoad;
   }
 
@@ -84,7 +91,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
   }
 
   get busy(): boolean {
-    return this.items.some(i => i.status === 'queued' || i.status === 'preparing' || i.status === 'uploading');
+    return this.items.some(isInFlight);
   }
 
   /** "Uploading 2 of 3…" while the queue runs. */
@@ -124,7 +131,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
         this.doneAtLoad = this.uploadedCount;
         if (this.state === 'loading') this.state = 'ready';
         after?.();
-        this.pump();
+        this.startNextUpload();
         this.cdr.markForCheck();
       },
       error: (err: HttpErrorResponse) => {
@@ -175,7 +182,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     for (const file of accepted) {
       this.items.unshift({ key: this.nextKey++, file, previewUrl: URL.createObjectURL(file), status: 'queued', progress: 0 });
     }
-    this.pump();
+    this.startNextUpload();
   }
 
   retry(item: CaptureItem): void {
@@ -186,7 +193,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     if (!this.items.some(i => i !== item && (i.status === 'preparing' || i.status === 'uploading'))) {
       this.batchStartKey = item.key - 1;
     }
-    this.pump();
+    this.startNextUpload();
   }
 
   remove(item: CaptureItem): void {
@@ -205,12 +212,14 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     this.openCamera();
   }
 
+  readonly isInFlight = isInFlight;
+
   trackByKey(_: number, item: CaptureItem): number {
     return item.key;
   }
 
   /** Starts the oldest queued photo if nothing is uploading. */
-  private pump(): void {
+  private startNextUpload(): void {
     if (!this.subject || this.destroyed || this.state === 'not-found') return;
     if (this.items.some(i => i.status === 'preparing' || i.status === 'uploading')) return;
     const next = [...this.items].reverse().find(i => i.status === 'queued');
@@ -245,7 +254,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
           item.status = 'done';
           item.progress = 100;
           this.cdr.markForCheck();
-          this.pump();
+          this.startNextUpload();
         }
       },
       error: (err: HttpErrorResponse) => this.onUploadError(item, err),
@@ -259,7 +268,8 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     }
     if (err.status === 404) {
       this.state = 'not-found';
-      this.fail(item, `This ${this.noun} isn't in your account.`);
+      const message = `This ${this.noun} isn't in your account.`;
+      this.items.filter(i => i === item || i.status === 'queued').forEach(i => this.fail(i, message, false));
       return;
     }
     const detail = typeof err.error?.detail === 'string' ? err.error.detail : '';
@@ -283,7 +293,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     item.error = message;
     item.progress = 0;
     this.cdr.markForCheck();
-    if (next) this.pump();
+    if (next) this.startNextUpload();
   }
 
   ngOnDestroy(): void {

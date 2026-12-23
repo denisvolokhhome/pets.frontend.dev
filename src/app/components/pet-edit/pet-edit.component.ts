@@ -11,7 +11,7 @@ import { DatePipe } from '@angular/common';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { UploaderPhoto } from '../photo-uploader/photo-uploader.component';
-import { MAX_PET_PHOTOS, petImageUrl, petPhotosInOrder } from 'src/app/services/photo-capture.service';
+import { MAX_PET_PHOTOS, petImageUrl, petPhotosInOrder, primaryFirst } from 'src/app/utils/pet-photos';
 
 /** A stored pet photo as the edit dialog and the photo uploader see it. */
 interface EditablePhoto extends UploaderPhoto {
@@ -70,10 +70,6 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
   private photoIdsFor: EditablePhoto[] | null = null;
   private photoIds: number[] = [];
 
-  private photoUrl(img: { image_url?: string; image_path?: string }): string {
-    return petImageUrl(img);
-  }
-
   /** Ids of the stored photos (same array until they change, for change detection). */
   get storedPhotoIds(): number[] {
     if (this.photoIdsFor !== this.existingImages) {
@@ -113,11 +109,9 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     if (same) return;
     const known = new Set(current.map(img => img.id));
     const kept = current.filter(img => byId.has(img.id!)).map(img => ({ ...img, is_primary: byId.get(img.id!)!.is_primary }));
-    const added = server.filter(img => !known.has(img.id)).map(img => ({ id: img.id, url: this.photoUrl(img), is_primary: img.is_primary }));
-    const next = [...kept, ...added];
+    const added = server.filter(img => !known.has(img.id)).map(img => ({ id: img.id, url: petImageUrl(img), is_primary: img.is_primary }));
     // The first upload to a pet without photos becomes its main photo on the server
-    const primary = next.find(img => img.is_primary);
-    this.existingImages = primary && next[0] !== primary ? [primary, ...next.filter(img => img !== primary)] : next;
+    this.existingImages = primaryFirst([...kept, ...added]);
     this.pet.images = fresh.images;
     this.pet.image_path = fresh.image_path;
     this.pet.image_url = fresh.image_url;
@@ -180,7 +174,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
         this.photoChanges++;
         const rotated = updatedPet.images?.find(img => img.id === image.id);
         if (rotated) {
-          const url = this.photoUrl(rotated);
+          const url = petImageUrl(rotated);
           this.existingImages = this.existingImages.map(img => img.id === image.id ? { ...img, url } : img);
         }
         // The file got a new name: keep the input pet in sync and refresh the list behind.
@@ -224,7 +218,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
         const byId = new Map(updatedImages.map((img: any) => [img.id, img]));
         this.existingImages = this.existingImages.map(img => {
           const fresh = byId.get(img.id);
-          return fresh ? { id: fresh.id, url: this.photoUrl(fresh), is_primary: fresh.is_primary } : img;
+          return fresh ? { id: fresh.id, url: petImageUrl(fresh), is_primary: fresh.is_primary } : img;
         });
         const first = this.existingImages[0];
         if (first?.id && !first.is_primary) {
@@ -315,7 +309,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     if (this.pet.images && this.pet.images.length > 0) {
       this.existingImages = petPhotosInOrder(this.pet).map(img => ({
         id: img.id,
-        url: this.photoUrl(img),
+        url: petImageUrl(img),
         is_primary: img.is_primary
       }));
     }
@@ -323,7 +317,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     else if (this.pet.image_path) {
       this.existingImages = [{
         id: null,
-        url: this.photoUrl({ image_url: this.pet.image_url, image_path: this.pet.image_path }),
+        url: petImageUrl({ image_url: this.pet.image_url, image_path: this.pet.image_path }),
         is_primary: true
       }];
     } else {
@@ -395,13 +389,6 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     return '';
   }
 
-  getImageUrl(imagePath: string | undefined): string {
-    if (!imagePath) return '';
-    
-    // Backend returns 'app/filename.png', just prepend storage URL
-    const apiHost = this.DataService.apiurl.replace('/api', '');
-    return `${apiHost}/storage/${imagePath}`;
-  }
 
 
 

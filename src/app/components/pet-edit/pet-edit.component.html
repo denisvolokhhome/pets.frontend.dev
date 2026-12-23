@@ -113,7 +113,7 @@
             [targetId]="pet.id"
             [subjectName]="pet.name"
             [photoIds]="storedPhotoIds"
-            [max]="MAX_PHOTOS"
+            [max]="MAX_PHOTOS - imageFiles.length"
             (refresh)="refreshPhotosFromPhone()"
           ></app-phone-photo-button>
         </app-photo-uploader>

@@ -55,6 +55,15 @@ describe('PhonePhotoButtonComponent', () => {
     expect(c.limitReached).toBeFalse();
   }));
 
+  it('counts photos picked in the form but not saved against the limit', fakeAsync(() => {
+    c.open();
+    c.max = 2;  // 5 minus 3 unsaved files
+    c.ngOnChanges({ max: new SimpleChange(5, 2, false) });
+    setIds([1, 2]);
+    expect(c.limitReached).toBeTrue();
+    expect(c.waiting).toBeFalse();
+  }));
+
   it('does nothing when the record is full', () => {
     c.photoIds = [1, 2, 3, 4, 5];
     c.open();
@@ -67,6 +76,7 @@ describe('PhonePhotoButtonComponent', () => {
     c.onDialogClosed();
     tick(PHONE_PHOTO_IDLE_MS + PHONE_PHOTO_POLL_MS * 2);
     expect(c.waiting).toBeFalse();
+    expect(c.idleStopped).toBeTrue();
     discardPeriodicTasks();
   }));
 

@@ -3,7 +3,8 @@ import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from 'src/environments/environment';
 import { photoCapturePath } from '../models/photo-capture';
-import { MAX_PET_PHOTOS, PhotoCaptureService, petImageUrl, petPhotosInOrder } from './photo-capture.service';
+import { PhotoCaptureService } from './photo-capture.service';
+import { MAX_PET_PHOTOS, petImageUrl, petPhotosInOrder } from '../utils/pet-photos';
 
 describe('photo capture', () => {
   it('builds the phone page path for a record', () => {

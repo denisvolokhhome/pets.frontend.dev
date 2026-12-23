@@ -4,6 +4,7 @@
     <i class="bi bi-phone" aria-hidden="true"></i>Upload from phone
   </button>
   <span class="ppb-aside" *ngIf="remaining === 0">Photo limit reached</span>
+  <span class="ppb-aside" *ngIf="remaining > 0 && idleStopped">Stopped waiting for photos from your phone</span>
 </div>
 
 <div class="ppb ppb--waiting" *ngIf="waiting" role="status">

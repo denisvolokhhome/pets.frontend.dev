@@ -8,7 +8,7 @@
 
 .ppc-card {
   background: var(--cream); border: 1px solid var(--n-200); border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(48, 38, 28, 0.08); padding: 2rem 1.25rem; margin-top: 1rem;
+  box-shadow: var(--shadow-md); padding: 2rem 1.25rem; margin-top: 1rem;
 }
 .ppc-center { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; }
 .ppc-wide { width: 100%; justify-content: center; gap: 0.5rem; }
@@ -69,15 +69,15 @@
   position: absolute; top: 0.5rem; right: 0.5rem; display: inline-flex; align-items: center; gap: 0.25rem;
   padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600;
 }
-.ppc-badge--ok { background: var(--success); color: white; }
+.ppc-badge--ok { background: var(--success); color: var(--cream); }
 .ppc-progress {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 0.625rem 0.75rem;
-  background: linear-gradient(to top, rgba(31, 26, 20, 0.7), rgba(31, 26, 20, 0));
-  color: white; display: flex; flex-direction: column; gap: 0.375rem;
+  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 70%, transparent), transparent);
+  color: var(--cream); display: flex; flex-direction: column; gap: 0.375rem;
 }
 .ppc-progress__label { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ppc-progress__track { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.35); overflow: hidden; }
-.ppc-progress__bar { display: block; height: 100%; background: white; transition: width 0.2s ease; }
+.ppc-progress__track { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--cream) 35%, transparent); overflow: hidden; }
+.ppc-progress__bar { display: block; height: 100%; background: var(--cream); transition: width 0.2s ease; }
 .ppc-fail { padding: 0.625rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .ppc-fail p { margin: 0; display: flex; gap: 0.375rem; align-items: flex-start; font-size: 0.875rem; color: var(--error); }
 .ppc-fail__actions { display: flex; gap: 0.5rem; justify-content: flex-end; }

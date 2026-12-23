@@ -20,8 +20,8 @@ const AUTO_CLOSE_MS = 2_500;
  * (the instant mobile switch). Render it with *ngIf while it should be open.
  *
  * A fresh code every 2 minutes while it's open and the tab is visible; it polls
- * the code's status, shows a confirmation once the phone is signed in, emits
- * `connected` and then closes itself (`closed`).
+ * the code's status, shows a confirmation once the phone is signed in and
+ * then closes itself (`closed`).
  *
  * The overlay is moved to <body> so a dialog opened from inside a modal isn't
  * clipped by it, and Escape closes only this dialog, not the modal under it.
@@ -42,8 +42,6 @@ export class PhoneQrDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   @Input() usedTitle = 'Signed in on your phone';
   @Input() usedText = 'You can keep working here too.';
   @Input() alreadyText = 'Your phone was already using this account, so it just opened the page.';
-  /** The phone signed in (or already was) and opened the page. */
-  @Output() connected = new EventEmitter<'used' | 'already'>();
   @Output() closed = new EventEmitter<void>();
 
   @ViewChild('dialogTitle') dialogTitle?: ElementRef<HTMLElement>;
@@ -187,7 +185,6 @@ export class PhoneQrDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     if (status === 'used' || status === 'already_signed_in') {
       this.stopCodeTimers();
       this.state = status === 'used' ? 'used' : 'already';
-      this.connected.emit(this.state);
       this.cdr.markForCheck();
       this.clearCloseTimer();
       this.closeTimer = setTimeout(() => this.zone.run(() => this.close()), AUTO_CLOSE_MS);
