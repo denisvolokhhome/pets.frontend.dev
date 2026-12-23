@@ -17,3 +17,17 @@ describe('MapComponent.markerLabel (BR-08)', () => {
     expect(label).toBe('Blue Ridge Labs, Labrador Retriever, Golden Retriever, about 27 mi away');
   });
 });
+
+describe('MapComponent.clusterIcon', () => {
+  it('is one size per count range', () => {
+    expect([2, 9, 10, 99, 100, 2500].map(MapComponent.clusterSize)).toEqual([40, 40, 48, 48, 56, 56]);
+  });
+
+  it('is a square icon anchored at its centre, holding the count in a disc', () => {
+    const icon = MapComponent.clusterIcon(12);
+    expect(icon.options.iconSize).toEqual([48, 48]);
+    expect(icon.options.iconAnchor).toBeUndefined(); // Leaflet centres it
+    expect(icon.options.className).toBe('breedly-cluster');
+    expect(icon.options.html).toBe('<div class="breedly-cluster__disc"><span>12</span></div>');
+  });
+});
