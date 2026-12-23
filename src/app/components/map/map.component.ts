@@ -58,6 +58,25 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
     });
   }
 
+  /**
+   * Cluster badge: one round disc, the count centred in it, one size per count range.
+   * The element is exactly iconSize and anchored at its centre (Leaflet's default), so the
+   * disc sits on the clustered point; the CSS keeps global button rules off it.
+   */
+  static clusterIcon(count: number): L.DivIcon {
+    const size = MapComponent.clusterSize(count);
+    return L.divIcon({
+      className: 'breedly-cluster',
+      html: `<div class="breedly-cluster__disc"><span>${count}</span></div>`,
+      iconSize: [size, size]
+    });
+  }
+
+  /** Badge diameter in px: 40 for 2–9 breeders, 48 for 10–99, 56 for 100 and more. */
+  static clusterSize(count: number): number {
+    return count < 10 ? 40 : count < 100 ? 48 : 56;
+  }
+
   /** Contact goes on every breeder's popup but the signed-in user's own. */
   showContactFor(breederUserId: string): boolean {
     return this.showContact && breederUserId !== this.ownUserId;
@@ -176,10 +195,15 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
       maxClusterRadius: 80,
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,
-      zoomToBoundsOnClick: true
+      zoomToBoundsOnClick: true,
+      iconCreateFunction: cluster => MapComponent.clusterIcon(cluster.getChildCount())
     });
 
     this.map.addLayer(this.markerClusterGroup);
+
+    // A spiderfied cluster's markers fan out around its spot: hide the badge there instead
+    // of markercluster's faded copy, so nothing sits under the legs. Unspiderfy shows it again.
+    this.markerClusterGroup.on('spiderfied', (e: L.MarkerClusterSpiderfyEvent) => e.cluster.setOpacity(0));
 
     // Markers and clusters are keyboard buttons (Leaflet gives them role="button"): give
     // each one a name when it is drawn, since clusters are created and dropped on zoom.

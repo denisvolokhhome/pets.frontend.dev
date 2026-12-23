@@ -149,20 +149,87 @@
   letter-spacing: 0.025em;
 }
 
-/* Fix Leaflet marker icon paths */
-:host ::ng-deep .leaflet-marker-icon {
+/* Zoom buttons: Leaflet names them (role="button" + aria-label), so the global 48px
+   touch-target rule with its 12px padding pushed the +/− glyphs off centre. Give them one
+   44px square with the glyph centred instead. */
+:host ::ng-deep .leaflet-container .leaflet-control-zoom a {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+
+/* Markers and clusters keep the size Leaflet anchors them at. Leaflet gives them
+   role="button" and the map names them (aria-label), so the global touch-target rule for
+   [role="button"][aria-label] (48px minimum, 12px padding) would otherwise stretch them
+   off their anchor: that turned the cluster into a rounded square with its number circle
+   pushed to one corner. The touch target comes back as an invisible hit area of at least
+   44px, centred on the icon, so the visible badge keeps its size. */
+:host ::ng-deep .leaflet-container .leaflet-marker-icon {
   background: transparent;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
 }
 
-/* Cluster styling */
-:host ::ng-deep .marker-cluster {
-  background-color: rgba(44, 95, 138, 0.6);
+:host ::ng-deep .leaflet-container .leaflet-marker-icon::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
-:host ::ng-deep .marker-cluster div {
-  background-color: rgba(44, 95, 138, 0.8);
-  color: white;
-  font-weight: bold;
+/* The pill sits on the marker's anchor (bottom centre) however many kinds it shows */
+:host ::ng-deep .leaflet-container .animal-kind-marker {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* Cluster badge: one round clay disc, white ring, count centred */
+:host ::ng-deep .breedly-cluster__disc {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--clay);
+  border: 3px solid var(--cream);
+  box-shadow: 0 2px 8px rgba(48, 38, 28, 0.3);
+  color: var(--cream);
+  font-family: var(--font-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+/* Hover only where there is a pointer: on touch it would stick after a tap */
+@media (hover: hover) {
+  :host ::ng-deep .breedly-cluster:hover .breedly-cluster__disc {
+    background: var(--clay-hover);
+    transform: scale(1.08);
+  }
+}
+
+/* Keyboard focus: the ring goes on the disc (harbor, as the clay disc hides a clay ring) */
+:host ::ng-deep .breedly-cluster:focus-visible {
+  outline: none;
+}
+
+:host ::ng-deep .breedly-cluster:focus-visible .breedly-cluster__disc {
+  background: var(--clay-hover);
+  transform: scale(1.08);
+  outline: 2px solid var(--harbor);
+  outline-offset: 2px;
 }
 
 /* Mobile-specific map controls */
@@ -171,11 +238,7 @@
     min-height: 300px;
   }
 
-  /* Larger touch targets for map controls on mobile */
   :host ::ng-deep .leaflet-control-zoom a {
-    width: 44px;
-    height: 44px;
-    line-height: 44px;
     font-size: 20px;
   }
 
@@ -235,6 +298,10 @@
 @media (prefers-reduced-motion: reduce) {
   :host ::ng-deep .marker-bounce {
     animation: none;
+  }
+
+  :host ::ng-deep .breedly-cluster__disc {
+    transition: none;
   }
 
   :host ::ng-deep .leaflet-zoom-anim .leaflet-zoom-animated {
