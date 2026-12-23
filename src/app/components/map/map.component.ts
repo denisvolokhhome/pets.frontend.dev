@@ -201,6 +201,10 @@ export class MapComponent implements OnInit, AfterViewInit, OnDestroy, OnChanges
 
     this.map.addLayer(this.markerClusterGroup);
 
+    // A spiderfied cluster's markers fan out around its spot: hide the badge there instead
+    // of markercluster's faded copy, so nothing sits under the legs. Unspiderfy shows it again.
+    this.markerClusterGroup.on('spiderfied', (e: L.MarkerClusterSpiderfyEvent) => e.cluster.setOpacity(0));
+
     // Markers and clusters are keyboard buttons (Leaflet gives them role="button"): give
     // each one a name when it is drawn, since clusters are created and dropped on zoom.
     this.map.on('layeradd', (e: L.LayerEvent) => this.labelLayer(e.layer));
