@@ -59,6 +59,7 @@ import { RefundPolicyComponent } from './components/refund-policy/refund-policy.
 import { LitterPublicComponent } from './components/litter-public/litter-public.component';
 import { MobileSigninComponent } from './components/mobile-signin/mobile-signin.component';
 import { MOBILE_SIGNIN_PATH } from './models/mobile-signin';
+import { PhonePhotoCaptureComponent } from './components/phone-photo-capture/phone-photo-capture.component';
 import { BreederCalendarComponent } from './components/breeder-calendar/breeder-calendar.component';
 
 const routes: Routes = [
@@ -106,6 +107,8 @@ const routes: Routes = [
   { path: 'logout', component: LogoutComponent, title: 'Signing out' },
   { path: 'user', component: UserComponent, title: 'Profile', canActivate: [AuthGuard] },
   { path: 'pets', component: PetsComponent, title: 'Pets', canActivate: [BreederGuard] },
+  // "Upload from phone": the camera page a QR code on the desktop opens (see models/photo-capture.ts)
+  { path: 'pets/:id/photos/capture', component: PhonePhotoCaptureComponent, title: 'Add photos', canActivate: [BreederGuard], data: { photoCaptureKind: 'pet' } },
   { path: 'breedings', component: BreedingsComponent, title: 'Breedings', canActivate: [BreederGuard] },
   { path: 'breeding/:id', component: BreedingDetailComponent, title: 'Breeding', canActivate: [BreederGuard] },
   { path: 'breeding/:id/weights', component: WeightLogComponent, title: 'Weight log', canActivate: [BreederGuard] },

@@ -1,11 +1,4 @@
-:host { display: inline-flex; }
-
-/* Shared header-icon-btn owns the circular target. */
-.ms-trigger { font-size: 1.2rem; }
-
-/* Desktop only: on a phone you're already on the phone */
-@media (max-width: 768px) { :host { display: none; } }
-
+/* "Continue on your phone" style QR dialog (moved to <body> by the component). */
 .ms-overlay {
   position: fixed; inset: 0; z-index: 10000;
   display: flex; align-items: center; justify-content: center; padding: 1rem;

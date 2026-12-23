@@ -1,0 +1,35 @@
+<div class="ppb" *ngIf="!waiting && !limitReached">
+  <button #trigger type="button" class="ui-btn ui-btn--secondary ui-btn--sm ppb-btn" aria-haspopup="dialog"
+          [disabled]="remaining === 0" [attr.title]="remaining === 0 ? 'Photo limit reached' : null" (click)="open()">
+    <i class="bi bi-phone" aria-hidden="true"></i>Upload from phone
+  </button>
+  <span class="ppb-aside" *ngIf="remaining === 0">Photo limit reached</span>
+</div>
+
+<div class="ppb ppb--waiting" *ngIf="waiting" role="status">
+  <span class="ppb-spinner" aria-hidden="true"></span>
+  <span class="ppb-text">
+    <ng-container *ngIf="received === 0">Waiting for photos from your phone…</ng-container>
+    <ng-container *ngIf="received > 0">{{ received }} {{ received === 1 ? 'photo' : 'photos' }} received · waiting…</ng-container>
+  </span>
+  <span class="ppb-actions">
+    <button type="button" class="ui-link ppb-link" (click)="open()" *ngIf="!dialogOpen">Show code</button>
+    <button type="button" class="ui-link ppb-link" (click)="stop()">Stop</button>
+  </span>
+</div>
+
+<div class="ppb ppb--done" *ngIf="limitReached" role="status">
+  <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+  <span class="ppb-text">{{ received > 0 ? received + ' from your phone · ' : '' }}photo limit reached</span>
+</div>
+
+<app-phone-qr-dialog
+  *ngIf="dialogOpen"
+  heading="Add photos from your phone"
+  [targetPath]="targetPath"
+  [continueText]="continueText"
+  usedTitle="Phone connected"
+  usedText="Take photos on your phone — they appear here as they upload."
+  alreadyText="Your phone opened the camera. Photos you take appear here as they upload."
+  (closed)="onDialogClosed()"
+></app-phone-qr-dialog>

@@ -159,6 +159,8 @@
     <ng-container *ngIf="existing.length > 0 && files.length > 0"> New photos are uploaded when you save.</ng-container>
   </p>
   <p *ngIf="notice" class="pu-notice" role="status">{{ notice }}</p>
+  <!-- Extra ways in from the form, e.g. <app-phone-photo-button> -->
+  <ng-content></ng-content>
 
   <input
     #galleryInput

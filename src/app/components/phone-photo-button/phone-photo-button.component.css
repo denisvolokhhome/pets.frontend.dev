@@ -1,0 +1,27 @@
+:host { display: block; margin-top: 0.5rem; }
+
+/* On a phone you can shoot in the form itself */
+@media (hover: none) and (pointer: coarse) { :host { display: none; } }
+
+.ppb { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; min-height: 2.25rem; }
+.ppb-btn { gap: 0.375rem; }
+.ppb-btn i { font-size: 1rem; }
+.ppb-aside { font-size: 0.8125rem; color: var(--stone); }
+
+.ppb--waiting, .ppb--done {
+  flex-wrap: nowrap; padding: 0.5rem 0.75rem; border-radius: 10px; font-size: 0.875rem; color: var(--ink);
+}
+.ppb--waiting { background: var(--mist-softer); border: 1px solid var(--mist); }
+.ppb--done { background: var(--success-soft); }
+.ppb--done i { color: var(--success); }
+.ppb-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppb-actions { display: inline-flex; flex: none; gap: 0.75rem; }
+.ppb-link { font-size: 0.875rem; color: var(--harbor); }
+
+.ppb-spinner {
+  width: 16px; height: 16px; flex: none; border-radius: 50%;
+  border: 2px solid var(--n-200); border-top-color: var(--clay);
+  animation: ppb-spin 0.8s linear infinite;
+}
+@keyframes ppb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ppb-spinner { animation: none; } }

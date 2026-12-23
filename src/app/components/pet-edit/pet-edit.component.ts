@@ -1,4 +1,5 @@
-import { Component, Input, OnInit, OnChanges, SimpleChanges, Output, EventEmitter, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, OnInit, OnChanges, OnDestroy, SimpleChanges, Output, EventEmitter, ChangeDetectorRef } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { IBreed } from 'src/app/models/breed';
 import { ILocation } from 'src/app/models/location';
@@ -10,6 +11,7 @@ import { DatePipe } from '@angular/common';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { UploaderPhoto } from '../photo-uploader/photo-uploader.component';
+import { MAX_PET_PHOTOS, petImageUrl, petPhotosInOrder } from 'src/app/services/photo-capture.service';
 
 /** A stored pet photo as the edit dialog and the photo uploader see it. */
 interface EditablePhoto extends UploaderPhoto {
@@ -23,7 +25,7 @@ interface EditablePhoto extends UploaderPhoto {
   templateUrl: './pet-edit.component.html',
   styleUrls: ['./pet-edit.component.css']
 })
-export class PetEditComponent implements OnInit, OnChanges {
+export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
 
   constructor(
     private toastService: ToastService,
@@ -55,22 +57,80 @@ export class PetEditComponent implements OnInit, OnChanges {
   isSaving = false;
   /** True while a photo reorder request is in flight; blocks overlapping reorders. */
   isReordering = false;
-  readonly MAX_PHOTOS = 5;
-
-  /** Stored photos in display order: the main (primary) photo first. */
-  private toDisplayOrder(images: EditablePhoto[]): EditablePhoto[] {
-    const primary = images.find(img => img.is_primary);
-    return primary ? [primary, ...images.filter(img => img !== primary)] : images;
-  }
+  readonly MAX_PHOTOS = MAX_PET_PHOTOS;
+  /** The dialog is open ("Upload from phone" waits for photos only then). */
+  modalOpen = false;
+  private modalSub?: Subscription;
+  private phoneRefreshSub?: Subscription;
+  /**
+   * Bumped by every change to the stored photos made here, so a phone refresh
+   * that started before it can't bring back a deleted photo or an old order.
+   */
+  private photoChanges = 0;
+  private photoIdsFor: EditablePhoto[] | null = null;
+  private photoIds: number[] = [];
 
   private photoUrl(img: { image_url?: string; image_path?: string }): string {
-    return img.image_url ? `${this.DataService.apiurl.replace('/api', '')}${img.image_url}` : this.getImageUrl(img.image_path);
+    return petImageUrl(img);
+  }
+
+  /** Ids of the stored photos (same array until they change, for change detection). */
+  get storedPhotoIds(): number[] {
+    if (this.photoIdsFor !== this.existingImages) {
+      this.photoIdsFor = this.existingImages;
+      this.photoIds = this.existingImages.map(img => img.id).filter((id): id is number => id !== null);
+    }
+    return this.photoIds;
+  }
+
+  private get photosBusy(): boolean {
+    return this.isReordering || this.isSettingPrimary || this.rotatingImageId !== null;
+  }
+
+  /** "Upload from phone" is waiting: pick up photos the phone has uploaded since. */
+  refreshPhotosFromPhone(): void {
+    if (!this.pet?.id || this.photosBusy || (this.phoneRefreshSub && !this.phoneRefreshSub.closed)) return;
+    const changes = this.photoChanges;
+    const petId = this.pet.id;
+    this.phoneRefreshSub = this.DataService.getPet(petId).subscribe({
+      next: fresh => {
+        if (changes !== this.photoChanges || this.photosBusy || this.pet?.id !== petId) return;
+        this.mergeStoredPhotos(fresh);
+      },
+      error: () => { /* transient; the next tick tries again */ },
+    });
+  }
+
+  /**
+   * Takes photos added elsewhere (the phone) into the list without disturbing it:
+   * the order on screen stays, new photos go to the end, gone ones drop out.
+   */
+  mergeStoredPhotos(fresh: IPet): void {
+    const server = petPhotosInOrder(fresh);
+    const byId = new Map(server.map(img => [img.id, img]));
+    const current = this.existingImages.filter(img => img.id !== null);
+    const same = current.length === server.length && current.every(img => byId.has(img.id!));
+    if (same) return;
+    const known = new Set(current.map(img => img.id));
+    const kept = current.filter(img => byId.has(img.id!)).map(img => ({ ...img, is_primary: byId.get(img.id!)!.is_primary }));
+    const added = server.filter(img => !known.has(img.id)).map(img => ({ id: img.id, url: this.photoUrl(img), is_primary: img.is_primary }));
+    const next = [...kept, ...added];
+    // The first upload to a pet without photos becomes its main photo on the server
+    const primary = next.find(img => img.is_primary);
+    this.existingImages = primary && next[0] !== primary ? [primary, ...next.filter(img => img !== primary)] : next;
+    this.pet.images = fresh.images;
+    this.pet.image_path = fresh.image_path;
+    this.pet.image_url = fresh.image_url;
+    this.petUpdated.emit();
+    this.cdr.detectChanges();
   }
 
   async removeExistingImage(imageId: number): Promise<void> {
     if (await this.confirmService.confirm({ title: 'Delete photo?', message: 'This photo will be permanently removed.', confirmText: 'Delete', danger: true })) {
+      this.photoChanges++;
       this.DataService.deletePetImage(this.pet.id, imageId).subscribe({
         next: () => {
+          this.photoChanges++;
           // Remove from local array
           this.existingImages = this.existingImages.filter(img => img.id !== imageId);
           this.cdr.detectChanges();
@@ -89,8 +149,10 @@ export class PetEditComponent implements OnInit, OnChanges {
     if (!this.pet || !image.id) return;
 
     this.isSettingPrimary = true;
+    this.photoChanges++;
     this.DataService.setPrimaryPetImage(this.pet.id, image.id).subscribe({
       next: () => {
+        this.photoChanges++;
         this.isSettingPrimary = false;
         // Update local state
         this.existingImages = this.existingImages.map(img => ({
@@ -112,8 +174,10 @@ export class PetEditComponent implements OnInit, OnChanges {
   rotateImage(image: EditablePhoto): void {
     if (!this.pet || !image.id || this.rotatingImageId !== null) return;
     this.rotatingImageId = image.id;
+    this.photoChanges++;
     this.DataService.rotatePetImage(this.pet.id, image.id, 90).subscribe({
       next: (updatedPet: IPet) => {
+        this.photoChanges++;
         const rotated = updatedPet.images?.find(img => img.id === image.id);
         if (rotated) {
           const url = this.photoUrl(rotated);
@@ -151,8 +215,10 @@ export class PetEditComponent implements OnInit, OnChanges {
 
     const imageIds = this.existingImages.map(img => img.id).filter(id => id !== null);
     this.isReordering = true;
+    this.photoChanges++;
     this.DataService.reorderPetImages(this.pet.id, imageIds).subscribe({
       next: (updatedImages: any[]) => {
+        this.photoChanges++;
         this.isReordering = false;
         // Keep the order we asked for; take the URLs and primary flag from the server.
         const byId = new Map(updatedImages.map((img: any) => [img.id, img]));
@@ -180,6 +246,7 @@ export class PetEditComponent implements OnInit, OnChanges {
 
   reloadPetData(): void {
     // Reload the pet to get updated images
+    this.photoChanges++;
     this.DataService.getPet(this.pet.id).subscribe({
       next: (updatedPet) => {
         this.pet = updatedPet;
@@ -209,6 +276,8 @@ export class PetEditComponent implements OnInit, OnChanges {
   }
 
   ngOnInit(): void {
+    this.modalSub = this.modalService.getModalState('editPetModal').subscribe(open => this.modalOpen = open);
+
     this.DataService.getBreeds().subscribe(breeds => {
       this.breeds = breeds;
       this.filteredBreeds = breeds;
@@ -234,16 +303,21 @@ export class PetEditComponent implements OnInit, OnChanges {
     }
   }
 
+  ngOnDestroy(): void {
+    this.modalSub?.unsubscribe();
+    this.phoneRefreshSub?.unsubscribe();
+  }
+
   loadExistingImages(): void {
     if (!this.pet) return;
 
     // Load images from the images array (new multi-image support)
     if (this.pet.images && this.pet.images.length > 0) {
-      this.existingImages = this.toDisplayOrder(this.pet.images.map(img => ({
+      this.existingImages = petPhotosInOrder(this.pet).map(img => ({
         id: img.id,
         url: this.photoUrl(img),
         is_primary: img.is_primary
-      })));
+      }));
     }
     // Fallback to legacy single image field (can't be changed here: no id)
     else if (this.pet.image_path) {
