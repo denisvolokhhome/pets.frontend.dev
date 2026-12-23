@@ -1,4 +1,4 @@
-<div class="ms-overlay" (click)="close()" (keydown.escape)="onDialogEscape($event)">
+<div class="ms-overlay" (click)="close()">
   <div class="ms-dialog" role="dialog" aria-modal="true" aria-labelledby="ms-title" (click)="$event.stopPropagation()">
     <div class="ms-head">
       <h3 id="ms-title" #dialogTitle tabindex="-1">{{ heading }}</h3>

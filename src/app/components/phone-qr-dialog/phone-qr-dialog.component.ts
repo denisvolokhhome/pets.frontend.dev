@@ -76,6 +76,7 @@ export class PhoneQrDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngOnInit(): void {
+    window.addEventListener('keydown', this.escapeListener, true);
     this.resumeOrGenerate();
   }
 
@@ -94,18 +95,17 @@ export class PhoneQrDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     this.closed.emit();
   }
 
-  /** Escape inside the dialog: close it and keep the key from the modal underneath. */
-  onDialogEscape(event: Event): void {
+  /**
+   * Escape, wherever focus is: close this dialog and keep the key from the modal
+   * underneath. Listens on window in the capture phase, so it runs before the
+   * modal's own document listener whatever the order they were added in.
+   */
+  private readonly escapeListener = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || !this.open) return;
     event.stopPropagation();
     event.preventDefault();
     this.close();
-  }
-
-  /** Escape with focus outside the dialog. */
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event: KeyboardEvent): void {
-    if (!event.defaultPrevented) this.close();
-  }
+  };
 
   /** No codes are created while nobody can see them. */
   @HostListener('document:visibilitychange')
@@ -216,6 +216,7 @@ export class PhoneQrDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('keydown', this.escapeListener, true);
     this.open = false;
     this.stopCodeTimers();
     this.clearCloseTimer();

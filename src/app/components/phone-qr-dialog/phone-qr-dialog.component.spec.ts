@@ -37,15 +37,17 @@ describe('PhoneQrDialogComponent', () => {
     discardPeriodicTasks();
   }));
 
-  it('Escape in the dialog closes it and stops the key there', () => {
+  it('Escape closes it once and never reaches the modal underneath', () => {
     let closed = 0;
+    let modalSaw = 0;
+    const modalListener = () => modalSaw++;
+    document.addEventListener('keydown', modalListener);  // like the modal's document listener
     c.closed.subscribe(() => closed++);
-    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
-    spyOn(event, 'stopPropagation');
-    c.onDialogEscape(event);
-    expect(event.stopPropagation).toHaveBeenCalled();
+    c.ngOnInit();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    document.removeEventListener('keydown', modalListener);
     expect(closed).toBe(1);
-    c.onEscape(new KeyboardEvent('keydown'));
-    expect(closed).toBe(1);  // only once
+    expect(modalSaw).toBe(1);  // the second Escape, after the dialog closed, is the modal's
   });
 });
