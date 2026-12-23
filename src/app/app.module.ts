@@ -82,6 +82,7 @@ import { PhotoUploaderComponent } from './components/photo-uploader/photo-upload
 import { LitterApplicationsComponent } from './components/litter-applications/litter-applications.component';
 import { LitterApplicationsToggleComponent } from './components/litter-applications/litter-applications-toggle.component';
 import { MobileSwitchComponent } from './components/mobile-switch/mobile-switch.component';
+import { PhonePhotoButtonComponent } from './components/phone-photo-button/phone-photo-button.component';
 import { OffspringGridComponent } from './components/offspring-grid/offspring-grid.component';
 import { BreederOffspringModalComponent } from './components/breeder-offspring-modal/breeder-offspring-modal.component';
 import { OffspringGroupsComponent } from './components/offspring-groups/offspring-groups.component';
@@ -222,6 +223,7 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     LitterApplicationsComponent,
     LitterApplicationsToggleComponent,
     MobileSwitchComponent,
+    PhonePhotoButtonComponent,
     AppRoutingModule,
     FormsModule,
     DragDropModule,

@@ -106,7 +106,17 @@
           (filesChange)="imageFiles = $event"
           [max]="MAX_PHOTOS"
           label="Photos"
-        ></app-photo-uploader>
+        >
+          <app-phone-photo-button
+            *ngIf="modalOpen && pet?.id"
+            kind="pet"
+            [targetId]="pet.id"
+            [subjectName]="pet.name"
+            [photoIds]="storedPhotoIds"
+            [max]="MAX_PHOTOS - imageFiles.length"
+            (refresh)="syncStoredPhotos()"
+          ></app-phone-photo-button>
+        </app-photo-uploader>
       </section>
 
       <section class="ui-form-section ui-form-split__more" aria-labelledby="pet-edit-about">
