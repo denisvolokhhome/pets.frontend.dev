@@ -56,11 +56,13 @@ interface MockState {
   /** Next upload responses (status), consumed in order; default 200. */
   uploadPlan: number[];
   uploadDelayMs: number;
+  /** Image order/primary calls from Edit Pet, as the backend would see them. */
+  orderCalls: { path: string; body: { image_ids: number[] } | null; status: number }[];
 }
 
 async function mockApi(page: Page, init: Partial<MockState> = {}): Promise<MockState> {
   const state: MockState = {
-    pet: makePet(1), petStatus: 200, codeStatus: 'pending', codeTargets: [], uploads: 0, uploadPlan: [], uploadDelayMs: 0,
+    pet: makePet(1), petStatus: 200, codeStatus: 'pending', codeTargets: [], uploads: 0, uploadPlan: [], uploadDelayMs: 0, orderCalls: [],
     ...init,
   };
   await page.addInitScript(() => localStorage.setItem('id_token', 'fake-jwt-token-for-testing'));
@@ -96,6 +98,25 @@ async function mockApi(page: Page, init: Partial<MockState> = {}): Promise<MockS
       return json(route, { id: 'c-1', url: 'http://localhost:4310/m#test-code', expires_at: '2030-01-01T00:00:00Z', expires_in: 120 }, 201);
     }
     if (path === '/api/auth/mobile-signin/codes/c-1/status') return json(route, { status: state.codeStatus });
+    // Like the backend: reorder takes exactly the pet's photo ids and makes the first one main
+    if (path === '/api/pets/p-1/images/reorder' && method === 'PUT') {
+      const ids: number[] = req.postDataJSON().image_ids;
+      const petIds = state.pet.images.map(i => i.id);
+      const isExactSet = ids.length === petIds.length && new Set(ids).size === ids.length && ids.every(id => petIds.includes(id));
+      state.orderCalls.push({ path, body: { image_ids: ids }, status: isExactSet ? 200 : 400 });
+      if (!isExactSet) return json(route, { detail: 'image_ids must list every photo of this pet exactly once' }, 400);
+      state.pet.images = ids.map((id, i) => ({ ...state.pet.images.find(x => x.id === id)!, display_order: i, is_primary: i === 0 }));
+      return json(route, state.pet.images);
+    }
+    const primaryMatch = /^\/api\/pets\/p-1\/image\/(\d+)\/primary$/.exec(path);
+    if (primaryMatch && method === 'PUT') {
+      const id = Number(primaryMatch[1]);
+      const found = state.pet.images.find(i => i.id === id);
+      state.orderCalls.push({ path, body: null, status: found ? 200 : 404 });
+      if (!found) return json(route, { detail: 'Image not found' }, 404);
+      state.pet.images.forEach(i => i.is_primary = i.id === id);
+      return json(route, found);
+    }
     if (path === '/api/breeds') return json(route, [{ id: 1, name: 'Afghan Hound', kind: 'dog' }]);
     if (path === '/api/locations') return json(route, [{ id: 1, name: 'Main location', is_default: true }]);
     return json(route, []);
@@ -157,6 +178,59 @@ test.describe('Upload from phone: desktop (Edit Pet)', () => {
     state.pet.images.push(img(104, 4, false), img(105, 5, false));
     await expect(uploader.locator('.ppb--done')).toContainText('photo limit reached', { timeout: 8000 });
     await expect(uploader.locator('.pu-count')).toHaveText('5/5');
+  });
+
+  test('photos that arrived by polling: no automatic reorder; make main and keyboard reorder work', async ({ page }) => {
+    const state = await mockApi(page);
+    await page.goto('/pets');
+    await page.locator('button[aria-label="Edit pet"]:visible').first().click();
+    const uploader = page.locator('app-pet-edit app-photo-uploader');
+    await uploader.getByRole('button', { name: 'Upload from phone' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add photos from your phone' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('app-pet-edit form')).toBeVisible();
+
+    state.pet.images.push(img(102, 2, false));
+    await expect(uploader.locator('.pu-thumb')).toHaveCount(2, { timeout: 8000 });
+    // Let a few more polls merge the same list
+    await page.waitForTimeout(3500);
+    expect(state.orderCalls).toEqual([]);
+
+    // Make the photo from the phone the main one
+    await uploader.getByRole('button', { name: 'Make photo 2 the main photo' }).click();
+    await expect(uploader.locator('.pu-thumb--main img')).toHaveAttribute('src', /p2\.png/);
+    await expect.poll(() => state.orderCalls.length).toBe(1);
+    expect(state.orderCalls[0]).toEqual({ path: '/api/pets/p-1/images/reorder', body: { image_ids: [102, 101] }, status: 200 });
+
+    // Another photo arrives, then a keyboard reorder moves it first
+    state.pet.images.push(img(103, 3, false));
+    await expect(uploader.locator('.pu-thumb')).toHaveCount(3, { timeout: 8000 });
+    await uploader.locator('.pu-thumb').nth(2).focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect.poll(() => state.orderCalls.length).toBe(2);
+    await expect(uploader.locator('.pu-grid--busy')).toHaveCount(0);
+    await expect(uploader.locator('.pu-thumb').nth(1).locator('img')).toHaveAttribute('src', /p3\.png/);
+    await expect(uploader.locator('.pu-thumb').nth(1)).toBeFocused();  // the uploader keeps focus on the moved photo
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect.poll(() => state.orderCalls.filter(c => c.status === 200).length).toBe(3);
+    expect(state.orderCalls.every(c => c.status === 200)).toBe(true);
+    await expect(uploader.locator('.pu-thumb--main img')).toHaveAttribute('src', /p3\.png/);
+    await expect(page.getByText('Failed to reorder images')).toHaveCount(0);
+  });
+
+  test('a reorder that misses a just-uploaded photo fails once, then the list catches up and works', async ({ page }) => {
+    const state = await mockApi(page, { pet: makePet(2) });
+    await page.goto('/pets');
+    await page.locator('button[aria-label="Edit pet"]:visible').first().click();
+    const uploader = page.locator('app-pet-edit app-photo-uploader');
+    await expect(uploader.locator('.pu-thumb')).toHaveCount(2);
+    state.pet.images.push(img(103, 3, false));  // landed on the server, not polled yet
+    await uploader.getByRole('button', { name: 'Make photo 2 the main photo' }).click();
+    await expect(page.getByText('Failed to reorder images')).toHaveCount(1);
+    await expect(uploader.locator('.pu-thumb')).toHaveCount(3);
+    await uploader.getByRole('button', { name: 'Make photo 2 the main photo' }).click();
+    await expect.poll(() => state.orderCalls.map(c => c.status)).toEqual([400, 200]);
+    expect(state.orderCalls[1].body).toEqual({ image_ids: [102, 101, 103] });
   });
 
   test('Escape closes only the QR dialog; Stop ends waiting; full pet disables the button', async ({ page }) => {

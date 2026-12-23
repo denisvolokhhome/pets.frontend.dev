@@ -83,8 +83,11 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     return this.isReordering || this.isSettingPrimary || this.rotatingImageId !== null;
   }
 
-  /** "Upload from phone" is waiting: pick up photos the phone has uploaded since. */
-  refreshPhotosFromPhone(): void {
+  /**
+   * Picks up photos stored elsewhere since the list was loaded (the phone, while
+   * "Upload from phone" waits; or after a failed reorder). Never reorders anything.
+   */
+  syncStoredPhotos(): void {
     if (!this.pet?.id || this.photosBusy || (this.phoneRefreshSub && !this.phoneRefreshSub.closed)) return;
     const changes = this.photoChanges;
     const petId = this.pet.id;
@@ -234,6 +237,11 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
         console.error('Error reordering images:', error);
         this.toastService.error('Failed to reorder images. Please try again.');
         this.cdr.detectChanges();
+        // The server takes only the pet's exact photo set: a photo from the phone may
+        // have landed since the last refresh. Catch up now (a poll already in flight
+        // started before the reorder and would be thrown away) so the next try sends it too.
+        this.phoneRefreshSub?.unsubscribe();
+        this.syncStoredPhotos();
       }
     });
   }

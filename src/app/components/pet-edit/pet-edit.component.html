@@ -114,7 +114,7 @@
             [subjectName]="pet.name"
             [photoIds]="storedPhotoIds"
             [max]="MAX_PHOTOS - imageFiles.length"
-            (refresh)="refreshPhotosFromPhone()"
+            (refresh)="syncStoredPhotos()"
           ></app-phone-photo-button>
         </app-photo-uploader>
       </section>
