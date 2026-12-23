@@ -160,7 +160,7 @@
               <th pSortableColumn="status">Status <p-sortIcon field="status"></p-sortIcon></th>
               <th pSortableColumn="due_date">Due <p-sortIcon field="due_date"></p-sortIcon></th>
               <th pSortableColumn="created_at">Created <p-sortIcon field="created_at"></p-sortIcon></th>
-              <th pFrozenColumn [frozen]="true" alignFrozen="right" style="width: 6.5rem; text-align: right">Actions</th>
+              <th pFrozenColumn [frozen]="true" alignFrozen="right" class="actions-col" style="text-align: right">Actions</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-breeding>
@@ -196,8 +196,24 @@
                   Updated {{ formatDate(breeding.updated_at) }}
                 </span>
               </td>
-              <td pFrozenColumn [frozen]="true" alignFrozen="right" style="text-align: right">
-                <div class="ui-row-actions">
+              <td pFrozenColumn [frozen]="true" alignFrozen="right" class="actions-col" style="text-align: right">
+                <div class="ui-row-actions breeding-actions">
+                  <button type="button" class="ui-icon-btn" (click)="viewBreeding(breeding)"
+                          title="View breeding" aria-label="View breeding" data-testid="view-breeding">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="ui-icon-btn" (click)="openWeightLog(breeding)"
+                          title="Weight log" aria-label="Open weight log" data-testid="open-weight-log">
+                    <!-- Scale with a dial: Bootstrap Icons has no scale or weight glyph -->
+                    <svg class="weight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M5 4h14"></path>
+                      <path d="M12 4v4"></path>
+                      <rect x="3" y="8" width="18" height="13" rx="3"></rect>
+                      <circle cx="12" cy="14.5" r="3.5"></circle>
+                      <path d="M12 14.5l1.75-1.75"></path>
+                    </svg>
+                  </button>
                   <button type="button" class="ui-icon-btn" (click)="updateBreeding(breeding)"
                           title="Edit" aria-label="Edit breeding"
                           [disabled]="breeding.status === BreedingStatus.Voided || isVoiding[breeding.id]">

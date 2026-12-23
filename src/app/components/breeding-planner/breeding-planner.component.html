@@ -39,15 +39,16 @@
       </div>
     </div>
 
-    <!-- Empty state -->
-    <div class="planner-empty" *ngIf="!hasMatings">
-      <p>Log a mating to get a due date and reminders.</p>
-    </div>
-
     <!-- Matings -->
     <section class="planner-section">
       <div class="planner-section-header">
-        <h3>Matings</h3>
+        <div>
+          <h3>Matings</h3>
+          <p class="planner-hint" data-testid="mating-hint">
+            Record each day the dam was bred (natural or AI).
+            <ng-container *ngIf="!hasMatings">The first mating sets the due date and reminders.</ng-container>
+          </p>
+        </div>
         <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="voided || isSaving" (click)="openMatingForm()">
           <i class="bi bi-plus"></i> Log mating
         </button>

@@ -107,17 +107,27 @@
               <span>Name</span>
               <span class="ui-label__aside">Optional</span>
             </label>
-            <input
-              type="text"
-              id="name"
-              class="ui-input"
-              placeholder="e.g., Biscuit"
-              formControlName="name"
-              autocomplete="off"
-              aria-describedby="oe-name-hint"
-              appFocus
-            />
-            <p class="ui-hint" id="oe-name-hint">Leave empty to get a temporary ID.</p>
+            <div class="ui-input-row">
+              <input
+                type="text"
+                id="name"
+                class="ui-input"
+                placeholder="e.g., Biscuit"
+                formControlName="name"
+                autocomplete="off"
+                aria-describedby="oe-name-hint"
+                appFocus
+              />
+              <!-- Name ideas only when adding a puppy, never over a saved name -->
+              <button *ngIf="mode === 'create'" type="button" class="ui-btn ui-btn--secondary" data-testid="suggest-name"
+                      [disabled]="!nameSex" (click)="suggestName()"
+                      [title]="nameSex ? 'Suggest a ' + nameSexWord + ' name' : 'Choose a gender first'">
+                <i class="bi bi-shuffle" aria-hidden="true"></i>Suggest
+              </button>
+            </div>
+            <p class="ui-hint" id="oe-name-hint">
+              {{ mode !== 'create' ? 'Leave empty to get a temporary ID.' : nameSex ? 'Leave empty to get a temporary ID, or tap Suggest for a ' + nameSexWord + ' name.' : 'Leave empty to get a temporary ID. Choose a gender to get name ideas.' }}
+            </p>
           </div>
 
           <div class="ui-field">

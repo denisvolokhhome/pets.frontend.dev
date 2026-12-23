@@ -17,6 +17,10 @@ export const environment = {
   // limit UI). Off pre-launch: everyone is on the free plan with no limits.
   // Must match ENABLE_BILLING in the backend's .env — keep both in sync.
   enableBilling: false,
+  // "Notify me when pets are available" alerts on an empty pet search, and
+  // Settings → Search alerts for pet seekers. Must match ENABLE_SEARCH_ALERTS
+  // in the backend's .env — keep both in sync.
+  enableSearchAlerts: true,
   // Cloudflare Turnstile on login, registration, password reset and guest
   // messages. Must match ENABLE_TURNSTILE in the backend's .env. These are
   // Cloudflare's always-pass test keys (secret 1x0000000000000000000000000000000AA).

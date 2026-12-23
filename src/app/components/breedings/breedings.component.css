@@ -731,3 +731,26 @@
 @media (max-width: 768px) {
   .mobile-filter-backdrop { display: block; pointer-events: none; }
 }
+
+/* Row actions: view, weight log, edit, void */
+.actions-col {
+  width: 10.5rem;
+}
+
+.weight-icon {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+
+/* Phones: 2×2 grid keeps the frozen column narrow with 44px touch targets */
+@media (max-width: 768px) {
+  .actions-col {
+    width: 7.25rem;
+  }
+
+  .breeding-actions {
+    display: inline-grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.25rem;
+  }
+}

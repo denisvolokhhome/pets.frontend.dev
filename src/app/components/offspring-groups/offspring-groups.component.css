@@ -46,3 +46,5 @@
   .og-grid { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.og-empty { max-width: 40rem; margin: 1.5rem auto; }

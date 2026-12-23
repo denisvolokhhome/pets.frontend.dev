@@ -3,7 +3,7 @@
   <!-- ===== DESKTOP Header Bar ===== -->
   <div class="search-header-bar desktop-header">
     <div class="search-header-left">
-      <h1 class="search-logo"><span class="pet-icon pet-icon--paw search-logo-icon" aria-hidden="true"></span> <span class="search-logo-text">{{ viewMode === 'offspring' ? 'Offspring Near You' : 'Find Breeders' + (serviceProvidersEnabled ? ' & Services' : '') }}</span></h1>
+      <h1 class="search-logo"><span class="pet-icon pet-icon--paw search-logo-icon" aria-hidden="true"></span> <span class="search-logo-text">{{ viewMode === 'offspring' ? 'Offspring ' + nearLabel : 'Find Breeders' + (serviceProvidersEnabled ? ' & Services' : '') }}</span></h1>
     </div>
     <div class="search-header-controls">
       <app-search-controls
@@ -171,28 +171,40 @@
             class="drawer-input"
             [value]="drawerBreedTerm"
             (input)="onDrawerBreedInput($any($event.target).value)"
-            (focus)="drawerBreedOpen = drawerBreedSuggestions.length > 0"
+            (focus)="onDrawerBreedFocus()"
             (blur)="onDrawerBreedBlur()"
-            (keydown.enter)="applyMobileFilters()"
+            (keydown)="onDrawerBreedKeydown($event)"
             placeholder="Search breed (optional)"
             autocomplete="off"
+            role="combobox"
+            [attr.aria-expanded]="drawerBreedOpen"
+            aria-controls="search-drawer-breed-listbox"
+            aria-autocomplete="list"
+            [attr.aria-activedescendant]="drawerBreedNav.activeDescendant(drawerBreedOpen, drawerBreedSuggestions.length)"
             [class.drawer-input--error]="drawerBreedError"
             [appFieldError]="drawerBreedError ? 'search-drawer-breed-error' : null"
           />
           <button *ngIf="drawerBreedTerm" class="drawer-input-clear" (click)="clearDrawerBreed()" aria-label="Clear breed"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen">
+          <div class="drawer-breed-dropdown" *ngIf="drawerBreedOpen" role="listbox" id="search-drawer-breed-listbox" aria-label="Breeds">
             <div
               class="drawer-breed-option"
-              *ngFor="let b of drawerBreedSuggestions"
-              (mousedown)="selectDrawerBreed(b)">
+              *ngFor="let b of drawerBreedSuggestions; let i = index"
+              role="option"
+              [id]="drawerBreedNav.optionId(i)"
+              [class.active]="i === drawerBreedNav.activeIndex"
+              [attr.aria-selected]="i === drawerBreedNav.activeIndex"
+              (mousedown)="$event.preventDefault()"
+              (mousemove)="drawerBreedNav.activeIndex = i"
+              (click)="pickDrawerBreed(b)">
               {{ b.name }}
             </div>
-            <div class="drawer-breed-option drawer-breed-empty" *ngIf="drawerBreedSuggestions.length === 0">
+            <div class="drawer-breed-option drawer-breed-empty" *ngIf="drawerBreedSuggestions.length === 0" role="option" aria-disabled="true">
               <i class="bi bi-search" aria-hidden="true"></i>&nbsp;No breeds found
             </div>
           </div>
         </div>
         <p class="drawer-field-error" id="search-drawer-breed-error" *ngIf="drawerBreedError" role="alert">{{ drawerBreedError }}</p>
+        <p class="drawer-field-ok" role="status"><ng-container *ngIf="drawerBreedStatus"><i class="bi bi-check-circle" aria-hidden="true"></i> {{ drawerBreedStatus }}</ng-container></p>
       </div>
 
       <!-- Availability -->
@@ -216,7 +228,7 @@
         <label class="filter-label">Distance</label>
         <div class="filter-pills">
           <button
-            *ngFor="let miles of [10, 20, 40, 60]"
+            *ngFor="let miles of radii"
             class="filter-pill"
             [class.active]="radius === miles"
             (click)="radius = miles; radiusChange(miles)">
@@ -304,6 +316,7 @@
       [breedId]="selectedBreed?.id ?? null"
       [animalKind]="selectedAnimalKind || null"
       [searchVersion]="searchVersion">
+      <ng-container ogEmpty *ngTemplateOutlet="alertCta; context: { $implicit: 'offspring' }"></ng-container>
     </app-offspring-groups>
   </div>
 
@@ -342,7 +355,9 @@
         <div class="no-results-content">
           <i class="bi bi-search no-results-icon" aria-hidden="true"></i>
           <h3>No breeders found</h3>
-          <p>Try increasing the radius, removing filters, or searching a different area.</p>
+          <p>{{ atMaxRadius
+            ? (searchAlertsEnabled ? 'Try a different ZIP code, or get an email when new pets are listed.' : 'Try a different ZIP code or fewer filters.')
+            : 'Try a wider radius, fewer filters, or a different ZIP code.' }}</p>
         </div>
       </div>
     </div>
@@ -353,8 +368,8 @@
          [class.mobile-hidden]="mobileActiveTab === 'map'">
       <div class="results-header">
         <h3 class="results-title">
-          <i class="bi bi-geo-alt-fill"></i>
-          Near You
+          <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+          <span data-testid="results-near">{{ nearLabel }}</span>
         </h3>
       </div>
 
@@ -383,6 +398,11 @@
 
       <div class="results-list">
 
+        <!-- No available pets: offer an alert for this search -->
+        <div *ngIf="hasNoAvailablePets()" class="results-alert-cta">
+          <ng-container *ngTemplateOutlet="alertCta; context: { $implicit: 'map' }"></ng-container>
+        </div>
+
         <!-- Breeders section -->
         <div *ngIf="searchMode !== 'services'">
           <div class="results-section-header" *ngIf="searchMode === 'both'">
@@ -391,6 +411,7 @@
             <span class="results-badge">{{ searchResults.length }}</span>
           </div>
           <app-breeder-card-list
+            *ngIf="!(hasNoAvailablePets() && searchResults.length === 0)"
             [breeders]="searchResults"
             [highlightedId]="highlightedBreederId"
             [searchCenter]="hasSearched ? mapCenter : null"
@@ -470,6 +491,31 @@
       </div>
     </div>
   </div>
+
+  <!-- "No available pets nearby" card (results list and Offspring view) -->
+  <ng-template #alertCta let-view>
+    <app-search-alert-cta
+      [mode]="ctaMode(view)"
+      [zipCode]="emptySearch.zipCode"
+      [radius]="emptySearch.radius"
+      [kindLabel]="emptySearch.kindLabel"
+      [breedName]="emptySearch.breedName"
+      [breederCount]="searchResults.length"
+      [hasFilters]="hasNarrowingFilters(view)"
+      [onlyWithOffspring]="emptySearch.onlyWithOffspring"
+      [alertsEnabled]="searchAlertsEnabled"
+      [state]="alertState"
+      [email]="authService.currentUser?.email ?? null"
+      [signedIn]="hasSession"
+      [atMaxRadius]="atMaxRadius"
+      [maxRadius]="maxRadius"
+      (notify)="notifyMe()"
+      (widenRadius)="widenRadius()"
+      (changeArea)="focusZip()"
+      (clearFilters)="clearSearchFilters()"
+      (browseBreeders)="setViewMode('map')">
+    </app-search-alert-cta>
+  </ng-template>
 
   <!-- Guest sign-in before contacting a breeder from a map popup -->
   <app-guest-prompt-modal

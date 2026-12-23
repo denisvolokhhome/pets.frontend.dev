@@ -7,6 +7,7 @@ import { IBreed } from 'src/app/models/breed';
 import { ILocation } from 'src/app/models/location';
 import { IPetType, PET_TYPES } from 'src/app/models/pet-type';
 import { DatePipe } from '@angular/common';
+import { ComboboxNav } from 'src/app/utils/combobox-nav';
 
 @Component({
   standalone: false,
@@ -24,6 +25,16 @@ export class PetAddComponent implements OnInit {
   breeds: IBreed[] = [];
   filteredBreeds: IBreed[] = [];
   showBreedDropdown: boolean = false;
+  /** Keyboard highlight in the breed list (APG combobox) */
+  readonly breedNav = new ComboboxNav('pet-add-breed-option');
+
+  /** "Golden Retriever selected" under the field after a pick from the list */
+  breedStatus: string | null = null;
+  private breedBlurTimer?: ReturnType<typeof setTimeout>;
+
+  get breedListOpen(): boolean {
+    return this.showBreedDropdown && this.filteredBreeds.length > 0;
+  }
 
   // ── Locations ───────────────────────────────────────────────────────────────
   locations: ILocation[] = [];
@@ -92,6 +103,7 @@ export class PetAddComponent implements OnInit {
 
     // Clear selected breed when type changes
     this.breed_name.setValue('');
+    this.breedStatus = null;
   }
 
   // ── Breed autocomplete ──────────────────────────────────────────────────────
@@ -102,15 +114,40 @@ export class PetAddComponent implements OnInit {
       ? this.breeds.filter(b => b.name.toLowerCase().includes(searchTerm))
       : this.breeds;
     this.showBreedDropdown = true;
+    this.breedStatus = null;
+    // Typing highlights the first match, so Enter picks it; an empty field highlights nothing
+    this.breedNav.reset(this.filteredBreeds.length, !!searchTerm);
+  }
+
+  /** Arrows move the highlight, Enter picks it (instead of submitting the form), Escape closes. */
+  onBreedKeydown(event: KeyboardEvent): void {
+    const used = this.breedNav.handleKeydown(event, {
+      items: this.filteredBreeds,
+      open: this.breedListOpen,
+      setOpen: open => (this.showBreedDropdown = open),
+      select: breed => this.selectBreed(breed.name),
+    });
+    // An open list with nothing highlighted: Enter only closes it, it never saves the form
+    if (!used && event.key === 'Enter' && this.breedListOpen) {
+      event.preventDefault();
+      this.showBreedDropdown = false;
+    }
+  }
+
+  onBreedFocus(): void {
+    clearTimeout(this.breedBlurTimer);
+    this.showBreedDropdown = true;
   }
 
   selectBreed(breedName: string): void {
     this.breed_name.setValue(breedName);
     this.showBreedDropdown = false;
+    this.breedNav.reset(0);
+    this.breedStatus = `${breedName} selected`;
   }
 
   onBreedBlur(): void {
-    setTimeout(() => { this.showBreedDropdown = false; }, 200);
+    this.breedBlurTimer = setTimeout(() => { this.showBreedDropdown = false; }, 200);
   }
 
   // ── Form ────────────────────────────────────────────────────────────────────
@@ -212,6 +249,7 @@ export class PetAddComponent implements OnInit {
     // reset() keeps validators, so required fields stay invalid until filled again
     this.addPetForm.resetForm();
     this.form.reset();
+    this.breedStatus = null;
 
     // The photo uploader revokes its preview URLs when the list empties
     this.imageFiles = [];

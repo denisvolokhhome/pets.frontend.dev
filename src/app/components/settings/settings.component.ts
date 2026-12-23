@@ -12,6 +12,7 @@ import { environment } from 'src/environments/environment';
 export class SettingsComponent {
   readonly waitlistEnabled = environment.enableWaitlist;
   readonly billingEnabled = environment.enableBilling;
+  readonly searchAlertsEnabled = environment.enableSearchAlerts;
   
   constructor(
     private router: Router,
@@ -20,6 +21,10 @@ export class SettingsComponent {
   
   get isBreeder(): boolean {
     return this.authService.isBreeder;
+  }
+
+  get isPetSeeker(): boolean {
+    return this.authService.isPetSeeker;
   }
 
   get isServiceProvider(): boolean {

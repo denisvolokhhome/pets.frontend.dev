@@ -41,4 +41,35 @@ describe('PetAddComponent submit', () => {
     component.submit();
     expect(dataService.createPet).toHaveBeenCalledTimes(2);
   });
+
+  it('breed field: typing highlights the first match, Enter picks it instead of submitting, Escape closes', () => {
+    component.breeds = [
+      { id: 7, name: 'Labrador Retriever' } as any,
+      { id: 8, name: 'Golden Retriever' } as any,
+    ];
+    component.filterBreeds({ target: { value: 'retr' } });
+    expect(component.breedNav.activeIndex).toBe(0);
+    const key = (k: string) => {
+      const e = new KeyboardEvent('keydown', { key: k, cancelable: true });
+      component.onBreedKeydown(e);
+      return e;
+    };
+    key('ArrowDown');
+    const enter = key('Enter');
+    expect(enter.defaultPrevented).toBeTrue(); // the form is not submitted
+    expect(component.breed_name.value).toBe('Golden Retriever');
+    expect(component.breedListOpen).toBeFalse();
+    expect(component.breedStatus).toBe('Golden Retriever selected');
+
+    // Open list, nothing highlighted (focus on a filled field): Enter only closes the list
+    component.onBreedFocus();
+    expect(component.breedListOpen).toBeTrue();
+    expect(key('Enter').defaultPrevented).toBeTrue();
+    expect(component.breedListOpen).toBeFalse();
+
+    component.filterBreeds({ target: { value: 'lab' } });
+    key('Escape');
+    expect(component.breedListOpen).toBeFalse();
+    expect(key('Enter').defaultPrevented).toBeFalse(); // closed list: Enter submits as usual
+  });
 });

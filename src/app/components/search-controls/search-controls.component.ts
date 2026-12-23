@@ -1,9 +1,10 @@
-import { Component, EventEmitter, Input, OnInit, OnChanges, SimpleChanges, Output, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnInit, OnChanges, SimpleChanges, Output, OnDestroy, ChangeDetectorRef, NgZone, ViewChild } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, switchMap, catchError, map } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SearchService, normalizeBreedName } from '../../services/search.service';
-import { Breed } from '../../models/search';
+import { Breed, SEARCH_RADII, ZIP_CODE_ERROR } from '../../models/search';
+import { ComboboxNav } from '../../utils/combobox-nav';
 
 @Component({
   standalone: false,
@@ -35,6 +36,13 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   breedSearchError: string | null = null;
   /** Typed breed text that matches no single breed: the search waits for a pick from the list. */
   breedPickError: string | null = null;
+  /** "Golden Retriever selected": shown under the fields after a pick from the list. */
+  breedStatus: string | null = null;
+  /** Keyboard highlight in the suggestion list (APG combobox). */
+  readonly breedNav = new ComboboxNav('breed-option');
+  private blurTimer?: ReturnType<typeof setTimeout>;
+  @ViewChild('zipInput') private zipInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('breedInput') private breedInput?: ElementRef<HTMLInputElement>;
   /** A typed breed is being matched to the breed list before searching. */
   resolvingBreed = false;
   /** Last breed this component emitted (see ngOnChanges). */
@@ -43,7 +51,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   zipError: string | null = null;
   radiusError: string | null = null;
 
-  quickSelectRadii = [10, 20, 40, 60];
+  quickSelectRadii = SEARCH_RADII;
   customRadiusInput: number | null = null;
 
   constructor(private searchService: SearchService, private cdr: ChangeDetectorRef, private ngZone: NgZone) {}
@@ -65,8 +73,11 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
       })
     ).subscribe(({ breeds, error }) => {
       this.ngZone.run(() => {
+        // A late answer for text that was picked or cleared meanwhile must not reopen the list
+        if (!this.breedSearchTerm || this.breedPicked()) return;
         this.breedSearchError = error;
         this.breedSuggestions = breeds;
+        this.breedNav.reset(breeds.length);
         // Open for matches, for an error, and for the "No breeds found" row once
         // the term is long enough to search (it used to stay closed on 0 matches).
         this.showBreedDropdown = breeds.length > 0 || error !== null || this.breedSearchTerm.length >= 2;
@@ -90,17 +101,20 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
         this.breedSearchTerm = '';
       }
       this.emittedBreed = undefined;
+      this.breedStatus = null;
     }
     if (changes['selectedAnimalKind'] && !changes['selectedAnimalKind'].firstChange) {
       this.breedSearchTerm = '';
       this.selectedBreed = null;
       this.emitBreed(null);
       this.breedSuggestions = [];
+      this.breedStatus = null;
       this.showBreedDropdown = false;
     }
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.blurTimer);
     this.searchSub?.unsubscribe();
   }
 
@@ -121,6 +135,9 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   onBreedSearchInput(value: string): void {
     this.breedSearchTerm = value;
     this.breedPickError = null;
+    this.breedStatus = null;
+    // The shown suggestions are for the old text until the new answer comes: Enter must not pick from them
+    this.breedNav.reset(0);
     // Editing the text drops a breed picked earlier: the filter always matches what is shown.
     if (this.selectedBreed && normalizeBreedName(value) !== normalizeBreedName(this.selectedBreed.name)) {
       this.selectedBreed = null;
@@ -137,6 +154,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onBreedFocus(): void {
+    clearTimeout(this.blurTimer);
     if (this.breedSuggestions.length > 0) {
       this.showBreedDropdown = true;
     }
@@ -144,9 +162,37 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
 
   onBreedBlur(): void {
     // Delay to allow click on dropdown option to register
-    setTimeout(() => {
+    this.blurTimer = setTimeout(() => {
       this.showBreedDropdown = false;
     }, 200);
+  }
+
+  /**
+   * Arrows move the highlight, Enter picks the highlighted breed (and only searches when the
+   * list is closed or empty), Escape closes the list.
+   */
+  onBreedKeydown(event: KeyboardEvent): void {
+    const used = this.breedNav.handleKeydown(event, {
+      items: this.breedSuggestions,
+      open: this.showBreedDropdown,
+      setOpen: open => (this.showBreedDropdown = open),
+      select: breed => this.pickBreed(breed),
+    });
+    if (!used && event.key === 'Enter') {
+      event.preventDefault();
+      this.showBreedDropdown = false;
+      this.onSearch();
+    }
+  }
+
+  /** A breed picked from the list, by click or Enter: the one selection action for both. */
+  pickBreed(breed: Breed): void {
+    this.selectBreed(breed);
+    this.breedStatus = `${breed.name} selected`;
+  }
+
+  private breedPicked(): boolean {
+    return !!this.selectedBreed && normalizeBreedName(this.selectedBreed.name) === normalizeBreedName(this.breedSearchTerm);
   }
 
   selectBreed(breed: Breed): void {
@@ -155,6 +201,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
     this.breedSearchTerm = breed.name;
     this.emitBreed(breed);
     this.breedSuggestions = [];
+    this.breedNav.reset(0);
     this.showBreedDropdown = false;
   }
 
@@ -189,14 +236,19 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
    */
   onSearch(): void {
     if (!this.zipCode || this.zipCode.length !== 5) {
-      this.zipError = 'Please enter a valid 5-digit ZIP code';
+      this.zipError = ZIP_CODE_ERROR;
+    }
+    if (this.zipError) {
+      // The Search button is disabled while the ZIP is wrong: keep focus on the field to fix
+      this.zipInput?.nativeElement.focus();
       return;
     }
-    if (this.zipError || this.radiusError || this.resolvingBreed) {
+    if (this.radiusError || this.resolvingBreed) {
       return;
     }
     const term = normalizeBreedName(this.breedSearchTerm);
-    if (!term || (this.selectedBreed && normalizeBreedName(this.selectedBreed.name) === term)) {
+    if (!term || this.breedPicked()) {
+      this.breedStatus = null;
       this.search.emit();
       return;
     }
@@ -206,9 +258,11 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
         this.resolvingBreed = false;
         if (breed) {
           this.selectBreed(breed);
+          this.breedStatus = null;
           this.search.emit();
         } else {
           this.breedPickError = 'Pick a breed from the list';
+          this.breedInput?.nativeElement.focus();
           // Offer the matching breeds right away
           this.breedSearch$.next(this.breedSearchTerm);
         }
@@ -217,6 +271,7 @@ export class SearchControlsComponent implements OnInit, OnChanges, OnDestroy {
       error: () => {
         this.resolvingBreed = false;
         this.breedPickError = 'Could not check the breed. Pick one from the list';
+        this.breedInput?.nativeElement.focus();
         this.cdr.detectChanges();
       },
     });

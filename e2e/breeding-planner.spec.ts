@@ -98,7 +98,7 @@ test.describe('Breeding planner', () => {
     await page.goto('/breeding/11');
 
     const planner = page.locator('app-breeding-planner');
-    await expect(planner).toContainText('Log a mating to get a due date and reminders.');
+    await expect(planner).toContainText('The first mating sets the due date and reminders.');
 
     await planner.getByRole('button', { name: 'Log mating' }).click();
     await page.fill('#mating-date', '2026-09-10');

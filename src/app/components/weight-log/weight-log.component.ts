@@ -21,6 +21,7 @@ import {
   WeightUnit,
   WEIGHT_UNITS,
   WEIGHT_UNIT_STORAGE_KEY,
+  DEFAULT_WEIGHT_UNIT,
   INACTIVE_OFFSPRING_STATUSES,
   MAX_ENTRIES_PER_WEIGHING,
   WeightPoint,
@@ -47,7 +48,8 @@ const INACTIVE_STATUSES = INACTIVE_OFFSPRING_STATUSES;
 interface EntryDraft {
   entry: WeightEntry;
   weight: string;
-  unit: WeightUnit;
+  /** The weighing's unit; one weighing has one unit, so it is shown, not edited. */
+  readonly unit: WeightUnit;
   note: string;
 }
 
@@ -76,7 +78,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   isLoading = true;
   loadError: string | null = null;
 
-  unit: WeightUnit = 'g';
+  unit: WeightUnit = DEFAULT_WEIGHT_UNIT;
   measuredAt = toDateTimeLocal(new Date());
   private measuredAtDefault = this.measuredAt;
   values: Record<string, string> = {};
@@ -444,7 +446,6 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     this.weights
       .updateEntry(draft.entry.id, {
         weight: parseWeightInput(draft.weight) as number,
-        unit: draft.unit,
         note: draft.note.trim(),
       })
       .pipe(takeUntil(this.destroy$)).subscribe({

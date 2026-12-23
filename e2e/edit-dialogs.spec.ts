@@ -135,6 +135,9 @@ test.describe('Edit dialogs', () => {
 
     const dialog = page.locator('app-offspring-edit form');
     await expect(dialog.locator('.ui-fact').first()).toBeVisible();
+    // Name ideas are for new puppies only: no Suggest over a saved name
+    await expect(dialog.locator('#name')).toHaveValue('Biscuit');
+    await expect(dialog.getByTestId('suggest-name')).toHaveCount(0);
     const uploader = dialog.locator('app-photo-uploader');
     await expect(uploader.locator('.pu-thumb')).toHaveCount(2);
 

@@ -39,14 +39,25 @@
                     <span>Name</span>
                     <span class="ui-label__aside">Optional</span>
                   </label>
-                  <input
-                    type="text"
-                    id="name"
-                    class="ui-input"
-                    formControlName="name"
-                    placeholder="e.g., Luna"
-                    autocomplete="off"
-                  />
+                  <div class="ui-input-row">
+                    <input
+                      type="text"
+                      id="name"
+                      class="ui-input"
+                      formControlName="name"
+                      placeholder="e.g., Luna"
+                      autocomplete="off"
+                      aria-describedby="om-name-hint"
+                    />
+                    <button type="button" class="ui-btn ui-btn--secondary" data-testid="suggest-name"
+                            [disabled]="!nameSex" (click)="suggestName()"
+                            [title]="nameSex ? 'Suggest a ' + nameSexWord + ' name' : 'Choose a gender first'">
+                      <i class="bi bi-shuffle" aria-hidden="true"></i>Suggest
+                    </button>
+                  </div>
+                  <p class="ui-hint" id="om-name-hint">
+                    {{ nameSex ? 'Tap Suggest for a ' + nameSexWord + ' name.' : 'Choose a gender below to get name ideas.' }}
+                  </p>
                 </div>
 
                 <div class="ui-field" role="radiogroup" aria-labelledby="om-gender-label">

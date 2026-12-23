@@ -1,11 +1,13 @@
 import { Component, OnInit, OnDestroy, ViewChild, ChangeDetectorRef } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { debounceTime, switchMap, catchError, filter, take } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { SearchService, normalizeBreedName } from '../../services/search.service';
 import { ServiceProviderService } from '../../services/service-provider.service';
 import { ToastService } from '../../services/toast.service';
+import { SearchAlertService } from '../../services/search-alert.service';
+import { SearchAlertCtaState } from '../search-alert-cta/search-alert-cta.component';
 import { MapComponent } from '../map/map.component';
 import { IPetType, PET_TYPES } from '../../models/pet-type';
 import {
@@ -14,11 +16,58 @@ import {
   BreederSearchResult,
   BreederMarker,
   toBreederMarkers,
-  SearchValidators
+  SearchValidators,
+  SEARCH_RADII,
+  MAX_SEARCH_RADIUS,
+  ZIP_CODE_ERROR
 } from '../../models/search';
+import { AnimalKind, SearchCriteria, searchCriteriaKey, searchLinkParams } from '../../models/search-alert';
 import { environment } from 'src/environments/environment';
+import { ComboboxNav } from '../../utils/combobox-nav';
 
 export type SearchMode = 'breeders' | 'services' | 'both';
+
+/** What the empty search card describes: the search on screen, as it was sent. */
+export interface EmptySearch {
+  zipCode: string | null;
+  radius: number;
+  breedName: string | null;
+  kindLabel: string | null;
+  onlyWithOffspring: boolean;
+}
+
+/**
+ * Set when a guest presses "Notify me" and is sent to sign up; only a return link
+ * for that same search (?alert=1) may then save the alert without another click,
+ * so a crafted link cannot subscribe a signed-in pet seeker. localStorage, because
+ * email verification usually opens in a new tab.
+ */
+const PENDING_ALERT_KEY = 'search_alert_pending';
+const PENDING_ALERT_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** The last result type the visitor looked at (pets or breeders), across sessions. */
+const LAST_VIEW_KEY = 'search_last_view';
+const LAST_RADIUS_KEY = 'last_search_radius';
+
+/** 'map' = map + breeder list (Breeders), 'offspring' = available pets grouped by breeder (Pets). */
+export type SearchView = 'map' | 'offspring';
+
+/**
+ * ?view= on /search-pets: 'pets' or 'breeders' (home page buttons, the address bar),
+ * and the older 'offspring' / 'map' of alert emails. Anything else: null.
+ */
+export function parseSearchView(value: string | null): SearchView | null {
+  switch (value) {
+    case 'pets': case 'offspring': return 'offspring';
+    case 'breeders': case 'map': return 'map';
+    default: return null;
+  }
+}
+
+/** The ?view= value the address bar shows for a view. */
+export function searchViewParam(view: SearchView): 'pets' | 'breeders' {
+  return view === 'offspring' ? 'pets' : 'breeders';
+}
 
 /**
  * Main container component for the Pet Search with Map feature
@@ -70,8 +119,14 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   hasSearched: boolean = false;
   isMapFullscreen: boolean = false;
   mobileActiveTab: 'map' | 'list' | 'offspring' = 'map';
-  /** 'map' = map + breeder list; 'offspring' = full-width offspring grouped by breeder */
-  viewMode: 'map' | 'offspring' = 'map';
+  /** 'map' = map + breeder list (Breeders); 'offspring' = full-width offspring grouped by breeder (Pets) */
+  viewMode: SearchView = 'map';
+  /**
+   * The ZIP that geolocation found: until the visitor's location is confirmed that way,
+   * the page says "Near 10001", not "Near You".
+   */
+  private geoZip: string | null = null;
+  private viewParamSub?: Subscription;
   /** Bumped on every search so the Offspring view reloads even with the same filters */
   searchVersion = 0;
 
@@ -82,11 +137,31 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   drawerBreedOpen: boolean = false;
   /** Drawer breed text that matches no single breed */
   drawerBreedError: string | null = null;
+  /** "Golden Retriever selected" under the drawer field after a pick from the list */
+  drawerBreedStatus: string | null = null;
+  readonly drawerBreedNav = new ComboboxNav('search-drawer-breed-option');
+  private drawerBreedBlurTimer?: ReturnType<typeof setTimeout>;
   private drawerBreedSearch$ = new Subject<string>();
   private drawerBreedSub!: Subscription;
 
   // Pet types for filter
   petTypes: IPetType[] = PET_TYPES;
+
+  // "Notify me when pets are available" on an empty search (pet seekers)
+  readonly searchAlertsEnabled = environment.enableSearchAlerts;
+  readonly maxRadius = MAX_SEARCH_RADIUS;
+  readonly radii = SEARCH_RADII;
+  alertState: SearchAlertCtaState = 'idle';
+  /**
+   * The last search that came back, as it was sent: the empty card and "Notify me"
+   * use it, not the form, which the user may have changed without searching again.
+   */
+  private searched: (SearchCriteria & Coordinates) | null = null;
+  /** The breed name and "Has offspring" of that search, for the empty card's chips and Clear filters */
+  private searchedExtras: { breedName: string | null; onlyWithOffspring: boolean } | null = null;
+  /** Opened with ?alert=1 (back from sign-up / sign-in): save the alert once the search is back */
+  private pendingAlert = false;
+  private alertSub?: Subscription;
 
   constructor(
     private searchService: SearchService,
@@ -94,17 +169,40 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     private toastService: ToastService,
     private cdr: ChangeDetectorRef,
     private router: Router,
+    private route: ActivatedRoute,
+    private searchAlertService: SearchAlertService,
     public authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    // Try to restore previous search state (e.g. when navigating back from offspring page)
-    const restored = this.restoreSearchState();
-
-    if (!restored) {
-      // No saved state — request geolocation for a fresh search
-      this.requestGeolocation();
+    // A search link (alert email, or back from sign-up to finish an alert) wins over
+    // the remembered search; otherwise restore it (e.g. back from an offspring page).
+    const params = this.route.snapshot.queryParamMap;
+    if (!this.openSearchFromLink(params)) {
+      const restored = this.restoreSearchState();
+      if (!restored) {
+        // A new session keeps the radius of the last search; the ZIP comes from geolocation
+        // or, failing that, the last searched ZIP (searchLastZipCode)
+        const lastRadius = Number(localStorage.getItem(LAST_RADIUS_KEY));
+        if (SEARCH_RADII.includes(lastRadius)) this.radius = lastRadius;
+        this.requestGeolocation();
+      }
+      // The visitor's choice (?view=, e.g. a home page button) sets the result type;
+      // without it, the last one they used
+      this.applyView(parseSearchView(params.get('view')) ?? this.lastView() ?? this.viewMode);
+      this.syncViewParam();
     }
+    // A link to another view while the page is open (same route, so no new component)
+    // (syncViewParam's own navigation comes back here with the current view: a no-op)
+    this.viewParamSub = this.route.queryParamMap?.subscribe(map => {
+      const view = parseSearchView(map.get('view'));
+      if (view && view !== this.viewMode) {
+        this.setViewMode(view);
+      } else if (!map.has('view')) {
+        // e.g. the top bar's /search-pets while the page is open: keep the view in the address
+        this.syncViewParam();
+      }
+    });
 
     // Drawer breed autocomplete
     this.drawerBreedSub = this.drawerBreedSearch$.pipe(
@@ -116,7 +214,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         );
       })
     ).subscribe(breeds => {
+      // A late answer for text that was picked or cleared meanwhile must not reopen the list
+      if (!this.drawerBreedTerm || (this.selectedBreed && normalizeBreedName(this.selectedBreed.name) === normalizeBreedName(this.drawerBreedTerm))) return;
       this.drawerBreedSuggestions = breeds;
+      this.drawerBreedNav.reset(breeds.length);
       // Also open on 0 matches, to show "No breeds found"
       this.drawerBreedOpen = breeds.length > 0 || this.drawerBreedTerm.length >= 2;
       this.cdr.detectChanges();
@@ -124,8 +225,79 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.drawerBreedBlurTimer);
     this.drawerBreedSub?.unsubscribe();
     this.pendingContactSub?.unsubscribe();
+    this.alertSub?.unsubscribe();
+    this.viewParamSub?.unsubscribe();
+  }
+
+  /** Breeders or Pets, with the mobile tab to match; remembered for the next visit. */
+  private applyView(view: SearchView): void {
+    this.viewMode = view;
+    if (view === 'offspring') {
+      this.mobileActiveTab = 'offspring';
+    } else if (this.mobileActiveTab === 'offspring') {
+      this.mobileActiveTab = this.hasSearched ? 'list' : 'map';
+    }
+    try { localStorage.setItem(LAST_VIEW_KEY, view); } catch { /* storage unavailable */ }
+  }
+
+  private lastView(): SearchView | null {
+    try { return parseSearchView(localStorage.getItem(LAST_VIEW_KEY)); } catch { return null; }
+  }
+
+  /** The address shows the result type (?view=pets / ?view=breeders) and nothing else. */
+  private syncViewParam(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: searchViewParam(this.viewMode) },
+      replaceUrl: true,
+    });
+  }
+
+  /**
+   * /search-pets?zip=20850&radius=60&kind=dog&breed_id=12&view=pets[&alert=1]
+   * (links in alert emails, and the way back from sign-up). Runs that search and drops
+   * the parameters from the address but the view, so later searches are not undone by a reload.
+   * Returns false when the link has no valid ZIP.
+   */
+  private openSearchFromLink(params: ParamMap): boolean {
+    const zip = params.get('zip') ?? '';
+    if (!SearchValidators.isValidZipCode(zip)) return false;
+
+    this.zipCode = zip;
+    const radius = Number(params.get('radius'));
+    if (SEARCH_RADII.includes(radius)) this.radius = radius;
+    const kind = params.get('kind');
+    this.selectedAnimalKind = PET_TYPES.some(pt => pt.value === kind) ? kind! : '';
+    this.selectedBreed = null;
+    this.drawerBreedTerm = '';
+    this.applyView(parseSearchView(params.get('view')) ?? this.lastView() ?? this.viewMode);
+    const breedId = Number(params.get('breed_id'));
+    const hasBreed = Number.isInteger(breedId) && breedId > 0;
+    this.pendingAlert = params.get('alert') === '1' && this.searchAlertsEnabled && this.takePendingAlert({
+      zipCode: this.zipCode,
+      radius: this.radius,
+      animalKind: (this.selectedAnimalKind || null) as AnimalKind | null,
+      breedId: hasBreed ? breedId : null,
+    });
+    this.syncViewParam();
+
+    if (hasBreed) {
+      // The breed filter shows a name, so look the breed up before searching
+      this.searchService.getBreed(breedId).subscribe({
+        next: breed => {
+          this.selectedBreed = { id: breed.id, name: breed.name, code: breed.code ?? null };
+          this.drawerBreedTerm = breed.name;
+          this.onSearch();
+        },
+        error: () => this.onSearch(),  // unknown breed: search without it
+      });
+    } else {
+      this.onSearch();
+    }
+    return true;
   }
 
   /**
@@ -176,6 +348,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           if (address.zip_code) {
             // Populate ZIP input field
             this.zipCode = address.zip_code;
+            this.geoZip = address.zip_code;
             
             // Force change detection to update input field
             this.cdr.detectChanges();
@@ -250,7 +423,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   onSearch(): void {
     // Validate ZIP code
     if (!SearchValidators.isValidZipCode(this.zipCode)) {
-      this.showSearchError('Please enter a valid 5-digit ZIP code.', false);
+      this.showSearchError(ZIP_CODE_ERROR, false);
       return;
     }
 
@@ -289,6 +462,16 @@ export class SearchPageComponent implements OnInit, OnDestroy {
 
     const radiusKm = this.radius * 1.60934; // miles → km
     this.searchVersion++;
+    const criteria: SearchCriteria & Coordinates = {
+      ...coordinates,
+      zipCode: SearchValidators.isValidZipCode(this.zipCode) ? this.zipCode : null,
+      radius: this.radius,
+      animalKind: (this.selectedAnimalKind || null) as AnimalKind | null,
+      breedId: this.selectedBreed?.id ?? null,
+    };
+    // A new search has its own "Notify me" answer
+    this.alertSub?.unsubscribe();
+    this.alertState = 'idle';
 
     const breeders$ = (this.searchMode === 'breeders' || this.searchMode === 'both')
       ? this.searchService.searchBreeders(
@@ -340,6 +523,8 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           }));
 
         this.breederMarkers = [...breederMarkers, ...serviceMarkers];
+        this.searched = criteria;
+        this.searchedExtras = { breedName: this.selectedBreed?.name ?? null, onlyWithOffspring: this.onlyWithOffspring };
         this.hasSearched = true;
         this.isLoading = false;
         this.error = null;
@@ -347,17 +532,25 @@ export class SearchPageComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
 
         const total = this.searchResults.length + this.serviceResults.length;
-        if (total > 0) {
+        // No toast when the "No available pets" card is shown: "Found 3 breeders" would contradict it
+        if (total > 0 && !this.hasNoAvailablePets()) {
           const breederMsg = `${this.searchResults.length} breeder${this.searchResults.length !== 1 ? 's' : ''}`;
           const serviceMsg = this.serviceProvidersEnabled
             ? ` and ${this.serviceResults.length} service provider${this.serviceResults.length !== 1 ? 's' : ''}`
             : '';
           this.toastService.success(`Found ${breederMsg}${serviceMsg}`);
-          if (window.innerWidth <= 768 && this.viewMode === 'map') this.mobileActiveTab = 'list';
+        }
+        // Mobile: the list holds the results, or the "No available pets" card
+        if (window.innerWidth <= 768 && this.viewMode === 'map') this.mobileActiveTab = 'list';
+
+        if (this.pendingAlert) {
+          this.pendingAlert = false;
+          this.finishPendingAlert();
         }
 
         this.saveSearchState();
         localStorage.setItem('last_zip_code', this.zipCode);
+        try { localStorage.setItem(LAST_RADIUS_KEY, String(this.radius)); } catch { /* storage unavailable */ }
       },
       error: (err) => {
         this.showSearchError(err?.message || 'Search failed. Please try again.', true);
@@ -375,6 +568,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.error = message;
     this.errorRetryable = retryable;
     this.hasSearched = false;
+    this.pendingAlert = false;
     this.searchResults = [];
     this.serviceResults = [];
     this.breederMarkers = [];
@@ -405,8 +599,11 @@ export class SearchPageComponent implements OnInit, OnDestroy {
    * Set the active tab on mobile (map or list)
    */
   setMobileTab(tab: 'map' | 'list' | 'offspring'): void {
+    const view: SearchView = tab === 'offspring' ? 'offspring' : 'map';
+    const viewChanged = view !== this.viewMode;
+    this.applyView(view);
     this.mobileActiveTab = tab;
-    this.viewMode = tab === 'offspring' ? 'offspring' : 'map';
+    if (viewChanged) this.syncViewParam();
     this.saveSearchState();
     // Invalidate map size when switching back to map tab
     if (tab === 'map') {
@@ -420,10 +617,10 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   /** Desktop switch between the map view and the Offspring view. */
-  setViewMode(mode: 'map' | 'offspring'): void {
+  setViewMode(mode: SearchView): void {
     if (this.viewMode === mode) return;
-    this.viewMode = mode;
-    this.mobileActiveTab = mode === 'offspring' ? 'offspring' : (this.hasSearched ? 'list' : 'map');
+    this.applyView(mode);
+    this.syncViewParam();
     this.saveSearchState();
     if (mode === 'map') {
       // The map was hidden; let Leaflet re-measure its container
@@ -526,6 +723,155 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Breeder search found no available pets: no breeders, or none with an available
+   * offspring. (The Offspring view has its own empty state.)
+   */
+  hasNoAvailablePets(): boolean {
+    return this.hasSearched && !this.isLoading && !this.error && this.searchMode !== 'services' &&
+      this.searchResults.every(b => (b.available_offspring_count ?? 1) === 0);
+  }
+
+  /** The search on screen already used the widest radius, so suggest another area instead */
+  get atMaxRadius(): boolean {
+    return (this.searched?.radius ?? this.radius) >= MAX_SEARCH_RADIUS;
+  }
+
+  /**
+   * "Near You" only once geolocation found the searched ZIP; otherwise the ZIP itself
+   * ("Near 10001"), so a typed or remembered ZIP is not passed off as the visitor's location.
+   */
+  get nearLabel(): string {
+    const zip = this.searched?.zipCode ?? (this.hasSearched ? this.zipCode : null);
+    return !zip || zip === this.geoZip ? 'Near You' : `Near ${zip}`;
+  }
+
+  /** What the empty search card describes: the search on screen, as it was sent. */
+  get emptySearch(): EmptySearch {
+    const s = this.searched;
+    const extras = this.searchedExtras;
+    const kind = s ? s.animalKind : (this.selectedAnimalKind || null);
+    return {
+      zipCode: s ? s.zipCode : (SearchValidators.isValidZipCode(this.zipCode) ? this.zipCode : null),
+      radius: s?.radius ?? this.radius,
+      breedName: extras ? extras.breedName : (this.selectedBreed?.name ?? null),
+      kindLabel: PET_TYPES.find(pt => pt.value === kind)?.label ?? null,
+      onlyWithOffspring: extras ? extras.onlyWithOffspring : this.onlyWithOffspring,
+    };
+  }
+
+  /** Filters of the search on screen the empty card can clear: animal type, breed and, for breeders, "Has offspring". */
+  hasNarrowingFilters(view: SearchView): boolean {
+    const e = this.emptySearch;
+    return !!e.breedName || !!e.kindLabel || (view === 'map' && e.onlyWithOffspring);
+  }
+
+  /** The empty card's name for a view */
+  ctaMode(view: SearchView): 'pets' | 'breeders' {
+    return searchViewParam(view);
+  }
+
+  /** Empty search card: search again without animal type, breed and "Has offspring". */
+  clearSearchFilters(): void {
+    this.selectedBreed = null;
+    this.selectedAnimalKind = '';
+    this.onlyWithOffspring = false;
+    this.drawerBreedTerm = '';
+    this.drawerBreedError = null;
+    this.drawerBreedSuggestions = [];
+    this.onSearch();
+  }
+
+  /** A token is stored: the card's guest hint and "Notify me" go by the same test */
+  get hasSession(): boolean {
+    return !!localStorage.getItem('id_token');
+  }
+
+  /**
+   * "Notify me when pets are available": save this search as an alert. Guests sign up
+   * (or sign in) as a pet seeker first and come back to this search to finish; other
+   * account types are told alerts are for pet seekers.
+   */
+  notifyMe(): void {
+    const searched = this.searched;
+    if (!this.searchAlertsEnabled || !searched || this.alertState === 'saving') return;
+    if (!this.hasSession) {
+      const returnUrl = this.router.serializeUrl(this.router.createUrlTree(['/search-pets'], {
+        queryParams: { ...searchLinkParams(searched, this.viewMode), alert: 1 },
+      }));
+      try {
+        localStorage.setItem(PENDING_ALERT_KEY, JSON.stringify({ key: searchCriteriaKey(searched), ts: Date.now() }));
+      } catch { /* storage unavailable: the user presses Notify me again after signing in */ }
+      this.router.navigate(['/register'], { queryParams: { type: 'pet_seeker', returnUrl } });
+      return;
+    }
+    const user = this.authService.currentUser;
+    if (user && !this.authService.isPetSeeker) {
+      this.alertState = 'not-pet-seeker';
+      return;
+    }
+    this.alertState = 'saving';
+    this.alertSub?.unsubscribe();
+    this.alertSub = this.searchAlertService.create({
+      latitude: searched.latitude,
+      longitude: searched.longitude,
+      radius: searched.radius,
+      zip_code: searched.zipCode,
+      breed_id: searched.breedId,
+      animal_kind: searched.animalKind,
+    }).subscribe(({ outcome }) => {
+      this.alertState = outcome;
+      // The card shows the answer; a toast only when no card is on screen (the search now has pets)
+      if (outcome === 'created' && !this.alertCardOnScreen()) {
+        this.toastService.success('We’ll email you when a new pet matches this search.');
+      }
+      this.cdr.detectChanges();
+    });
+  }
+
+  private alertCardOnScreen(): boolean {
+    return Array.from(document.querySelectorAll<HTMLElement>('.search-page app-search-alert-cta'))
+      .some(el => el.offsetParent !== null);
+  }
+
+  /** Back from sign-up / sign-in with ?alert=1: save the alert once the profile is known. */
+  private finishPendingAlert(): void {
+    if (!this.hasSession) return;  // came back without an account
+    this.alertSub?.unsubscribe();
+    this.alertSub = this.authService.IsLoggedIn().subscribe(user => {
+      if (user) this.notifyMe();
+    });
+  }
+
+  /** True (once) when this page was opened by the return link of the guest's own "Notify me". */
+  private takePendingAlert(criteria: SearchCriteria): boolean {
+    try {
+      const raw = localStorage.getItem(PENDING_ALERT_KEY);
+      localStorage.removeItem(PENDING_ALERT_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      return saved.key === searchCriteriaKey(criteria) && Date.now() - saved.ts < PENDING_ALERT_TTL_MS;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Empty search card: search again at the widest radius. */
+  widenRadius(): void {
+    this.radius = MAX_SEARCH_RADIUS;
+    this.onSearch();
+  }
+
+  /** Empty search card: put the cursor in the ZIP field that is on screen. */
+  focusZip(): void {
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.search-page input[inputmode="numeric"]'));
+    const visible = inputs.find(el => el.offsetParent !== null);
+    if (visible) {
+      visible.focus();
+      visible.select();
+    }
+  }
+
+  /**
    * Retry search after error
    * Requirement 11.5: Provide retry button for failed requests
    */
@@ -579,6 +925,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.isMobileFilterOpen = true;
     // Sync drawer breed term with current selection
     this.drawerBreedTerm = this.selectedBreed?.name ?? '';
+    this.drawerBreedStatus = null;
     document.body.style.overflow = 'hidden';
   }
 
@@ -603,12 +950,14 @@ export class SearchPageComponent implements OnInit, OnDestroy {
           this.onSearch();
         } else {
           this.drawerBreedError = 'Pick a breed from the list';
+          document.getElementById('search-drawer-breed')?.focus();
           this.drawerBreedSearch$.next(this.drawerBreedTerm);
         }
         this.cdr.detectChanges();
       },
       error: () => {
         this.drawerBreedError = 'Could not check the breed. Pick one from the list';
+        document.getElementById('search-drawer-breed')?.focus();
         this.cdr.detectChanges();
       },
     });
@@ -621,6 +970,7 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.onlyWithOffspring = false;
     this.drawerBreedTerm = '';
     this.drawerBreedError = null;
+    this.drawerBreedStatus = null;
     this.drawerBreedSuggestions = [];
   }
 
@@ -636,6 +986,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
   onDrawerBreedInput(value: string): void {
     this.drawerBreedTerm = value;
     this.drawerBreedError = null;
+    this.drawerBreedStatus = null;
+    // The shown suggestions are for the old text until the new answer comes: Enter must not pick from them
+    this.drawerBreedNav.reset(0);
     if (this.selectedBreed && normalizeBreedName(value) !== normalizeBreedName(this.selectedBreed.name)) {
       this.selectedBreed = null;
     }
@@ -648,8 +1001,34 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.drawerBreedSearch$.next(value);
   }
 
+  onDrawerBreedFocus(): void {
+    clearTimeout(this.drawerBreedBlurTimer);
+    this.drawerBreedOpen = this.drawerBreedSuggestions.length > 0;
+  }
+
   onDrawerBreedBlur(): void {
-    setTimeout(() => { this.drawerBreedOpen = false; }, 200);
+    this.drawerBreedBlurTimer = setTimeout(() => { this.drawerBreedOpen = false; }, 200);
+  }
+
+  /** Arrows/Enter/Escape in the drawer breed field (same keyboard model as the desktop bar). */
+  onDrawerBreedKeydown(event: KeyboardEvent): void {
+    const used = this.drawerBreedNav.handleKeydown(event, {
+      items: this.drawerBreedSuggestions,
+      open: this.drawerBreedOpen,
+      setOpen: open => (this.drawerBreedOpen = open),
+      select: breed => this.pickDrawerBreed(breed),
+    });
+    if (!used && event.key === 'Enter') {
+      event.preventDefault();
+      this.drawerBreedOpen = false;
+      this.applyMobileFilters();
+    }
+  }
+
+  /** A breed picked from the drawer list, by tap or Enter. */
+  pickDrawerBreed(breed: Breed): void {
+    this.selectDrawerBreed(breed);
+    this.drawerBreedStatus = `${breed.name} selected`;
   }
 
   selectDrawerBreed(breed: Breed): void {
@@ -657,11 +1036,13 @@ export class SearchPageComponent implements OnInit, OnDestroy {
     this.selectedBreed = breed;
     this.drawerBreedTerm = breed.name;
     this.drawerBreedSuggestions = [];
+    this.drawerBreedNav.reset(0);
     this.drawerBreedOpen = false;
   }
 
   clearDrawerBreed(): void {
     this.drawerBreedError = null;
+    this.drawerBreedStatus = null;
     this.selectedBreed = null;
     this.drawerBreedTerm = '';
     this.drawerBreedSuggestions = [];
@@ -687,6 +1068,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       viewMode: this.viewMode,
       searchVersion: this.searchVersion,
       drawerBreedTerm: this.drawerBreedTerm,
+      searched: this.searched,
+      searchedExtras: this.searchedExtras,
+      geoZip: this.geoZip,
     };
     sessionStorage.setItem('search_page_state', JSON.stringify(state));
   }
@@ -711,6 +1095,9 @@ export class SearchPageComponent implements OnInit, OnDestroy {
       this.viewMode = state.viewMode === 'offspring' ? 'offspring' : 'map';
       this.searchVersion = state.searchVersion ?? 0;
       this.drawerBreedTerm = state.drawerBreedTerm ?? '';
+      this.searched = state.searched ?? null;
+      this.searchedExtras = state.searchedExtras ?? null;
+      this.geoZip = state.geoZip ?? null;
       this.cdr.detectChanges();
       return this.hasSearched;
     } catch {

@@ -1,0 +1,31 @@
+.sa-settings__muted { margin: 0.75rem 0 0; font-size: 0.8125rem; color: var(--stone); }
+
+.sa-settings__state {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.625rem;
+  padding: 1.25rem; border: 1px solid var(--n-200); border-radius: 0.875rem;
+  background: var(--cream); color: var(--stone); font-size: 0.875rem;
+}
+.sa-settings__state > i { font-size: 1.5rem; color: var(--clay); }
+.sa-settings__state p { margin: 0; line-height: 1.5; }
+
+.sa-settings__list {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--n-200); border-radius: 0.875rem; background: var(--cream);
+  overflow: hidden;
+}
+.sa-settings__item {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.sa-settings__item + .sa-settings__item { border-top: 1px solid var(--n-200); }
+.sa-settings__icon { color: var(--clay); font-size: 1.125rem; }
+.sa-settings__main { flex: 1; min-width: 0; }
+.sa-settings__title { font-weight: 600; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.sa-settings__meta { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--stone); }
+.sa-settings__actions { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
+
+@media (max-width: 480px) {
+  .sa-settings__item { align-items: flex-start; gap: 0.5rem; padding: 0.625rem 0.75rem; }
+  .sa-settings__icon { margin-top: 0.125rem; }
+  .sa-settings__title { font-size: 0.9375rem; }
+}

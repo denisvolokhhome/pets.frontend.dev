@@ -14,18 +14,13 @@ import {
   MatingMethod
 } from '../../models/breeding-planner';
 import { formatDisplayDate, statusBadgeClass } from 'src/app/utils/format-utils';
+import { todayCalendarDate } from 'src/app/utils/calendar-date';
 
 const STAGE_ACTION_LABELS: Partial<Record<BreedingStage, string>> = {
   [BreedingStage.Confirmed]: 'Confirm pregnancy',
   [BreedingStage.Missed]: 'Mark missed',
   [BreedingStage.Mated]: 'Undo'
 };
-
-/** "YYYY-MM-DD" for today in the user's timezone (what date inputs expect). */
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 interface MatingDraft {
   id: string | null;
@@ -56,14 +51,14 @@ export class BreedingPlannerComponent implements OnInit, OnChanges {
   loadFailed = false;
   isSaving = false;
 
-  readonly today = todayIso();
+  readonly today = todayCalendarDate();
   readonly methodOptions = Object.entries(MATING_METHOD_LABELS) as [MatingMethod, string][];
   readonly formatDate = formatDisplayDate;
   readonly badgeClass = statusBadgeClass;
 
   matingDraft: MatingDraft | null = null;
   ovulationDraft = '';
-  testDraft = { tested_on: '', value_ng_ml: null as number | null };
+  testDraft = { tested_on: this.today, value_ng_ml: null as number | null };
   milestoneDraft = { title: '', due_on: '' };
   showMilestoneForm = false;
 
@@ -199,7 +194,7 @@ export class BreedingPlannerComponent implements OnInit, OnChanges {
     const { tested_on, value_ng_ml } = this.testDraft;
     if (!tested_on || value_ng_ml == null || value_ng_ml <= 0) return;
     this.save(this.plannerService.addProgesteroneTest(this.breedingId, { tested_on, value_ng_ml }),
-      'Test added', () => (this.testDraft = { tested_on: '', value_ng_ml: null }));
+      'Test added', () => (this.testDraft = { tested_on: this.today, value_ng_ml: null }));
   }
 
   deleteTest(testId: string): void {

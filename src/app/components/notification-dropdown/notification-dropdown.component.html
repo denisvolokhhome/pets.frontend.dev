@@ -3,7 +3,7 @@
   @if (isAuthenticated()) {
     <button
       type="button"
-      class="notification-bell relative p-2 text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors"
+      class="header-icon-btn notification-bell relative"
       (click)="toggleDropdown()"
       [attr.aria-label]="'Notifications' + (unreadCount > 0 ? ' (' + unreadCount + ' unread)' : '')">
       <i class="pi pi-bell text-xl"></i>

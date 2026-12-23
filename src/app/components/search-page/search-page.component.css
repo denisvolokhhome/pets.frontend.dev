@@ -279,6 +279,12 @@
 }
 
 .drawer-breed-option:hover { background: var(--n-100); }
+/* Highlighted option (keyboard): what Enter picks */
+.drawer-breed-option.active {
+  background: var(--n-100);
+  box-shadow: inset 3px 0 0 var(--secondary-strong);
+  font-weight: 600;
+}
 
 .drawer-breed-empty,
 .drawer-breed-empty:hover {
@@ -332,6 +338,11 @@
 
 .search-header-left {
   flex-shrink: 0;
+  /* Stays level with the fields when a message row opens under them */
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
 }
 
 .search-logo {
@@ -1064,10 +1075,23 @@
   color: var(--error-500);
   font-size: 0.8125rem;
 }
+.drawer-field-ok {
+  margin: 0.375rem 0 0;
+  color: var(--pine);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.drawer-field-ok:empty { margin: 0; }
 
 /* Closed drawer: hidden after its slide-out, so it can never take focus or be read out
    (appDialog also makes it inert while closed) */
 .filter-drawer:not(.open) {
   visibility: hidden;
   transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.28s;
+}
+
+/* "No available pets" card at the top of the results list */
+.results-alert-cta { display: block; margin: 0.75rem 1rem; }
+@media (max-width: 768px) {
+  .results-alert-cta { margin: 0.75rem; }
 }

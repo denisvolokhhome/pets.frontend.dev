@@ -10,6 +10,9 @@ export const WEIGHT_UNITS: WeightUnit[] = ['g', 'kg', 'oz', 'lb'];
 /** localStorage key of the unit the breeder last weighed in (shared by the log and the offspring card). */
 export const WEIGHT_UNIT_STORAGE_KEY = 'weight_log_unit';
 
+/** Unit used until the breeder picks another one (a US app: pounds). */
+export const DEFAULT_WEIGHT_UNIT: WeightUnit = 'lb';
+
 /** Most entries the API accepts in one weighing. */
 export const MAX_ENTRIES_PER_WEIGHING = 50;
 
@@ -85,9 +88,9 @@ export interface WeighingCreate {
   entries: WeighingEntryInput[];
 }
 
+/** Correct one entry. The unit belongs to the whole weighing and is not edited here. */
 export interface WeightEntryUpdate {
   weight?: number;
-  unit?: WeightUnit;
   note?: string;
 }
 
@@ -156,7 +159,11 @@ export function formatWeight(grams: number | null | undefined, unit: WeightUnit)
 export function formatWeightDelta(deltaGrams: number | null | undefined, unit: WeightUnit): string {
   if (deltaGrams === null || deltaGrams === undefined) return '—';
   const value = round(fromGrams(deltaGrams, unit), DECIMALS[unit]);
-  if (value === 0) return `±0 ${unit}`;
+  if (value === 0) {
+    // A real change too small for the unit's decimals: don't call it zero next to a gain/loss colour
+    if (deltaTone(deltaGrams) === 'flat') return `±0 ${unit}`;
+    return `${deltaGrams > 0 ? '+' : '−'}<${(1 / 10 ** DECIMALS[unit]).toLocaleString('en-US')} ${unit}`;
+  }
   const abs = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: DECIMALS[unit] });
   return `${value > 0 ? '+' : '−'}${abs} ${unit}`;
 }

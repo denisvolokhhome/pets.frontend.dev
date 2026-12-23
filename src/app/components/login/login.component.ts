@@ -35,6 +35,12 @@ export class LoginComponent {
       : '/dashboard';
   }
 
+  /** Sign-up links keep the page the user came from, so sign-up brings them back too. */
+  registerQueryParams(type: 'breeder' | 'pet_seeker'): Record<string, string> {
+    const url = this.postLoginUrl;
+    return url !== '/dashboard' ? { type, returnUrl: url } : { type };
+  }
+
   constructor(
     private builder: FormBuilder,
     private toastr: ToastService,

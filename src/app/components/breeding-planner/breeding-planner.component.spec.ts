@@ -7,6 +7,7 @@ import { BreedingPlannerService } from '../../services/breeding-planner.service'
 import { ToastService } from '../../services/toast.service';
 import { ConfirmService } from '../../services/confirm.service';
 import { BreedingStage, IPlanner } from '../../models/breeding-planner';
+import { todayCalendarDate } from '../../utils/calendar-date';
 
 function makePlanner(overrides: Partial<IPlanner> = {}): IPlanner {
   return {
@@ -85,9 +86,17 @@ describe('BreedingPlannerComponent', () => {
     });
   });
 
+  it('starts the mating and progesterone test dates on today', () => {
+    render(makePlanner());
+    const today = todayCalendarDate();
+    expect(component.testDraft.tested_on).toBe(today);
+    component.openMatingForm();
+    expect(component.matingDraft!.mated_on).toBe(today);
+  });
+
   it('shows the empty state before any mating is logged', () => {
     const el = render(makePlanner());
-    expect(el.textContent).toContain('Log a mating to get a due date and reminders.');
+    expect(el.textContent).toContain('The first mating sets the due date and reminders.');
   });
 
   it('shows the due date headline and stage actions for a mated breeding', () => {

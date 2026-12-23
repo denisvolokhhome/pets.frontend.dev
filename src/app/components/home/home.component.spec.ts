@@ -154,6 +154,6 @@ describe('HomeComponent', () => {
   it('navigateToSearchPets navigates to /search-pets', () => {
     const spy = spyOn(router, 'navigate');
     component.navigateToSearchPets();
-    expect(spy).toHaveBeenCalledWith(['/search-pets']);
+    expect(spy).toHaveBeenCalledWith(['/search-pets'], { queryParams: { view: 'pets' } });
   });
 });

@@ -9,7 +9,7 @@
         <div class="lg:hidden flex items-center gap-1">
           <app-mobile-switch *ngIf="checkToken"></app-mobile-switch>
         <button
-          class="inline-flex items-center justify-center p-2 rounded-lg text-gray-900 hover:bg-linen focus:outline-none focus:ring-2 focus:ring-clay transition-colors"
+          class="header-icon-btn"
           type="button"
           (click)="toggleMobileMenu()"
           [attr.aria-controls]="'navbarNav'"
@@ -87,7 +87,7 @@
           <!-- Auth links (logged in) -->
           <div class="flex items-center gap-3" *ngIf="checkToken">
             <app-mobile-switch></app-mobile-switch>
-            <a href="/search-pets" class="map-nav-btn" title="Search Breeders Map" aria-label="Open breeder search map">
+            <a href="/search-pets" class="header-icon-btn map-nav-btn" title="Search Breeders Map" aria-label="Open breeder search map">
               <i class="bi bi-map"></i>
             </a>
             <app-breeder-help-widget></app-breeder-help-widget>

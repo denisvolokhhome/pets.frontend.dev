@@ -7,6 +7,7 @@ import { OffspringWeightService } from '../../services/offspring-weight.service'
 import { WeightChartComponent } from '../weight-log/weight-chart.component';
 import {
   WEIGHT_UNIT_STORAGE_KEY,
+  DEFAULT_WEIGHT_UNIT,
   WeightEntry,
   WeightPoint,
   WeightUnit,
@@ -75,7 +76,7 @@ export class OffspringWeightCardComponent implements OnChanges, OnDestroy {
   }
   private request?: Subscription;
   loading = true;
-  unit: WeightUnit = 'g';
+  unit: WeightUnit = DEFAULT_WEIGHT_UNIT;
 
   constructor(private weights: OffspringWeightService, private cdr: ChangeDetectorRef) {
     const saved = localStorage.getItem(WEIGHT_UNIT_STORAGE_KEY);

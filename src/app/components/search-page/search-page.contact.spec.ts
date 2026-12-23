@@ -13,7 +13,7 @@ describe('SearchPageComponent map Contact', () => {
     user$ = new BehaviorSubject<any>(null);
     router = { navigate: jasmine.createSpy('navigate').and.returnValue(Promise.resolve(true)) };
     const auth: any = { currentUser$: user$.asObservable(), get currentUser() { return user$.value; } };
-    page = new SearchPageComponent({} as any, {} as any, {} as any, {} as any, router as any, auth);
+    page = new SearchPageComponent({} as any, {} as any, {} as any, {} as any, router as any, {} as any, {} as any, auth);
     page.searchResults = [breeder];
     localStorage.setItem('id_token', 'token');
   });

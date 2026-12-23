@@ -169,6 +169,6 @@ export class HomeComponent {
   }
 
   navigateToSearchPets(): void {
-    this.router.navigate(['/search-pets']);
+    this.router.navigate(['/search-pets'], { queryParams: { view: 'pets' } });
   }
 }

@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../services/toast.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { environment } from 'src/environments/environment';
-import { rememberPostSignupRedirect } from 'src/app/utils/format-utils';
+import { isSafeInAppPath, rememberPostSignupRedirect } from 'src/app/utils/format-utils';
 import { TurnstileComponent } from '../turnstile/turnstile.component';
 import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
 
@@ -40,6 +40,7 @@ export class RegisterComponent implements OnInit {
         // e.g. the listing a visitor was enquiring about — verification brings them back
         rememberPostSignupRedirect(params['returnUrl']);
       }
+      this.returnUrl = isSafeInAppPath(params['returnUrl']) ? params['returnUrl'] : null;
       // The URL is the source of truth for the role: Continue and Back keep ?type= in sync,
       // so a reload or a copied link opens the same role and agreements.
       if (params['type'] === 'service' && this.serviceProvidersEnabled) {
@@ -53,6 +54,13 @@ export class RegisterComponent implements OnInit {
         this.currentStep = 1;
       }
     });
+  }
+
+  /** In-app page to return to after sign-up; "Sign in" links pass it on to the login page. */
+  returnUrl: string | null = null;
+
+  get signInQueryParams(): { returnUrl: string } | null {
+    return this.returnUrl ? { returnUrl: this.returnUrl } : null;
   }
 
   // ── Stepper state ──────────────────────────────────────────────────────────

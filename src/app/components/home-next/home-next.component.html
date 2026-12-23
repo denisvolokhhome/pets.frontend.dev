@@ -21,6 +21,10 @@
           <button class="btn btn--primary btn--lg btn--hero" (click)="findPet()"><i class="bi bi-geo-alt" aria-hidden="true"></i>Find your pet<i class="bi bi-arrow-right btn-arrow" aria-hidden="true"></i></button>
           <button class="btn btn--outline btn--lg" (click)="register('breeder')">I’m a breeder</button>
         </div>
+        <!-- Breeders mode of the search (UX-01); "Find your pet" opens Pets -->
+        <a class="hero-link" routerLink="/search-pets" [queryParams]="{ view: 'breeders' }" data-testid="home-see-breeders">
+          <i class="bi bi-house-heart" aria-hidden="true"></i>See breeders near you<i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </a>
       </div>
       <div class="hero-visual">
         <div class="hero-photo">
@@ -79,47 +83,63 @@
       <div class="section-head">
         <div>
           <span class="eyebrow"><span class="num">02</span> Listings</span>
-          <h2 id="hn-listings-heading" class="h2">Status first, breeder last, price in between</h2>
+          <h2 id="hn-listings-heading" class="h2">Know who raised your pet before you see the price</h2>
         </div>
-        <p class="lead">Every card shows whether the pet is still available, the key health facts and who is selling it. These are example listings.</p>
+        <p class="lead">Every listing names the breeder before the price, next to the pet’s health facts, and the breeder’s profile shows the checks they have passed. You compare breeders, not just numbers.</p>
+      </div>
+
+      <div class="demo-note" role="note" aria-labelledby="hn-demo-title">
+        <div class="demo-note-text">
+          <span class="badge badge--example">Example listings</span>
+          <p id="hn-demo-title" class="demo-note-title">What a listing shows</p>
+          <p class="demo-note-sub">These samples show how a pet profile works. They are not real pets and cannot be saved.</p>
+        </div>
+        <a class="btn btn--primary" routerLink="/search-pets" [queryParams]="{ view: 'pets' }">Browse available pets<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
       </div>
 
       <div class="cards-grid">
-        <div class="pets">
-          <article class="pet-card" *ngFor="let pet of samplePets">
-            <div class="pet-media">
-              <img [src]="img + pet.image" [alt]="pet.name + ', ' + pet.meta" loading="lazy" />
-              <span class="badge" [class.badge--available]="pet.status === 'Available'" [class.badge--reserved]="pet.status === 'Reserved'">{{ pet.status }}</span>
-              <button class="save" type="button" [attr.aria-label]="'Save ' + pet.name" [attr.aria-pressed]="saved.has(pet.name)" (click)="toggleSaved(pet.name)">
-                <i class="bi" [class.bi-heart]="!saved.has(pet.name)" [class.bi-heart-fill]="saved.has(pet.name)"></i>
-              </button>
-            </div>
-            <div class="pet-body">
-              <div class="pet-head"><span class="pet-name">{{ pet.name }}</span><span class="pet-price">{{ pet.price }}</span></div>
-              <p class="pet-meta">{{ pet.meta }}</p>
-              <ul class="chips"><li class="chip" *ngFor="let c of pet.chips">{{ c }}</li></ul>
-              <p class="pet-kennel"><i class="bi bi-shield-check"></i>{{ pet.kennel }}</p>
-            </div>
-          </article>
-        </div>
+        <ul class="pets" role="list" aria-label="Example listings">
+          <li *ngFor="let pet of samplePets">
+            <article class="pet-card" [attr.aria-label]="'Example listing: ' + pet.name">
+              <div class="pet-media">
+                <img [src]="img + pet.image" [alt]="pet.name + ', ' + pet.meta" loading="lazy" />
+                <span class="badge badge--example pet-example">Example</span>
+                <span class="badge pet-status" [class.badge--available]="pet.status === 'Available'" [class.badge--reserved]="pet.status === 'Reserved'">{{ pet.status }}</span>
+              </div>
+              <div class="pet-body">
+                <div>
+                  <p class="pet-name">{{ pet.name }}</p>
+                  <p class="pet-meta">{{ pet.meta }}</p>
+                </div>
+                <p class="pet-kennel"><i class="bi bi-house-heart" aria-hidden="true"></i><span><span class="sr-only">Breeder: </span>{{ pet.kennel }}<span class="sr-only">, </span><span class="pet-region">{{ pet.region }}</span></span></p>
+                <ul class="chips" aria-label="Health facts"><li class="chip" *ngFor="let c of pet.chips">{{ c }}</li></ul>
+                <p class="pet-price"><span class="sr-only">Price: </span>{{ pet.price }}</p>
+              </div>
+            </article>
+          </li>
+        </ul>
 
-        <article class="breeder">
-          <div class="breeder-cover"><img [src]="img + 'breeder-cover.webp'" alt="" loading="lazy" width="900" height="405" /></div>
+        <article class="breeder" aria-labelledby="hn-breeder-example hn-breeder-name">
+          <div class="breeder-cover">
+            <span id="hn-breeder-example" class="badge badge--example breeder-example">Example breeder profile</span>
+            <img [src]="img + 'breeder-cover.webp'" alt="" loading="lazy" width="900" height="405" />
+          </div>
           <div class="breeder-body">
-            <img class="breeder-ava" [src]="img + 'breeder-avatar.webp'" alt="Owner of Sunny Creek Goldens" loading="lazy" width="76" height="76" />
-            <div class="breeder-name">Sunny Creek Goldens</div>
-            <div class="breeder-loc"><i class="bi bi-geo-alt"></i>Dripping Springs, TX · since 2014</div>
+            <img class="breeder-ava" [src]="img + 'breeder-avatar.webp'" alt="" loading="lazy" width="76" height="76" />
+            <p id="hn-breeder-name" class="breeder-name">Sunny Creek Goldens</p>
+            <p class="breeder-loc"><i class="bi bi-geo-alt" aria-hidden="true"></i>Dripping Springs, Texas · since 2014</p>
             <div class="stats">
               <div><b>4.9</b><span>126 reviews</span></div>
               <div><b>3</b><span>litters 2026</span></div>
               <div><b>~1 h</b><span>reply time</span></div>
             </div>
-            <ul class="verify-list">
-              <li><i class="bi bi-shield-check"></i>Kennel license verified</li>
-              <li><i class="bi bi-file-earmark-check"></i>Parent health tests on file</li>
-              <li><i class="bi bi-house-check"></i>Video home visit completed</li>
+            <p class="verify-title" id="hn-verify-title">Checks this breeder passed</p>
+            <ul class="verify-list" aria-labelledby="hn-verify-title">
+              <li><i class="bi bi-shield-check" aria-hidden="true"></i>Kennel license verified</li>
+              <li><i class="bi bi-file-earmark-check" aria-hidden="true"></i>Parent health tests on file</li>
+              <li><i class="bi bi-house-check" aria-hidden="true"></i>Video home visit completed</li>
             </ul>
-            <button class="btn btn--primary btn--block" (click)="findPet()">See breeders near you</button>
+            <p class="verify-note">Each breeder’s profile lists only the checks they have passed.</p>
           </div>
         </article>
       </div>

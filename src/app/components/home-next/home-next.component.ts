@@ -19,14 +19,18 @@ interface Step {
   description: string;
 }
 
+/** A made-up listing that shows what a real one contains. Never saved or linked. */
 interface SamplePet {
   name: string;
   price: string;
   meta: string;
   image: string;
   status: 'Available' | 'Reserved';
+  /** Health facts about this pet. */
   chips: string[];
+  /** Breeder (kennel) name and its state, shown above the price. */
   kennel: string;
+  region: string;
 }
 
 /**
@@ -95,13 +99,11 @@ export class HomeNextComponent {
   };
 
   readonly samplePets: SamplePet[] = [
-    { name: 'Juno', price: '$1,800', meta: 'Siberian Husky · Female · 8 wks', image: 'pet-husky.webp', status: 'Available', chips: ['Vet checked', 'Microchipped'], kennel: 'Northwind Huskies · CO' },
-    { name: 'Maple', price: '$3,200', meta: 'Cavapoo · Female · 9 wks', image: 'pet-cavapoo.webp', status: 'Available', chips: ['Health tested parents', 'Vaccinated'], kennel: 'Sunny Creek Doodles · TX' },
-    { name: 'Copper', price: '$1,500', meta: 'American Staffordshire Terrier · Male · 12 wks', image: 'pet-staffy.webp', status: 'Reserved', chips: ['DNA tested', 'Vaccinated'], kennel: 'Red Clay Staffords · GA' },
-    { name: 'Biscuit', price: '$2,400', meta: 'Pembroke Welsh Corgi · Male · 10 wks', image: 'pet-corgi.webp', status: 'Available', chips: ['Vet checked', 'Crate trained'], kennel: 'Bluebonnet Corgis · TX' }
+    { name: 'Juno', price: '$1,800', meta: 'Siberian Husky · Female · 8 weeks', image: 'pet-husky.webp', status: 'Available', chips: ['Vet checked', 'Microchipped'], kennel: 'Northwind Huskies', region: 'Colorado' },
+    { name: 'Maple', price: '$3,200', meta: 'Cavapoo · Female · 9 weeks', image: 'pet-cavapoo.webp', status: 'Available', chips: ['Health tested parents', 'Vaccinated'], kennel: 'Sunny Creek Doodles', region: 'Texas' },
+    { name: 'Copper', price: '$1,500', meta: 'American Staffordshire Terrier · Male · 12 weeks', image: 'pet-staffy.webp', status: 'Reserved', chips: ['DNA tested', 'Vaccinated'], kennel: 'Red Clay Staffords', region: 'Georgia' },
+    { name: 'Biscuit', price: '$2,400', meta: 'Pembroke Welsh Corgi · Male · 10 weeks', image: 'pet-corgi.webp', status: 'Available', chips: ['Vet checked', 'Crate trained'], kennel: 'Bluebonnet Corgis', region: 'Texas' }
   ];
-
-  saved = new Set<string>();
 
   constructor(private router: Router, private authService: AuthService) {}
 
@@ -117,14 +119,6 @@ export class HomeNextComponent {
     this.selectedRole = role;
   }
 
-  toggleSaved(name: string): void {
-    if (this.saved.has(name)) {
-      this.saved.delete(name);
-    } else {
-      this.saved.add(name);
-    }
-  }
-
   continueWithRole(): void {
     this.router.navigate(['/register'], { queryParams: { type: this.currentRole.registerType } });
   }
@@ -138,7 +132,8 @@ export class HomeNextComponent {
     this.router.navigate(['/register'], { queryParams: { type } });
   }
 
+  /** "Find your pet" opens the search in Pets (?view=pets), not the last used view. */
   findPet(): void {
-    this.router.navigate(['/search-pets']);
+    this.router.navigate(['/search-pets'], { queryParams: { view: 'pets' } });
   }
 }

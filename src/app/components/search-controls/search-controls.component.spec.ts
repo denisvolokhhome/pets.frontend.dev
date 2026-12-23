@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
 
@@ -95,5 +95,99 @@ describe('SearchControlsComponent breed matching (BR-01)', () => {
   it('shows a breed the page restored, so no filter is active but invisible', () => {
     component.ngOnChanges({ selectedBreed: { currentValue: GOLDEN, previousValue: null, firstChange: false, isFirstChange: () => false } });
     expect(component.breedSearchTerm).toBe('Golden Retriever');
+  });
+
+  describe('keyboard (UX-02) and field messages (UX-04)', () => {
+    const MIX = { id: 10, name: 'Golden Retriever Mix', code: null as string | null };
+    const press = (k: string) => {
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('#breedSearch');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true }));
+      fixture.detectChanges();
+      return input;
+    };
+    const type = (text: string) => {
+      component.onBreedSearchInput(text);
+      tick(400);
+      fixture.detectChanges();
+    };
+
+    it('"gold", ArrowDown, Enter picks Golden Retriever instead of searching', fakeAsync(() => {
+      const out = emitted();
+      type('gold');
+      const input = press('ArrowDown');
+      expect(input.getAttribute('aria-activedescendant')).toBe('breed-option-0');
+      expect(fixture.nativeElement.querySelector('#breed-option-0').getAttribute('aria-selected')).toBe('true');
+      press('Enter');
+      expect(out.searches).toBe(0);
+      expect(search.resolveBreed).not.toHaveBeenCalled();
+      expect(component.breedSearchTerm).toBe('Golden Retriever');
+      expect(out.breeds[out.breeds.length - 1]).toEqual(GOLDEN);
+      expect(component.showBreedDropdown).toBeFalse();
+      expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Golden Retriever selected');
+      expect(component.breedPickError).toBeNull();
+
+      // The next Enter searches with the picked breed
+      press('Enter');
+      expect(out.searches).toBe(1);
+      tick(1000);
+    }));
+
+    it('arrows move between suggestions, Escape closes the list', fakeAsync(() => {
+      search.searchBreeds.and.returnValue(of([GOLDEN, MIX]));
+      type('gold');
+      // The first match is highlighted as soon as the list opens
+      expect(component.breedNav.activeIndex).toBe(0);
+      const input = press('ArrowDown');
+      expect(input.getAttribute('aria-activedescendant')).toBe('breed-option-1');
+      expect(fixture.nativeElement.querySelector('#breed-option-1').classList).toContain('active');
+      press('ArrowDown');
+      expect(input.getAttribute('aria-activedescendant')).toBe('breed-option-0');
+      press('Escape');
+      expect(component.showBreedDropdown).toBeFalse();
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+      expect(input.hasAttribute('aria-activedescendant')).toBeFalse();
+      tick(1000);
+    }));
+
+    it('Enter while new suggestions are loading does not pick from the old list', fakeAsync(() => {
+      search.resolveBreed.and.returnValue(of(null));
+      const out = emitted();
+      type('gol');
+      expect(component.breedNav.activeIndex).toBe(0);
+      component.onBreedSearchInput('gold lab'); // answer still pending
+      fixture.detectChanges();
+      press('Enter');
+      expect(component.selectedBreed).toBeNull();
+      expect(search.resolveBreed).toHaveBeenCalled();
+      expect(component.breedPickError).toBe('Pick a breed from the list');
+      expect(out.searches).toBe(0);
+      tick(1000);
+    }));
+
+    it('a click picks through the same action', fakeAsync(() => {
+      type('gol');
+      fixture.nativeElement.querySelector('#breed-option-0').click();
+      fixture.detectChanges();
+      expect(component.breedStatus).toBe('Golden Retriever selected');
+      expect(component.selectedBreed).toEqual(GOLDEN);
+      tick(1000);
+    }));
+
+    it('a wrong ZIP shows its error under the fields and keeps focus on the ZIP field', () => {
+      component.zipCode = '12';
+      document.body.appendChild(fixture.nativeElement);
+      try {
+        component.onSearch();
+        fixture.detectChanges();
+        const zip: HTMLInputElement = fixture.nativeElement.querySelector('#zipCode');
+        const error = fixture.nativeElement.querySelector('.search-controls-messages #zipCode-error');
+        expect(error).not.toBeNull();
+        expect(error.textContent.trim()).toBe('Enter a 5-digit ZIP code, for example 10001.');
+        expect(zip.getAttribute('aria-describedby')).toBe('zipCode-error');
+        expect(document.activeElement).toBe(zip);
+      } finally {
+        fixture.nativeElement.remove();
+      }
+    });
   });
 });

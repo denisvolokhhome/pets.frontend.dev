@@ -35,18 +35,9 @@
   flex-wrap: wrap;
 }
 
-.planner-loading,
-.planner-empty p {
+.planner-loading {
   color: var(--ui-text-muted);
   margin: 0;
-}
-
-.planner-empty {
-  padding: 1rem;
-  border: 1px dashed var(--ui-border-strong);
-  border-radius: var(--ui-radius);
-  text-align: center;
-  margin-bottom: 1.25rem;
 }
 
 .planner-error {
@@ -101,6 +92,17 @@
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+.planner-section-header > .ui-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.planner-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ui-text-muted);
 }
 
 .planner-section-header h3 {

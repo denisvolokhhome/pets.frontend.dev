@@ -46,6 +46,11 @@ describe('offspring weight helpers', () => {
     expect(formatWeightDelta(50, 'g')).toBe('+50 g');
     expect(formatWeightDelta(-19, 'g')).toBe('−19 g');
     expect(formatWeightDelta(0.2, 'g')).toBe('±0 g');
+    // 2 g is a gain, but rounds to 0.00 lb: say "less than" instead of zero
+    expect(formatWeightDelta(2, 'lb')).toBe('+<0.01 lb');
+    expect(formatWeightDelta(-2, 'lb')).toBe('−<0.01 lb');
+    expect(formatWeightDelta(0.2, 'lb')).toBe('±0 lb');
+    expect(formatWeightDelta(137, 'lb')).toBe('+0.3 lb');
     expect(formatPercent(12.5)).toBe('+12.5%');
     expect(formatPercent(-5)).toBe('−5%');
     expect(formatPercent(null)).toBe('');
