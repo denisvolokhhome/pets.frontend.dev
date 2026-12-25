@@ -13,7 +13,7 @@
     <span class="pdp-count" [class.pdp-count--full]="remaining === 0">{{ total }}/{{ max }}</span>
   </div>
 
-  <button *ngIf="total === 0" type="button" class="pdp-drop pdp-pointer-only" (click)="openPicker()">
+  <button *ngIf="total === 0" type="button" class="pdp-drop pdp-pointer-only" [disabled]="disabled" (click)="openPicker()">
     <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>
     <span class="pdp-drop-title">Add documents</span>
     <span class="pdp-drop-sub">Drag &amp; drop or <span class="pdp-drop-link">browse</span> · PDF or image, up to 10 MB</span>
@@ -34,14 +34,14 @@
       <div class="pdp-page">
         <img *ngIf="isImage(file.type)" [src]="previewUrl(file)" alt="" />
         <i *ngIf="!isImage(file.type)" class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
-        <button type="button" class="pdp-remove" (click)="remove(file)" [attr.aria-label]="'Remove ' + file.name" title="Remove">
+        <button type="button" class="pdp-remove" [disabled]="disabled" (click)="remove(file)" [attr.aria-label]="'Remove ' + file.name" title="Remove">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </div>
       <span class="pdp-name" [title]="file.name">{{ file.name }}</span>
     </li>
     <li *ngIf="remaining > 0" class="pdp-doc pdp-pointer-only">
-      <button type="button" class="pdp-page pdp-add" (click)="openPicker()">
+      <button type="button" class="pdp-page pdp-add" [disabled]="disabled" (click)="openPicker()">
         <i class="bi bi-plus-lg" aria-hidden="true"></i>
         <span>Add<span class="sr-only"> document, {{ remaining }} left</span></span>
       </button>
@@ -50,10 +50,10 @@
 
   <!-- Touch devices: the camera scans a page right here -->
   <div class="pdp-actions pdp-touch-only" *ngIf="remaining > 0">
-    <button type="button" class="ui-btn ui-btn--secondary" (click)="openCamera()">
+    <button type="button" class="ui-btn ui-btn--secondary" [disabled]="disabled" (click)="openCamera()">
       <i class="bi bi-camera" aria-hidden="true"></i>{{ total ? 'Scan another' : 'Scan a page' }}
     </button>
-    <button type="button" class="ui-btn ui-btn--secondary" (click)="openPicker()">
+    <button type="button" class="ui-btn ui-btn--secondary" [disabled]="disabled" (click)="openPicker()">
       <i class="bi bi-folder2-open" aria-hidden="true"></i>Choose file
     </button>
   </div>

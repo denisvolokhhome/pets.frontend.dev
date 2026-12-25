@@ -13,8 +13,8 @@ let nextId = 0;
  * Documents of a pet that is being added: large previews of the picked files, plus the
  * ones already stored (scanned with the phone after the pet was saved).
  *
- * Like <app-photo-uploader> it's stateless about files: the parent owns the `File[]`
- * (`[(files)]`), uploads them, and deletes stored documents when `storedRemove` asks.
+ * Like <app-photo-uploader> it's stateless about files: the parent owns the `File[]`,
+ * uploads them, and deletes stored documents when `storedRemove` asks.
  */
 @Component({
   selector: 'app-pet-document-picker',
@@ -29,6 +29,10 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
   @Input() stored: PetDocument[] = [];
   @Output() storedRemove = new EventEmitter<PetDocument>();
   @Input() max = MAX_PET_DOCUMENTS;
+  /** No new files while the form uploads. */
+  @Input() disabled = false;
+  /** True while picked files are checked and converted: don't save yet. */
+  @Output() preparing = new EventEmitter<boolean>();
 
   @ViewChild('fileInput') fileInput: ElementRef<HTMLInputElement>;
   @ViewChild('cameraInput') cameraInput: ElementRef<HTMLInputElement>;
@@ -42,7 +46,8 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
 
   private urls = new Map<File, string>();
   private dragDepth = 0;
-  private destroyed = false;
+  /** Bumped by cancel(), so a conversion still running is thrown away. */
+  private session = 0;
 
   constructor(private cdr: ChangeDetectorRef) {}
 
@@ -66,8 +71,14 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.destroyed = true;
+    this.cancel();
     this.urls.forEach(url => URL.revokeObjectURL(url));
+  }
+
+  /** The form was closed or emptied: files still being converted aren't wanted any more. */
+  cancel(): void {
+    this.session++;
+    this.preparing.emit(false);
   }
 
   isImage(type: string): boolean {
@@ -96,7 +107,9 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
   }
 
   async addFiles(incoming: File[], fromCamera = false): Promise<void> {
-    if (!incoming.length) return;
+    if (!incoming.length || this.disabled) return;
+    const session = this.session;
+    this.preparing.emit(true);
     const shotAt = new Date();
     const ready: File[] = [];
     const problems: string[] = [];
@@ -108,7 +121,8 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
         problems.push(`${file.name}: ${(err as Error).message}`);
       }
     }
-    if (this.destroyed) return;
+    if (session !== this.session) return;
+    this.preparing.emit(false);
     const accepted = ready.slice(0, this.remaining);
     const over = ready.length - accepted.length;
     if (over > 0) problems.push(`${over} skipped, the limit is ${this.max} documents.`);

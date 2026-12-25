@@ -240,5 +240,49 @@ describe('PetAddComponent submit', () => {
       expect(dataService.reorderPetImages).toHaveBeenCalledWith('p1', [2, 1]);
       expect(component.storedPhotoIds).toEqual([1, 2]);
     });
+
+    it('after the early save picked files upload at once, so closing cannot lose them', () => {
+      fill();
+      component.saveForPhone('pet-document');
+      component.onDocumentsPicked([pdf('late.pdf')]);
+      expect(dataService.uploadPetDocument).toHaveBeenCalledTimes(1);
+      expect(component.documentFiles).toEqual([]);
+      expect(component.storedDocumentIds).toEqual([7]);
+      expect(component.isSaving).toBeFalse();
+      expect(modalOpen.value).toBeTrue();
+    });
+
+    it('a photo added while others upload is uploaded too', () => {
+      fill();
+      const first = new Subject<any>();
+      dataService.uploadPetImage.and.returnValues(first, of({ images: [image(1), image(2)] }));
+      component.imageFiles = [photo('a.jpg')];
+      component.submit();
+      component.onPhotosPicked([...component.imageFiles, photo('b.jpg')]);
+      first.next({ images: [image(1)] });
+      expect(dataService.uploadPetImage).toHaveBeenCalledTimes(2);
+      expect(toastService.warning).not.toHaveBeenCalled();
+    });
+
+    it('does not save while documents are being converted', () => {
+      fill();
+      component.preparingDocuments = true;
+      component.submit();
+      component.saveForPhone('pet');
+      expect(dataService.createPet).not.toHaveBeenCalled();
+    });
+
+    it('a late answer about the last pet does not reach the next form', async () => {
+      fill();
+      component.saveForPhone('pet');
+      component.storedPhotos = [1, 2].map(id => ({ id, url: '', is_primary: id === 1 }));
+      confirmService.confirm.and.resolveTo(true);
+      const late = new Subject<any>();
+      dataService.deletePetImage.and.returnValue(late);
+      await component.removeStoredPhoto(component.storedPhotos[1]);
+      component.submit();
+      late.next({ images: [image(1)] });
+      expect(component.storedPhotos).toEqual([]);
+    });
   });
 });

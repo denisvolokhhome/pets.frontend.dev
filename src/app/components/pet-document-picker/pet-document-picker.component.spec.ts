@@ -58,4 +58,21 @@ describe('PetDocumentPickerComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.pdp-input--camera').getAttribute('capture')).toBe('environment');
   });
+
+  it('reports while it converts, and drops the result when the form was closed meanwhile', async () => {
+    const states: boolean[] = [];
+    c.preparing.subscribe(v => states.push(v));
+    const adding = c.addFiles([pdf('a.pdf')]);
+    expect(states).toEqual([true]);
+    c.cancel();
+    await adding;
+    expect(states).toEqual([true, false]);
+    expect(emitted).toEqual([]);
+  });
+
+  it('takes nothing while disabled', async () => {
+    c.disabled = true;
+    await c.addFiles([pdf('a.pdf')]);
+    expect(emitted).toEqual([]);
+  });
 });

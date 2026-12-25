@@ -63,7 +63,7 @@ describe('photo capture', () => {
     it('documents: loads the pet name and its documents, uploads to the documents endpoint', () => {
       const target = service.target('pet-document')!;
       expect(target.max).toBe(10);
-      expect(target.item).toBe('document');
+      expect(target.itemNoun).toBe('document');
       let subject: any;
       target.load('p-1').subscribe(s => subject = s);
       http.expectOne(`${environment.API_URL}/pets/p-1`).flush({ name: 'Luna' });

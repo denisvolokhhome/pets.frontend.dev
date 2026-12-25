@@ -44,3 +44,19 @@ export function mergeStoredPhotos(onScreen: StoredPetPhoto[], fresh: IPet): Stor
   // The first upload to a pet without photos becomes its main photo on the server
   return primaryFirst([...kept, ...added]);
 }
+
+/**
+ * Reads the ids of a list, as the same array until the list is replaced, so the phone
+ * button (an input) sees real changes only.
+ */
+export function idsOf<T extends { id: number | null }>(): (list: T[]) => number[] {
+  let from: T[] | null = null;
+  let ids: number[] = [];
+  return list => {
+    if (list !== from) {
+      from = list;
+      ids = list.map(item => item.id).filter((id): id is number => id !== null);
+    }
+    return ids;
+  };
+}

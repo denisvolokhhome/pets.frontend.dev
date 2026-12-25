@@ -44,7 +44,7 @@ export interface PhotoCaptureTarget {
   /** 'pet' → "pet": used in messages such as "This pet isn't in your account". */
   readonly noun: string;
   /** What one shot becomes. Documents are shown whole and get a name of their own. */
-  readonly item: 'photo' | 'document';
+  readonly itemNoun: 'photo' | 'document';
   /** Where "Done" leads on the phone. */
   readonly backPath: string;
   load(id: string): Observable<CaptureSubject>;

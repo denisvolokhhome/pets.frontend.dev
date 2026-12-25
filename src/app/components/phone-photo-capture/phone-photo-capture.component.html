@@ -13,7 +13,7 @@
     <div *ngSwitchCase="'not-found'" class="ppc-card ppc-center">
       <span class="ppc-icon ppc-icon--warn" aria-hidden="true"><i class="bi bi-lock"></i></span>
       <h1 class="ppc-title">This {{ noun }} isn't in your account</h1>
-      <p class="ppc-muted" role="alert">{{ item | titlecase }}s can only be added to your own {{ noun }}s. Scan the code again from the computer where you opened it.</p>
+      <p class="ppc-muted" role="alert">{{ itemNoun | titlecase }}s can only be added to your own {{ noun }}s. Scan the code again from the computer where you opened it.</p>
       <a [routerLink]="target?.backPath || '/dashboard'" class="ui-btn ui-btn--secondary ppc-wide">Go to my {{ noun }}s</a>
     </div>
 
@@ -26,8 +26,8 @@
     <div *ngSwitchCase="'done'" class="ppc-card ppc-center" role="status">
       <span class="ppc-icon ppc-icon--ok" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
       <h1 class="ppc-title">
-        <ng-container *ngIf="uploadedCount > 0">{{ uploadedCount }} {{ uploadedCount === 1 ? item : item + 's' }} added to {{ subject?.name }}</ng-container>
-        <ng-container *ngIf="uploadedCount === 0">No new {{ item }}s</ng-container>
+        <ng-container *ngIf="uploadedCount > 0">{{ uploadedCount }} {{ uploadedCount === 1 ? itemNoun : itemNoun + 's' }} added to {{ subject?.name }}</ng-container>
+        <ng-container *ngIf="uploadedCount === 0">No new {{ itemNoun }}s</ng-container>
       </h1>
       <p class="ppc-muted" *ngIf="uploadedCount > 0">They're saved to {{ subject?.name }}, and the form open on your computer shows them. You can close this tab.</p>
       <button type="button" class="ui-btn ui-btn--secondary ppc-wide" *ngIf="remaining > 0" (click)="takeMore()">
@@ -38,9 +38,9 @@
 
     <ng-container *ngSwitchDefault>
       <header class="ppc-head">
-        <p class="ppc-eyebrow">{{ item }}s for</p>
+        <p class="ppc-eyebrow">{{ itemNoun }}s for</p>
         <h1 class="ppc-title ppc-name">{{ subject?.name }}</h1>
-        <span class="ppc-count" [class.ppc-count--full]="remaining === 0" attr.aria-label="{{ item | titlecase }}s: {{ used }} of {{ max }}">{{ used }}/{{ max }}</span>
+        <span class="ppc-count" [class.ppc-count--full]="remaining === 0" attr.aria-label="{{ itemNoun | titlecase }}s: {{ used }} of {{ max }}">{{ used }}/{{ max }}</span>
       </header>
 
       <div class="ppc-actions">
@@ -57,7 +57,7 @@
 
       <p class="ppc-status" role="status">
         <ng-container *ngIf="busy">{{ queueText }}</ng-container>
-        <ng-container *ngIf="!busy && remaining === 0">{{ limitText }}: a {{ noun }} can have up to {{ max }} {{ item }}s.</ng-container>
+        <ng-container *ngIf="!busy && remaining === 0">{{ limitText }}: a {{ noun }} can have up to {{ max }} {{ itemNoun }}s.</ng-container>
       </p>
       <p class="ppc-notice" *ngIf="notice" role="alert">{{ notice }}</p>
 

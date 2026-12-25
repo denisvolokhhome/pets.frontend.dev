@@ -26,7 +26,7 @@ export class PhotoCaptureService {
       'pet': {
         max: MAX_PET_PHOTOS,
         noun: 'pet',
-        item: 'photo',
+        itemNoun: 'photo',
         backPath: '/pets',
         // GET /pets/:id answers 404 for a pet of another account
         load: id => this.http.get<IPet>(petUrl(id)).pipe(
@@ -40,7 +40,7 @@ export class PhotoCaptureService {
       'pet-document': {
         max: MAX_PET_DOCUMENTS,
         noun: 'pet',
-        item: 'document',
+        itemNoun: 'document',
         backPath: '/pets',
         load: id => forkJoin({
           pet: this.http.get<IPet>(petUrl(id)),

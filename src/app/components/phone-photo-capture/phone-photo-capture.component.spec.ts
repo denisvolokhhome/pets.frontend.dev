@@ -19,7 +19,7 @@ describe('PhonePhotoCaptureComponent', () => {
   function create(kind = 'pet', item: 'photo' | 'document' = 'photo') {
     uploadedNames = [];
     const target: PhotoCaptureTarget = {
-      max: 5, noun: 'pet', item, backPath: '/pets',
+      max: 5, noun: 'pet', itemNoun: item, backPath: '/pets',
       load: (load = jasmine.createSpy('load').and.callFake(() => of(structuredClone(subject)))),
       upload: (_id, file) => { uploadedNames.push(file.name); const s = new Subject<HttpEvent<unknown>>(); uploads.push(s); return s; },
     };
@@ -118,7 +118,7 @@ describe('PhonePhotoCaptureComponent', () => {
   it('a pet of another account shows not-found', () => {
     subject = null as any;
     const route = { snapshot: { data: { photoCaptureKind: 'pet' }, paramMap: convertToParamMap({ id: 'p-9' }) } } as unknown as ActivatedRoute;
-    const target = { max: 5, noun: 'pet', item: 'photo', backPath: '/pets', load: () => throwError(() => new HttpErrorResponse({ status: 404 })), upload: () => of() };
+    const target = { max: 5, noun: 'pet', itemNoun: 'photo' as const, backPath: '/pets', load: () => throwError(() => new HttpErrorResponse({ status: 404 })), upload: () => of() };
     c = new PhonePhotoCaptureComponent(route, { target: () => target } as any, { markForCheck() {} } as ChangeDetectorRef);
     c.ngOnInit();
     expect(c.state).toBe('not-found');

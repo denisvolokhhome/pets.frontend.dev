@@ -180,7 +180,7 @@
             (existingRemove)="removeStoredPhoto($any($event))"
             (existingReorder)="reorderStoredPhotos($any($event))"
             [files]="imageFiles"
-            (filesChange)="imageFiles = $event"
+            (filesChange)="onPhotosPicked($event)"
             [max]="MAX_PHOTOS"
             label="Photos"
           >
@@ -201,7 +201,10 @@
 
         <section class="ui-form-section" aria-label="Documents">
           <app-pet-document-picker
-            [(files)]="documentFiles"
+            [files]="documentFiles"
+            (filesChange)="onDocumentsPicked($event)"
+            [disabled]="isSaving"
+            (preparing)="preparingDocuments = $event"
             [stored]="storedDocuments"
             (storedRemove)="removeStoredDocument($event)"
           >
@@ -275,6 +278,6 @@
 
   <footer class="ui-form-modal__footer">
     <button *ngIf="!savedPet" type="button" class="ui-btn ui-btn--secondary" (click)="modalClose()">Cancel</button>
-    <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving">{{ isSaving ? 'Saving…' : savedPet ? 'Done' : 'Save' }}</button>
+    <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving || preparingDocuments">{{ isSaving ? 'Saving…' : savedPet ? 'Done' : 'Save' }}</button>
   </footer>
 </form>

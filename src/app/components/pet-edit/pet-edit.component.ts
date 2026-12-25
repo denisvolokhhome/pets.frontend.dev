@@ -10,7 +10,7 @@ import { ModalService } from 'src/app/services/modal.service';
 import { DatePipe } from '@angular/common';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
-import { MAX_PET_PHOTOS, mergeStoredPhotos, petImageUrl, petPhotosInOrder, StoredPetPhoto } from 'src/app/utils/pet-photos';
+import { idsOf, MAX_PET_PHOTOS, mergeStoredPhotos, petImageUrl, petPhotosInOrder, StoredPetPhoto } from 'src/app/utils/pet-photos';
 
 @Component({
   standalone: false,
@@ -60,16 +60,10 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
    * that started before it can't bring back a deleted photo or an old order.
    */
   private photoChanges = 0;
-  private photoIdsFor: StoredPetPhoto[] | null = null;
-  private photoIds: number[] = [];
+  private readonly photoIds = idsOf<StoredPetPhoto>();
 
-  /** Ids of the stored photos (same array until they change, for change detection). */
   get storedPhotoIds(): number[] {
-    if (this.photoIdsFor !== this.existingImages) {
-      this.photoIdsFor = this.existingImages;
-      this.photoIds = this.existingImages.map(img => img.id).filter((id): id is number => id !== null);
-    }
-    return this.photoIds;
+    return this.photoIds(this.existingImages);
   }
 
   private get photosBusy(): boolean {

@@ -76,8 +76,8 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
   }
 
   /** What one shot becomes: a photo, or a document (scanned page). */
-  get item(): 'photo' | 'document' {
-    return this.target?.item ?? 'photo';
+  get itemNoun(): 'photo' | 'document' {
+    return this.target?.itemNoun ?? 'photo';
   }
 
   get shootLabel(): string {
@@ -90,7 +90,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
   }
 
   get isDocument(): boolean {
-    return this.item === 'document';
+    return this.itemNoun === 'document';
   }
 
   get max(): number {
@@ -197,7 +197,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     const accepted = files.slice(0, room);
     const skipped = files.length - accepted.length;
     this.notice = skipped > 0
-      ? `${skipped} ${skipped === 1 ? `${this.item} wasn't` : `${this.item}s weren't`} added: a ${this.noun} can have up to ${this.max} ${this.item}s.`
+      ? `${skipped} ${skipped === 1 ? `${this.itemNoun} wasn't` : `${this.itemNoun}s weren't`} added: a ${this.noun} can have up to ${this.max} ${this.itemNoun}s.`
       : '';
     if (!this.busy) this.batchStartKey = this.nextKey - 1;
     for (const file of accepted) {
@@ -301,7 +301,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     const detail = typeof err.error?.detail === 'string' ? err.error.detail : '';
     if (err.status === 400 && /maximum/i.test(detail)) {
       item.noRetry = true;
-      this.fail(item, `${this.limitText}: a ${this.noun} can have up to ${this.max} ${this.item}s.`, false);
+      this.fail(item, `${this.limitText}: a ${this.noun} can have up to ${this.max} ${this.itemNoun}s.`, false);
       // Someone may have added photos elsewhere: recount, and drop what can't fit any more
       this.load(() => this.items.forEach(i => {
         if (i.status === 'queued') { i.status = 'failed'; i.noRetry = true; i.error = item.error; }
@@ -309,7 +309,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
       return;
     }
     const message = err.status === 0 ? 'Upload failed: no connection. Check your signal and retry.'
-      : err.status === 413 ? `This ${this.item} is too large to upload.`
+      : err.status === 413 ? `This ${this.itemNoun} is too large to upload.`
       : detail || 'Upload failed. Please retry.';
     this.fail(item, message);
   }
