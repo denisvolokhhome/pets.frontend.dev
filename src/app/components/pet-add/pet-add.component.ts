@@ -1,4 +1,8 @@
-import { Component, OnInit, ViewChild, Output, EventEmitter } from '@angular/core';
+import {
+  ChangeDetectorRef, Component, EventEmitter, OnDestroy, OnInit, Output, QueryList, ViewChild, ViewChildren,
+} from '@angular/core';
+import { Subscription } from 'rxjs';
+import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { ModalService } from './../../services/modal.service';
 import { DataService } from './../../services/data.service';
@@ -8,6 +12,12 @@ import { ILocation } from 'src/app/models/location';
 import { IPetType, PET_TYPES } from 'src/app/models/pet-type';
 import { DatePipe } from '@angular/common';
 import { ComboboxNav } from 'src/app/utils/combobox-nav';
+import { IPet } from 'src/app/models/pet';
+import { PetDocument } from 'src/app/models/pet-document';
+import { PhotoCaptureKind } from 'src/app/models/photo-capture';
+import { MAX_PET_DOCUMENTS } from 'src/app/utils/pet-documents';
+import { MAX_PET_PHOTOS, mergeStoredPhotos, StoredPetPhoto } from 'src/app/utils/pet-photos';
+import { PhonePhotoButtonComponent } from '../phone-photo-button/phone-photo-button.component';
 
 @Component({
   standalone: false,
@@ -15,7 +25,7 @@ import { ComboboxNav } from 'src/app/utils/combobox-nav';
   templateUrl: './pet-add.component.html',
   styleUrls: ['./pet-add.component.css']
 })
-export class PetAddComponent implements OnInit {
+export class PetAddComponent implements OnInit, OnDestroy {
 
   // ── Pet type tiles ──────────────────────────────────────────────────────────
   petTypes: IPetType[] = PET_TYPES;
@@ -45,23 +55,47 @@ export class PetAddComponent implements OnInit {
   // ── Multi-image upload ──────────────────────────────────────────────────────
   /** Photos to upload, in order; the first one is the main photo. Previews live in <app-photo-uploader>. */
   imageFiles: File[] = [];
-  readonly MAX_PHOTOS = 5;
+  readonly MAX_PHOTOS = MAX_PET_PHOTOS;
+  /** Documents to upload after the photos. */
+  documentFiles: File[] = [];
+  readonly MAX_DOCUMENTS = MAX_PET_DOCUMENTS;
 
+  // ── Saved early, for "Upload from phone" ─────────────────────────────────────
+  /** Set once the pet exists on the server; the dialog may stay open to add more. */
+  savedPet: { id: string; name: string } | null = null;
+  /** What the phone (or this form) already stored on the saved pet. */
+  storedPhotos: StoredPetPhoto[] = [];
+  storedDocuments: PetDocument[] = [];
+  /** A delete or reorder of stored photos is in flight. */
+  photosBusy = false;
+  /** The dialog is open (the phone buttons wait for uploads only then). */
+  modalOpen = false;
+  /** Phone button clicked while required fields were missing. */
+  private phoneBlocked: PhotoCaptureKind | null = null;
+  /** The form as last sent, to tell whether it was edited since. */
+  private savedForm = '';
+  private modalSub?: Subscription;
+  private photoSync?: Subscription;
+  private documentSync?: Subscription;
+
+  @ViewChildren(PhonePhotoButtonComponent) phoneButtons: QueryList<PhonePhotoButtonComponent>;
   @ViewChild('addPet') public addPetForm: NgForm;
 
-  /** Emitted after a pet (and its photos) is saved so the host can refresh. */
+  /** Emitted when a pet is created, and again when the dialog is done with it, so the host can refresh. */
   @Output() petAdded = new EventEmitter<void>();
 
   /** True while the create request and photo uploads are in flight; blocks repeat submits. */
   isSaving = false;
 
-  private savedPetName = '';
-  private failedImageUploads = 0;
+  private failedPhotos = 0;
+  private failedDocuments = 0;
 
   constructor(
     private DataService: DataService,
     private modalService: ModalService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private confirmService: ConfirmService,
+    private cdr: ChangeDetectorRef
   ) {
     this.maxDate = new Date();
   }
@@ -69,6 +103,12 @@ export class PetAddComponent implements OnInit {
   // ── Lifecycle ───────────────────────────────────────────────────────────────
 
   ngOnInit(): void {
+    this.modalSub = this.modalService.getModalState('addPetModal').subscribe(open => {
+      this.modalOpen = open;
+      // Closed with X, Escape or the backdrop after an early save: the next Add Pet starts empty
+      if (!open && this.savedPet && !this.isSaving) this.resetForm();
+    });
+
     // Load ALL breeds initially (no kind filter)
     this.DataService.getBreeds().subscribe(breeds => {
       this.breeds = breeds;
@@ -79,6 +119,12 @@ export class PetAddComponent implements OnInit {
       this.locations = locations;
       this.applyDefaultLocation();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.modalSub?.unsubscribe();
+    this.photoSync?.unsubscribe();
+    this.documentSync?.unsubscribe();
   }
 
   /** Preselect the default location, or the only location if there's just one. */
@@ -185,8 +231,59 @@ export class PetAddComponent implements OnInit {
 
   submit(): void {
     if (this.isSaving) return;
-    this.isSaving = true;
+    this.save(() => this.resetForm());
+  }
 
+  /**
+   * "Upload from phone" on a pet that isn't saved yet. The phone needs a pet to upload
+   * to, so the form is saved first and stays open; then the QR code comes up.
+   */
+  saveForPhone(kind: PhotoCaptureKind): void {
+    if (this.isSaving) return;
+    if (this.missingFields.length > 0) {
+      this.phoneBlocked = kind;
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.phoneBlocked = null;
+    this.save(() => {
+      if (!this.modalOpen) {  // closed meanwhile: nobody is waiting for a code
+        this.resetForm();
+        return;
+      }
+      this.isSaving = false;
+      this.warnAboutFailedUploads('They are still in the form: click Done to try again.');
+      this.cdr.detectChanges();  // the button gets the new pet's id
+      this.phoneButtons.find(button => button.kind === kind)?.open();
+    });
+  }
+
+  /** Why the phone button can't work yet; updates as the fields are filled in. */
+  phoneProblem(kind: PhotoCaptureKind): string {
+    const missing = this.phoneBlocked === kind ? this.missingFields : [];
+    return missing.length ? `Fill in first: ${missing.join(', ')}` : '';
+  }
+
+  private get missingFields(): string[] {
+    const labels: Record<string, string> = {
+      gender: 'gender', name: 'pet name', breed_name: 'breed', pet_dob: 'date of birth', weight: 'weight',
+      location_name: 'location', pet_desc: 'a shorter description',
+    };
+    return Object.keys(labels).filter(key => this.form.get(key)!.invalid).map(key => labels[key]);
+  }
+
+  /** Creates the pet (or updates it, if it was saved for the phone), then uploads the picked files. */
+  private save(done: () => void): void {
+    this.isSaving = true;
+    // A refresh that started before the uploads would drop them from the lists
+    this.photoSync?.unsubscribe();
+    this.documentSync?.unsubscribe();
+    if (this.savedPet) {
+      this.updateSavedPet(this.savedPet.id, () => this.uploadPending(done));
+      return;
+    }
+
+    const formAsSent = JSON.stringify(this.form.value);
     const dateSendingToServer = new DatePipe('en-US')
       .transform(this.form.value.pet_dob, 'yyyy-MM-dd');
 
@@ -207,14 +304,10 @@ export class PetAddComponent implements OnInit {
       id:                   localStorage.getItem('id')
     }).subscribe({
       next: (createdPet) => {
-        this.savedPetName = createdPet.name;
-        this.failedImageUploads = 0;
-        if (this.imageFiles.length > 0) {
-          // Upload images sequentially, then reset
-          this.uploadImagesSequentially(createdPet.id, 0);
-        } else {
-          this.resetForm();
-        }
+        this.savedPet = { id: createdPet.id, name: createdPet.name };
+        this.savedForm = formAsSent;
+        this.petAdded.emit();
+        this.uploadPending(done);
       },
       error: (error) => {
         this.isSaving = false;
@@ -224,49 +317,228 @@ export class PetAddComponent implements OnInit {
     });
   }
 
-  private uploadImagesSequentially(petId: string, index: number): void {
-    if (index >= this.imageFiles.length) {
-      this.resetForm();
+  /** Sends edits made after the pet was saved for the phone, if there are any. */
+  private updateSavedPet(petId: string, next: () => void): void {
+    const form = this.form.value;
+    const formAsSent = JSON.stringify(form);
+    if (formAsSent === this.savedForm) {
+      next();
       return;
     }
+    this.DataService.updatePet(petId, {
+      name: form.name,
+      breed_id: this.breeds.find(b => b.name === form.breed_name)?.id ?? null,
+      location_id: this.locations.find(l => l.name === form.location_name)?.id ?? null,
+      date_of_birth: new DatePipe('en-US').transform(form.pet_dob, 'yyyy-MM-dd'),
+      gender: form.gender,
+      weight: parseFloat(form.weight as string),
+      description: form.pet_desc || null,
+      has_microchip: !!form.has_microchip,
+      has_vaccination: !!form.has_vaccination,
+      has_healthcertificate: !!form.has_healthcertificate,
+      has_dewormed: !!form.has_dewormed,
+      has_birthcertificate: !!form.has_birthcertificate,
+    }).subscribe({
+      next: updated => {
+        this.savedForm = formAsSent;
+        if (this.savedPet) this.savedPet = { ...this.savedPet, name: updated.name };
+        next();
+      },
+      error: error => {
+        this.isSaving = false;
+        this.toastService.error(error.message || 'Please try again.', 'Could not save the changes');
+        if (!this.modalOpen) this.resetForm();
+      },
+    });
+  }
 
-    this.DataService.uploadPetImage(petId, this.imageFiles[index]).subscribe({
-      next: () => this.uploadImagesSequentially(petId, index + 1),
-      error: (error) => {
-        console.error(`Error uploading image ${index + 1}:`, error);
-        this.failedImageUploads++;
-        // Continue uploading remaining images even if one fails
-        this.uploadImagesSequentially(petId, index + 1);
+  /**
+   * Uploads the picked photos, then the documents, one at a time (the first photo
+   * becomes the main one). Files that fail stay in the form.
+   */
+  private uploadPending(done: () => void): void {
+    const petId = this.savedPet!.id;
+    const photos = [...this.imageFiles];
+    const documents = [...this.documentFiles];
+    this.failedPhotos = 0;
+    this.failedDocuments = 0;
+
+    const nextDocument = (): void => {
+      const file = documents.shift();
+      if (!file) {
+        done();
+        return;
       }
+      this.DataService.uploadPetDocument(petId, file).subscribe({
+        next: (doc: PetDocument) => {
+          this.documentFiles = this.documentFiles.filter(f => f !== file);
+          this.storedDocuments = [...this.storedDocuments.filter(d => d.id !== doc.id), doc];
+          nextDocument();
+        },
+        error: () => {
+          this.failedDocuments++;
+          nextDocument();
+        },
+      });
+    };
+
+    const nextPhoto = (): void => {
+      const file = photos.shift();
+      if (!file) {
+        nextDocument();
+        return;
+      }
+      this.DataService.uploadPetImage(petId, file).subscribe({
+        next: pet => {
+          this.imageFiles = this.imageFiles.filter(f => f !== file);
+          this.mergePhotos(pet);
+          nextPhoto();
+        },
+        error: () => {
+          this.failedPhotos++;
+          nextPhoto();
+        },
+      });
+    };
+
+    nextPhoto();
+  }
+
+  private warnAboutFailedUploads(advice: string): void {
+    const failed = [
+      this.failedPhotos ? `${this.failedPhotos} photo(s)` : '',
+      this.failedDocuments ? `${this.failedDocuments} document(s)` : '',
+    ].filter(Boolean).join(' and ');
+    if (failed) this.toastService.warning(`${failed} could not be uploaded. ${advice}`, 'Some files failed');
+    this.failedPhotos = this.failedDocuments = 0;
+  }
+
+  // ── Photos and documents already on the saved pet ────────────────────────────
+
+  get storedPhotoIds(): number[] {
+    return this.photoIds(this.storedPhotos);
+  }
+
+  get storedDocumentIds(): number[] {
+    return this.documentIds(this.storedDocuments);
+  }
+
+  /** Same array until the list changes, so the phone button sees real changes only. */
+  private readonly photoIds = idsOf<StoredPetPhoto>();
+  private readonly documentIds = idsOf<PetDocument>();
+
+  /** Picks up photos the phone uploaded. */
+  syncPhotos(): void {
+    if (!this.savedPet || this.photosBusy || this.isSaving || (this.photoSync && !this.photoSync.closed)) return;
+    this.photoSync = this.DataService.getPet(this.savedPet.id).subscribe({
+      next: pet => this.mergePhotos(pet),
+      error: () => { /* transient; the next tick tries again */ },
+    });
+  }
+
+  /** Picks up documents the phone uploaded. Known ones keep their link, so previews don't reload. */
+  syncDocuments(): void {
+    if (!this.savedPet || this.isSaving || (this.documentSync && !this.documentSync.closed)) return;
+    this.documentSync = this.DataService.getPetDocuments(this.savedPet.id).subscribe({
+      next: (docs: PetDocument[]) => {
+        const known = new Map(this.storedDocuments.map(d => [d.id, d]));
+        if (docs.length === known.size && docs.every(d => known.has(d.id))) return;
+        this.storedDocuments = docs.map(d => known.get(d.id) ?? d);
+        this.cdr.markForCheck();
+      },
+      error: () => { /* transient; the next tick tries again */ },
+    });
+  }
+
+  private mergePhotos(pet: IPet): void {
+    const merged = mergeStoredPhotos(this.storedPhotos, pet);
+    if (!merged) return;
+    this.storedPhotos = merged;
+    this.cdr.markForCheck();
+  }
+
+  async removeStoredPhoto(photo: StoredPetPhoto): Promise<void> {
+    if (!(await this.confirmService.confirm({ title: 'Delete photo?', message: 'This photo will be permanently removed.', confirmText: 'Delete', danger: true }))) return;
+    if (!this.savedPet || photo.id === null) return;
+    this.startPhotoChange();
+    this.DataService.deletePetImage(this.savedPet.id, photo.id).subscribe({
+      next: pet => {
+        this.photosBusy = false;
+        this.mergePhotos(pet);
+      },
+      error: () => {
+        this.photosBusy = false;
+        this.toastService.error('Failed to delete photo. Please try again.');
+      },
+    });
+  }
+
+  /** New order from the uploader (drag, Shift+arrows, make main). The server makes the first photo the main one. */
+  reorderStoredPhotos(next: StoredPetPhoto[]): void {
+    if (!this.savedPet || this.photosBusy) return;
+    const previous = this.storedPhotos;
+    this.storedPhotos = next.map((photo, i) => ({ ...photo, is_primary: i === 0 }));
+    this.startPhotoChange();
+    this.DataService.reorderPetImages(this.savedPet.id, next.map(photo => photo.id!)).subscribe({
+      next: () => { this.photosBusy = false; },
+      error: () => {
+        this.photosBusy = false;
+        this.storedPhotos = previous;
+        this.toastService.error('Failed to reorder photos. Please try again.');
+        this.syncPhotos();  // a photo from the phone may have landed since the last refresh
+      },
+    });
+  }
+
+  /** A refresh that started before a change here could bring back a deleted photo or an old order. */
+  private startPhotoChange(): void {
+    this.photosBusy = true;
+    this.photoSync?.unsubscribe();
+  }
+
+  async removeStoredDocument(doc: PetDocument): Promise<void> {
+    if (!(await this.confirmService.confirm({ title: 'Delete document?', message: `"${doc.file_name}" will be permanently removed.`, confirmText: 'Delete', danger: true }))) return;
+    if (!this.savedPet) return;
+    this.DataService.deletePetDocument(this.savedPet.id, doc.id).subscribe({
+      next: () => {
+        this.documentSync?.unsubscribe();
+        this.storedDocuments = this.storedDocuments.filter(d => d.id !== doc.id);
+      },
+      error: () => this.toastService.error('Failed to delete document. Please try again.'),
     });
   }
 
   // ── Reset ────────────────────────────────────────────────────────────────────
 
+  /** Closes the dialog and empties the form; confirms the pet if one was saved. */
   resetForm(): void {
+    const saved = this.savedPet;
+    this.savedPet = null;
+    this.savedForm = '';
     this.isSaving = false;
+    this.phoneBlocked = null;
+    this.photoSync?.unsubscribe();
+    this.documentSync?.unsubscribe();
+    this.photosBusy = false;
+    this.storedPhotos = [];
+    this.storedDocuments = [];
 
     // reset() keeps validators, so required fields stay invalid until filled again
     this.addPetForm.resetForm();
     this.form.reset();
     this.breedStatus = null;
 
-    // The photo uploader revokes its preview URLs when the list empties
+    // The pickers revoke their preview URLs when the lists empty
     this.imageFiles = [];
+    this.documentFiles = [];
     this.selectedPetType = '';
     this.applyDefaultLocation();
 
     this.modalService.close('addPetModal');
 
-    if (this.savedPetName) {
-      this.toastService.success(`${this.savedPetName} was added to your pets`, 'Pet added');
-      if (this.failedImageUploads > 0) {
-        this.toastService.warning(
-          `${this.failedImageUploads} photo(s) could not be uploaded. You can add them from Edit.`,
-          'Some photos failed'
-        );
-      }
-      this.savedPetName = '';
+    if (saved) {
+      this.toastService.success(`${saved.name} was added to your pets`, 'Pet added');
+      this.warnAboutFailedUploads('You can add them from the pet\'s card.');
       this.petAdded.emit();
     }
   }
@@ -274,4 +546,17 @@ export class PetAddComponent implements OnInit {
   modalClose(): void {
     this.modalService.close('addPetModal');
   }
+}
+
+/** Ids of a list, as the same array until the list is replaced. */
+function idsOf<T extends { id: number | null }>(): (list: T[]) => number[] {
+  let from: T[] | null = null;
+  let ids: number[] = [];
+  return list => {
+    if (list !== from) {
+      from = list;
+      ids = list.map(item => item.id).filter((id): id is number => id !== null);
+    }
+    return ids;
+  };
 }

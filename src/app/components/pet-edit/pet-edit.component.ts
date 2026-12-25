@@ -10,14 +10,7 @@ import { ModalService } from 'src/app/services/modal.service';
 import { DatePipe } from '@angular/common';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
-import { UploaderPhoto } from '../photo-uploader/photo-uploader.component';
-import { MAX_PET_PHOTOS, petImageUrl, petPhotosInOrder, primaryFirst } from 'src/app/utils/pet-photos';
-
-/** A stored pet photo as the edit dialog and the photo uploader see it. */
-interface EditablePhoto extends UploaderPhoto {
-  id: number | null;
-  is_primary: boolean;
-}
+import { MAX_PET_PHOTOS, mergeStoredPhotos, petImageUrl, petPhotosInOrder, StoredPetPhoto } from 'src/app/utils/pet-photos';
 
 @Component({
   standalone: false,
@@ -49,7 +42,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
   /** New photos, uploaded after the pet is saved. Previews live in <app-photo-uploader>. */
   imageFiles: File[] = [];
   /** Photos already stored, in display order (the main photo first). */
-  existingImages: EditablePhoto[] = [];
+  existingImages: StoredPetPhoto[] = [];
   rotatingImageId: number | null = null;
   /** True while a set-primary request is in flight. */
   isSettingPrimary = false;
@@ -67,7 +60,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
    * that started before it can't bring back a deleted photo or an old order.
    */
   private photoChanges = 0;
-  private photoIdsFor: EditablePhoto[] | null = null;
+  private photoIdsFor: StoredPetPhoto[] | null = null;
   private photoIds: number[] = [];
 
   /** Ids of the stored photos (same array until they change, for change detection). */
@@ -100,21 +93,11 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  /**
-   * Takes photos added elsewhere (the phone) into the list without disturbing it:
-   * the order on screen stays, new photos go to the end, gone ones drop out.
-   */
+  /** Takes photos added elsewhere (the phone) into the list, keeping the order on screen. */
   mergeStoredPhotos(fresh: IPet): void {
-    const server = petPhotosInOrder(fresh);
-    const byId = new Map(server.map(img => [img.id, img]));
-    const current = this.existingImages.filter(img => img.id !== null);
-    const same = current.length === server.length && current.every(img => byId.has(img.id!));
-    if (same) return;
-    const known = new Set(current.map(img => img.id));
-    const kept = current.filter(img => byId.has(img.id!)).map(img => ({ ...img, is_primary: byId.get(img.id!)!.is_primary }));
-    const added = server.filter(img => !known.has(img.id)).map(img => ({ id: img.id, url: petImageUrl(img), is_primary: img.is_primary }));
-    // The first upload to a pet without photos becomes its main photo on the server
-    this.existingImages = primaryFirst([...kept, ...added]);
+    const merged = mergeStoredPhotos(this.existingImages, fresh);
+    if (!merged) return;
+    this.existingImages = merged;
     this.pet.images = fresh.images;
     this.pet.image_path = fresh.image_path;
     this.pet.image_url = fresh.image_url;
@@ -142,7 +125,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  setPrimaryImage(image: EditablePhoto): void {
+  setPrimaryImage(image: StoredPetPhoto): void {
     if (!this.pet || !image.id) return;
 
     this.isSettingPrimary = true;
@@ -168,7 +151,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  rotateImage(image: EditablePhoto): void {
+  rotateImage(image: StoredPetPhoto): void {
     if (!this.pet || !image.id || this.rotatingImageId !== null) return;
     this.rotatingImageId = image.id;
     this.photoChanges++;
@@ -200,14 +183,14 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
    * New order from the photo uploader (drag, Shift+arrows or "make main").
    * Saves the order, then makes the first photo the primary one if it isn't.
    */
-  onExistingReorder(next: EditablePhoto[]): void {
+  onExistingReorder(next: StoredPetPhoto[]): void {
     if (!this.pet || this.isReordering) return;
     const previous = this.existingImages;
     this.existingImages = next;
     this.reorderImages(previous);
   }
 
-  reorderImages(previous: EditablePhoto[] = this.existingImages): void {
+  reorderImages(previous: StoredPetPhoto[] = this.existingImages): void {
     if (!this.pet) return;
 
     const imageIds = this.existingImages.map(img => img.id).filter(id => id !== null);

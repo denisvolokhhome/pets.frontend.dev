@@ -109,6 +109,7 @@ const routes: Routes = [
   { path: 'pets', component: PetsComponent, title: 'Pets', canActivate: [BreederGuard] },
   // "Upload from phone": the camera page a QR code on the desktop opens (see models/photo-capture.ts)
   { path: 'pets/:id/photos/capture', component: PhonePhotoCaptureComponent, title: 'Add photos', canActivate: [BreederGuard], data: { photoCaptureKind: 'pet' } },
+  { path: 'pets/:id/documents/capture', component: PhonePhotoCaptureComponent, title: 'Scan documents', canActivate: [BreederGuard], data: { photoCaptureKind: 'pet-document' } },
   { path: 'breedings', component: BreedingsComponent, title: 'Breedings', canActivate: [BreederGuard] },
   { path: 'breeding/:id', component: BreedingDetailComponent, title: 'Breeding', canActivate: [BreederGuard] },
   { path: 'breeding/:id/weights', component: WeightLogComponent, title: 'Weight log', canActivate: [BreederGuard] },

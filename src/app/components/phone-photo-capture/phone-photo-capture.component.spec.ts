@@ -15,11 +15,13 @@ describe('PhonePhotoCaptureComponent', () => {
   let subject: CaptureSubject;
   let load: jasmine.Spy;
 
-  function create(kind = 'pet') {
+  let uploadedNames: string[];
+  function create(kind = 'pet', item: 'photo' | 'document' = 'photo') {
+    uploadedNames = [];
     const target: PhotoCaptureTarget = {
-      max: 5, noun: 'pet', backPath: '/pets',
+      max: 5, noun: 'pet', item, backPath: '/pets',
       load: (load = jasmine.createSpy('load').and.callFake(() => of(structuredClone(subject)))),
-      upload: () => { const s = new Subject<HttpEvent<unknown>>(); uploads.push(s); return s; },
+      upload: (_id, file) => { uploadedNames.push(file.name); const s = new Subject<HttpEvent<unknown>>(); uploads.push(s); return s; },
     };
     const route = { snapshot: { data: { photoCaptureKind: kind }, paramMap: convertToParamMap({ id: 'p-1' }) } } as unknown as ActivatedRoute;
     const service = { target: (k: string) => (k === 'pet' ? target : null) } as unknown as PhotoCaptureService;
@@ -116,7 +118,7 @@ describe('PhonePhotoCaptureComponent', () => {
   it('a pet of another account shows not-found', () => {
     subject = null as any;
     const route = { snapshot: { data: { photoCaptureKind: 'pet' }, paramMap: convertToParamMap({ id: 'p-9' }) } } as unknown as ActivatedRoute;
-    const target = { max: 5, noun: 'pet', backPath: '/pets', load: () => throwError(() => new HttpErrorResponse({ status: 404 })), upload: () => of() };
+    const target = { max: 5, noun: 'pet', item: 'photo', backPath: '/pets', load: () => throwError(() => new HttpErrorResponse({ status: 404 })), upload: () => of() };
     c = new PhonePhotoCaptureComponent(route, { target: () => target } as any, { markForCheck() {} } as ChangeDetectorRef);
     c.ngOnInit();
     expect(c.state).toBe('not-found');
@@ -130,5 +132,25 @@ describe('PhonePhotoCaptureComponent', () => {
     expect(c.items[0].error).toContain('HEIC');
     expect(c.items[0].noRetry).toBeTrue();
     expect(uploads.length).toBe(0);
+  });
+
+  it('documents: camera shots get their own names, picked files keep theirs', async () => {
+    create('pet', 'document');
+    expect(c.shootLabel).toBe('Scan a page');
+    c.addFiles([jpg('image.jpg')], true);
+    await flush();
+    succeed(0);
+    c.addFiles([jpg('passport.jpg')]);
+    await flush();
+    expect(uploadedNames[0]).toMatch(/^Scan .*\.jpg$/);
+    expect(uploadedNames[1]).toBe('passport.jpg');
+    expect(c.shootLabel).toBe('Scan another page');
+  });
+
+  it('documents: messages talk about documents', () => {
+    subject.photos = [1, 2, 3, 4].map(id => ({ id, url: '' }));
+    create('pet', 'document');
+    c.addFiles([jpg('1.jpg'), jpg('2.jpg')]);
+    expect(c.notice).toBe("1 document wasn't added: a pet can have up to 5 documents.");
   });
 });

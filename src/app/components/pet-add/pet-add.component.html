@@ -14,10 +14,14 @@
   </header>
 
   <div class="ui-form-modal__body">
-    <div class="pet-add-layout">
+    <p *ngIf="savedPet" class="pet-add-saved" role="status">
+      <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      <span><strong>{{ savedPet.name }} is saved.</strong> Add photos and documents here or from your phone, then click Done.</span>
+    </p>
 
-      <!-- ── Left: who the pet is ─────────────────────────────── -->
-      <section class="ui-form-section pet-add-main" aria-labelledby="pet-add-basics">
+    <div class="ui-form-split">
+
+      <section class="ui-form-section ui-form-split__main" aria-labelledby="pet-add-basics">
         <h3 id="pet-add-basics" class="ui-form-section__title">
           <i class="bi bi-tag" aria-hidden="true"></i>Basics
         </h3>
@@ -167,72 +171,110 @@
         </div>
       </section>
 
-      <!-- ── Right: photos, story, records ─────────────────────── -->
-      <div class="pet-add-side">
+      <!-- Phones: Basics, Photos + Documents, About. Desktop: Basics + About left. -->
+      <div class="ui-form-section ui-form-split__side">
         <section class="ui-form-section" aria-label="Photos">
           <app-photo-uploader
+            [existing]="storedPhotos"
+            [existingBusy]="photosBusy"
+            (existingRemove)="removeStoredPhoto($any($event))"
+            (existingReorder)="reorderStoredPhotos($any($event))"
             [files]="imageFiles"
             (filesChange)="imageFiles = $event"
             [max]="MAX_PHOTOS"
             label="Photos"
-          ></app-photo-uploader>
+          >
+            <app-phone-photo-button
+              *ngIf="modalOpen"
+              kind="pet"
+              [targetId]="savedPet?.id"
+              [subjectName]="savedPet?.name || ''"
+              [storedIds]="storedPhotoIds"
+              [max]="MAX_PHOTOS - imageFiles.length"
+              [busy]="isSaving"
+              [problem]="phoneProblem('pet')"
+              (saveFirst)="saveForPhone('pet')"
+              (refresh)="syncPhotos()"
+            ></app-phone-photo-button>
+          </app-photo-uploader>
         </section>
 
-        <section class="ui-form-section" aria-labelledby="pet-add-about">
-          <h3 id="pet-add-about" class="ui-form-section__title">
-            <i class="bi bi-heart-pulse" aria-hidden="true"></i>About &amp; health
-          </h3>
-
-          <div class="ui-form-grid">
-            <div class="ui-field">
-              <label for="description" class="ui-label">
-                <span>Description</span>
-                <span class="ui-label__aside" aria-live="polite">{{ form.value.pet_desc?.length || 0 }}/200</span>
-              </label>
-              <textarea
-                id="description"
-                class="ui-input"
-                rows="3"
-                placeholder="Personality, temperament, what makes them special…"
-                formControlName="pet_desc"
-                maxlength="200"
-              ></textarea>
-            </div>
-
-            <fieldset class="ui-field pet-add-health">
-              <legend class="ui-label">Health records</legend>
-              <div class="ui-check-grid">
-                <label class="ui-check-chip">
-                  <input type="checkbox" formControlName="has_vaccination" />
-                  <span class="ui-check-chip__box" aria-hidden="true"></span>
-                  Vaccinated
-                </label>
-                <label class="ui-check-chip">
-                  <input type="checkbox" formControlName="has_dewormed" />
-                  <span class="ui-check-chip__box" aria-hidden="true"></span>
-                  Dewormed
-                </label>
-                <label class="ui-check-chip">
-                  <input type="checkbox" formControlName="has_birthcertificate" />
-                  <span class="ui-check-chip__box" aria-hidden="true"></span>
-                  Birth certificate
-                </label>
-                <label class="ui-check-chip">
-                  <input type="checkbox" formControlName="has_healthcertificate" />
-                  <span class="ui-check-chip__box" aria-hidden="true"></span>
-                  Health certificate
-                </label>
-              </div>
-            </fieldset>
-          </div>
+        <section class="ui-form-section" aria-label="Documents">
+          <app-pet-document-picker
+            [(files)]="documentFiles"
+            [stored]="storedDocuments"
+            (storedRemove)="removeStoredDocument($event)"
+          >
+            <app-phone-photo-button
+              *ngIf="modalOpen"
+              kind="pet-document"
+              [targetId]="savedPet?.id"
+              [subjectName]="savedPet?.name || ''"
+              [storedIds]="storedDocumentIds"
+              [max]="MAX_DOCUMENTS - documentFiles.length"
+              [busy]="isSaving"
+              [problem]="phoneProblem('pet-document')"
+              (saveFirst)="saveForPhone('pet-document')"
+              (refresh)="syncDocuments()"
+            ></app-phone-photo-button>
+          </app-pet-document-picker>
         </section>
       </div>
+
+      <section class="ui-form-section ui-form-split__more" aria-labelledby="pet-add-about">
+        <h3 id="pet-add-about" class="ui-form-section__title">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i>About &amp; health
+        </h3>
+
+        <div class="ui-form-grid">
+          <div class="ui-field">
+            <label for="description" class="ui-label">
+              <span>Description</span>
+              <span class="ui-label__aside" aria-live="polite">{{ form.value.pet_desc?.length || 0 }}/200</span>
+            </label>
+            <textarea
+              id="description"
+              class="ui-input"
+              rows="3"
+              placeholder="Personality, temperament, what makes them special…"
+              formControlName="pet_desc"
+              maxlength="200"
+            ></textarea>
+          </div>
+
+          <fieldset class="ui-field ui-fieldset">
+            <legend class="ui-label">Health records</legend>
+            <div class="ui-check-grid">
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_vaccination" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Vaccinated
+              </label>
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_dewormed" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Dewormed
+              </label>
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_birthcertificate" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Birth certificate
+              </label>
+              <label class="ui-check-chip">
+                <input type="checkbox" formControlName="has_healthcertificate" />
+                <span class="ui-check-chip__box" aria-hidden="true"></span>
+                Health certificate
+              </label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
 
     </div>
   </div>
 
   <footer class="ui-form-modal__footer">
-    <button type="button" class="ui-btn ui-btn--secondary" (click)="modalClose()">Cancel</button>
-    <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving">{{ isSaving ? 'Saving…' : 'Save' }}</button>
+    <button *ngIf="!savedPet" type="button" class="ui-btn ui-btn--secondary" (click)="modalClose()">Cancel</button>
+    <button type="submit" class="ui-btn ui-btn--primary" [disabled]="!form.valid || isSaving">{{ isSaving ? 'Saving…' : savedPet ? 'Done' : 'Save' }}</button>
   </footer>
 </form>

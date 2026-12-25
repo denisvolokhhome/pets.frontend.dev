@@ -1,20 +1,12 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DataService } from 'src/app/services/data.service';
-import { environment } from 'src/environments/environment';
 import { ConfirmService } from 'src/app/services/confirm.service';
 import { ToastService } from 'src/app/services/toast.service';
 import { map } from 'rxjs';
 import { openWithFreshLink } from '../shared/fresh-link';
-
-export interface PetDocument {
-  id: number;
-  file_name: string;
-  file_type: string;
-  file_size: number;
-  file_url: string;
-  created_at: string;
-}
+import { PetDocument } from 'src/app/models/pet-document';
+import { documentProblem, petDocumentUrl } from 'src/app/utils/pet-documents';
 
 @Component({
   selector: 'app-pet-documents',
@@ -30,7 +22,6 @@ export class PetDocumentsComponent implements OnInit, OnChanges {
   documents: PetDocument[] = [];
   isLoading = false;
   isUploading = false;
-  apiHost = environment.API_HOST;
 
   constructor(private toastService: ToastService,
     private confirmService: ConfirmService,
@@ -60,14 +51,9 @@ export class PetDocumentsComponent implements OnInit, OnChanges {
     if (!input.files?.length || !this.petId) return;
 
     const file = input.files[0];
-    const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowed.includes(file.type)) {
-      this.toastService.error('Only PDF and image files are allowed.');
-      input.value = '';
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      this.toastService.error('File size must be under 10MB.');
+    const problem = documentProblem(file);
+    if (problem) {
+      this.toastService.error(problem);
       input.value = '';
       return;
     }
@@ -121,8 +107,7 @@ export class PetDocumentsComponent implements OnInit, OnChanges {
   }
 
   getDocUrl(doc: PetDocument): string {
-    const path = doc.file_url.startsWith('/') ? doc.file_url.slice(1) : doc.file_url;
-    return `${this.apiHost}/${path}`;
+    return petDocumentUrl(doc);
   }
 
   formatSize(bytes: number): string {

@@ -91,6 +91,7 @@ import { FavoritesListComponent } from './components/favorites-list/favorites-li
 import { NotificationDropdownComponent } from './components/notification-dropdown/notification-dropdown.component';
 import { BreederHelpWidgetComponent } from './components/breeder-help-widget/breeder-help-widget.component';
 import { PageHeaderComponent } from './components/page-header/page-header.component';
+import { PetDocumentPickerComponent } from './components/pet-document-picker/pet-document-picker.component';
 import { PetDocumentsComponent } from './components/pet-documents/pet-documents.component';
 import { OffspringDocumentsComponent } from './components/offspring-documents/offspring-documents.component';
 import { GuestPromptModalComponent } from './components/guest-prompt-modal/guest-prompt-modal.component';
@@ -245,6 +246,7 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     TurnstileComponent,
     DialogDirective,
     FieldErrorDirective,
+    PetDocumentPickerComponent,
     PetDocumentsComponent,
     OffspringDocumentsComponent,
     GuestPromptModalComponent,

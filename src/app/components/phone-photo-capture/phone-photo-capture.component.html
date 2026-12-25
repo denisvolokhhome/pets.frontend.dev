@@ -1,6 +1,6 @@
 <main class="ppc">
   <input #cameraInput type="file" class="ppc-input ppc-input--camera" accept="image/*" capture="environment"
-         tabindex="-1" aria-hidden="true" (change)="onFiles($event)" />
+         tabindex="-1" aria-hidden="true" (change)="onFiles($event, true)" />
   <input #libraryInput type="file" class="ppc-input ppc-input--library" accept="image/*" multiple
          tabindex="-1" aria-hidden="true" (change)="onFiles($event)" />
 
@@ -13,7 +13,7 @@
     <div *ngSwitchCase="'not-found'" class="ppc-card ppc-center">
       <span class="ppc-icon ppc-icon--warn" aria-hidden="true"><i class="bi bi-lock"></i></span>
       <h1 class="ppc-title">This {{ noun }} isn't in your account</h1>
-      <p class="ppc-muted" role="alert">Photos can only be added to your own {{ noun }}s. Scan the code again from the computer where you're editing it.</p>
+      <p class="ppc-muted" role="alert">{{ item | titlecase }}s can only be added to your own {{ noun }}s. Scan the code again from the computer where you opened it.</p>
       <a [routerLink]="target?.backPath || '/dashboard'" class="ui-btn ui-btn--secondary ppc-wide">Go to my {{ noun }}s</a>
     </div>
 
@@ -26,26 +26,26 @@
     <div *ngSwitchCase="'done'" class="ppc-card ppc-center" role="status">
       <span class="ppc-icon ppc-icon--ok" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
       <h1 class="ppc-title">
-        <ng-container *ngIf="uploadedCount > 0">{{ uploadedCount }} {{ uploadedCount === 1 ? 'photo' : 'photos' }} added to {{ subject?.name }}</ng-container>
-        <ng-container *ngIf="uploadedCount === 0">No new photos</ng-container>
+        <ng-container *ngIf="uploadedCount > 0">{{ uploadedCount }} {{ uploadedCount === 1 ? item : item + 's' }} added to {{ subject?.name }}</ng-container>
+        <ng-container *ngIf="uploadedCount === 0">No new {{ item }}s</ng-container>
       </h1>
-      <p class="ppc-muted" *ngIf="uploadedCount > 0">They're saved to {{ subject?.name }}, and an open Edit Pet dialog on your computer shows them. You can close this tab.</p>
+      <p class="ppc-muted" *ngIf="uploadedCount > 0">They're saved to {{ subject?.name }}, and the form open on your computer shows them. You can close this tab.</p>
       <button type="button" class="ui-btn ui-btn--secondary ppc-wide" *ngIf="remaining > 0" (click)="takeMore()">
-        <i class="bi bi-camera" aria-hidden="true"></i>Take more photos
+        <i class="bi bi-camera" aria-hidden="true"></i>{{ isDocument ? 'Scan more pages' : 'Take more photos' }}
       </button>
       <a [routerLink]="target?.backPath" class="ppc-back">Go to my {{ noun }}s</a>
     </div>
 
     <ng-container *ngSwitchDefault>
       <header class="ppc-head">
-        <p class="ppc-eyebrow">Photos for</p>
+        <p class="ppc-eyebrow">{{ item }}s for</p>
         <h1 class="ppc-title ppc-name">{{ subject?.name }}</h1>
-        <span class="ppc-count" [class.ppc-count--full]="remaining === 0" aria-label="Photos: {{ used }} of {{ max }}">{{ used }}/{{ max }}</span>
+        <span class="ppc-count" [class.ppc-count--full]="remaining === 0" attr.aria-label="{{ item | titlecase }}s: {{ used }} of {{ max }}">{{ used }}/{{ max }}</span>
       </header>
 
       <div class="ppc-actions">
         <button type="button" class="ui-btn ui-btn--primary ppc-shoot" (click)="openCamera()" [disabled]="remaining === 0">
-          <i class="bi bi-camera" aria-hidden="true"></i>{{ items.length ? 'Take another photo' : 'Take photo' }}
+          <i class="bi bi-camera" aria-hidden="true"></i>{{ shootLabel }}
         </button>
         <button type="button" class="ui-btn ui-btn--secondary ppc-done" *ngIf="items.length" (click)="finish()" [disabled]="busy">
           Done
@@ -57,35 +57,35 @@
 
       <p class="ppc-status" role="status">
         <ng-container *ngIf="busy">{{ queueText }}</ng-container>
-        <ng-container *ngIf="!busy && remaining === 0">Photo limit reached: a {{ noun }} can have up to {{ max }} photos.</ng-container>
+        <ng-container *ngIf="!busy && remaining === 0">{{ limitText }}: a {{ noun }} can have up to {{ max }} {{ item }}s.</ng-container>
       </p>
       <p class="ppc-notice" *ngIf="notice" role="alert">{{ notice }}</p>
 
       <p class="ppc-empty" *ngIf="!items.length && remaining > 0">
         <i class="bi bi-camera" aria-hidden="true"></i>
-        <span>The camera should open by itself. If it doesn't, tap <strong>Take photo</strong>. Each photo is added to {{ subject?.name }} right away.</span>
+        <span>The camera should open by itself. If it doesn't, tap <strong>{{ shootLabel }}</strong>. <ng-container *ngIf="!isDocument">Each photo is added to {{ subject?.name }} right away.</ng-container><ng-container *ngIf="isDocument">Photograph one page at a time: each page is saved to {{ subject?.name }} as its own document.</ng-container></span>
       </p>
 
-      <ul class="ppc-list" *ngIf="items.length" role="list" aria-label="Photos taken here">
-        <li *ngFor="let item of items; trackBy: trackByKey" class="ppc-item" [class.ppc-item--failed]="item.status === 'failed'">
-          <div class="ppc-frame" [class.ppc-frame--none]="item.noPreview">
-            <img *ngIf="!item.noPreview" [src]="item.previewUrl" alt="" (error)="item.noPreview = true" />
-            <span *ngIf="item.noPreview" class="ppc-nopreview"><i class="bi bi-image" aria-hidden="true"></i>{{ item.file.name }}</span>
-            <span class="ppc-badge ppc-badge--ok" *ngIf="item.status === 'done'"><i class="bi bi-check-lg" aria-hidden="true"></i>Uploaded</span>
-            <div class="ppc-progress" *ngIf="isInFlight(item)">
+      <ul class="ppc-list" *ngIf="items.length" role="list" [attr.aria-label]="isDocument ? 'Pages scanned here' : 'Photos taken here'">
+        <li *ngFor="let shot of items; trackBy: trackByKey" class="ppc-item" [class.ppc-item--failed]="shot.status === 'failed'">
+          <div class="ppc-frame" [class.ppc-frame--none]="shot.noPreview" [class.ppc-frame--page]="isDocument">
+            <img *ngIf="!shot.noPreview" [src]="shot.previewUrl" alt="" (error)="shot.noPreview = true" />
+            <span *ngIf="shot.noPreview" class="ppc-nopreview"><i class="bi bi-image" aria-hidden="true"></i>{{ shot.file.name }}</span>
+            <span class="ppc-badge ppc-badge--ok" *ngIf="shot.status === 'done'"><i class="bi bi-check-lg" aria-hidden="true"></i>Uploaded</span>
+            <div class="ppc-progress" *ngIf="isInFlight(shot)">
               <span class="ppc-progress__label">
-                {{ item.status === 'uploading' ? 'Uploading ' + item.progress + '%' : item.status === 'preparing' ? 'Preparing…' : 'Waiting…' }}
+                {{ shot.status === 'uploading' ? 'Uploading ' + shot.progress + '%' : shot.status === 'preparing' ? 'Preparing…' : 'Waiting…' }}
               </span>
-              <span class="ppc-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="item.progress">
-                <span class="ppc-progress__bar" [style.width.%]="item.progress"></span>
+              <span class="ppc-progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="shot.progress">
+                <span class="ppc-progress__bar" [style.width.%]="shot.progress"></span>
               </span>
             </div>
           </div>
-          <div class="ppc-fail" *ngIf="item.status === 'failed'" role="alert">
-            <p><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ item.error }}</p>
+          <div class="ppc-fail" *ngIf="shot.status === 'failed'" role="alert">
+            <p><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ shot.error }}</p>
             <div class="ppc-fail__actions">
-              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" *ngIf="!item.noRetry && remaining > 0" (click)="retry(item)">Retry</button>
-              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="remove(item)">Remove</button>
+              <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" *ngIf="!shot.noRetry && remaining > 0" (click)="retry(shot)">Retry</button>
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="remove(shot)">Remove</button>
             </div>
           </div>
         </li>
@@ -94,7 +94,10 @@
       <section class="ppc-existing" *ngIf="subject?.photos?.length" aria-labelledby="ppc-existing-title">
         <h2 id="ppc-existing-title">Already on {{ subject?.name }}</h2>
         <ul role="list">
-          <li *ngFor="let photo of subject?.photos"><img [src]="photo.url" alt="" /></li>
+          <li *ngFor="let photo of subject?.photos">
+            <img *ngIf="photo.url" [src]="photo.url" [alt]="photo.name || ''" />
+            <span *ngIf="!photo.url" class="ppc-file"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i><span>{{ photo.name }}</span></span>
+          </li>
         </ul>
       </section>
     </ng-container>

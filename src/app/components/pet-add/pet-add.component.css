@@ -1,5 +1,5 @@
 /* Add New Pet — layout only. Fields, sections, segmented controls and
-   check chips come from the shared "Form kit" in styles.css; photos from
+   check chips and the two-column split come from the shared "Form kit" in styles.css; photos from
    <app-photo-uploader>. */
 
 .pet-add-form {
@@ -7,41 +7,19 @@
   min-height: 0;
 }
 
-.pet-add-health {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.pet-add-health > legend { padding: 0; float: left; width: 100%; }
-.pet-add-health > .ui-check-grid { clear: both; }
-
 .autocomplete-wrapper .ui-input { padding-right: 2.5rem; }
 
-/* Desktop: two columns, basics on the left, photos/about on the right */
 @media (min-width: 860px) {
-  .pet-add-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .pet-add-main { padding-right: 1.5rem; }
-  .pet-add-side { padding-left: 1.5rem; border-left: 1px solid var(--n-200); align-self: stretch; }
   .ui-form-grid .pet-add-name,
   .ui-form-grid .pet-add-breed { grid-column: auto; }
-  /* The right column's first section sits level with "Basics" */
-  .pet-add-side > .ui-form-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  .ui-form-modal__body { padding: 1.25rem 1.5rem 1.5rem; }
 }
 
-/* Phone/tablet: one column; the side column continues the section rhythm */
-@media (max-width: 859.98px) {
-  .pet-add-side > .ui-form-section:first-child {
-    margin-top: 1.125rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--n-200);
-  }
+/* Saved early for "Upload from phone": the dialog stays open for more */
+.pet-add-saved {
+  display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1rem; padding: 0.5rem 0.75rem;
+  border-radius: 10px; background: var(--success-soft); color: var(--ink); font-size: 0.875rem; line-height: 1.4;
 }
+.pet-add-saved i { flex: none; color: var(--success); font-size: 1rem; }
 
 /* ── Autocomplete ───────────────────────────────────────── */
 

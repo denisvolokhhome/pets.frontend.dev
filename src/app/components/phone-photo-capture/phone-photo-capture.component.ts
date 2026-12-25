@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { PhotoCaptureService } from '../../services/photo-capture.service';
 import { CaptureSubject, PhotoCaptureKind, PhotoCaptureTarget } from '../../models/photo-capture';
 import { PhotoPrepError, preparePhoto } from '../../utils/prepare-photo';
+import { scanName } from '../../utils/pet-documents';
 
 type PageState = 'loading' | 'ready' | 'not-found' | 'error' | 'done';
 type ItemStatus = 'queued' | 'preparing' | 'uploading' | 'done' | 'failed';
@@ -30,6 +31,8 @@ export interface CaptureItem {
   noPreview?: boolean;
   /** Retrying can't help (photo limit, a file this browser can't convert). */
   noRetry?: boolean;
+  /** Set for a document shot with the camera: it's stored under a name made from this. */
+  scannedAt?: Date;
 }
 
 /**
@@ -70,6 +73,24 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
 
   get noun(): string {
     return this.target?.noun ?? 'record';
+  }
+
+  /** What one shot becomes: a photo, or a document (scanned page). */
+  get item(): 'photo' | 'document' {
+    return this.target?.item ?? 'photo';
+  }
+
+  get shootLabel(): string {
+    if (this.isDocument) return this.items.length ? 'Scan another page' : 'Scan a page';
+    return this.items.length ? 'Take another photo' : 'Take photo';
+  }
+
+  get limitText(): string {
+    return this.isDocument ? 'Document limit reached' : 'Photo limit reached';
+  }
+
+  get isDocument(): boolean {
+    return this.item === 'document';
   }
 
   get max(): number {
@@ -161,14 +182,14 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     if (this.remaining > 0) this.libraryInput?.nativeElement.click();
   }
 
-  onFiles(event: Event): void {
+  onFiles(event: Event, fromCamera = false): void {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
     input.value = '';  // the same photo can be picked again
-    this.addFiles(files);
+    this.addFiles(files, fromCamera);
   }
 
-  addFiles(files: File[]): void {
+  addFiles(files: File[], fromCamera = false): void {
     if (!files.length) return;
     if (this.state === 'done') this.state = 'ready';
     // While loading the limit isn't known yet: take them all, the server has the last word
@@ -176,11 +197,14 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     const accepted = files.slice(0, room);
     const skipped = files.length - accepted.length;
     this.notice = skipped > 0
-      ? `${skipped} ${skipped === 1 ? 'photo wasn\'t' : 'photos weren\'t'} added: a ${this.noun} can have up to ${this.max} photos.`
+      ? `${skipped} ${skipped === 1 ? `${this.item} wasn't` : `${this.item}s weren't`} added: a ${this.noun} can have up to ${this.max} ${this.item}s.`
       : '';
     if (!this.busy) this.batchStartKey = this.nextKey - 1;
     for (const file of accepted) {
-      this.items.unshift({ key: this.nextKey++, file, previewUrl: URL.createObjectURL(file), status: 'queued', progress: 0 });
+      this.items.unshift({
+        key: this.nextKey++, file, previewUrl: URL.createObjectURL(file), status: 'queued', progress: 0,
+        scannedAt: fromCamera && this.isDocument ? new Date() : undefined,
+      });
     }
     this.startNextUpload();
   }
@@ -245,7 +269,9 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     if (this.destroyed || item.status !== 'preparing') return;
     item.status = 'uploading';
     this.cdr.markForCheck();
-    this.uploadSub = this.target!.upload(this.id, item.file).subscribe({
+    const file = item.scannedAt
+      ? new File([item.file], scanName(item.file, item.scannedAt), { type: item.file.type }) : item.file;
+    this.uploadSub = this.target!.upload(this.id, file).subscribe({
       next: event => {
         if (event.type === HttpEventType.UploadProgress) {
           item.progress = event.total ? Math.min(99, Math.round((event.loaded / event.total) * 100)) : item.progress;
@@ -275,7 +301,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
     const detail = typeof err.error?.detail === 'string' ? err.error.detail : '';
     if (err.status === 400 && /maximum/i.test(detail)) {
       item.noRetry = true;
-      this.fail(item, `Photo limit reached: a ${this.noun} can have up to ${this.max} photos.`, false);
+      this.fail(item, `${this.limitText}: a ${this.noun} can have up to ${this.max} ${this.item}s.`, false);
       // Someone may have added photos elsewhere: recount, and drop what can't fit any more
       this.load(() => this.items.forEach(i => {
         if (i.status === 'queued') { i.status = 'failed'; i.noRetry = true; i.error = item.error; }
@@ -283,7 +309,7 @@ export class PhonePhotoCaptureComponent implements OnInit, AfterViewInit, OnDest
       return;
     }
     const message = err.status === 0 ? 'Upload failed: no connection. Check your signal and retry.'
-      : err.status === 413 ? 'This photo is too large to upload.'
+      : err.status === 413 ? `This ${this.item} is too large to upload.`
       : detail || 'Upload failed. Please retry.';
     this.fail(item, message);
   }
