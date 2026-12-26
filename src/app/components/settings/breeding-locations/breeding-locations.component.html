@@ -243,8 +243,8 @@
 
   <!-- Delete Confirmation Modal -->
   <div class="modal-overlay" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
-    <div class="modal-content" (click)="$event.stopPropagation()">
-      <h3>{{ deleteErrorPets.length > 0 ? 'Cannot Delete Location' : 'Confirm Delete' }}</h3>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-location-title" (click)="$event.stopPropagation()">
+      <h3 id="delete-location-title">{{ deleteErrorPets.length > 0 ? 'Cannot Delete Location' : 'Confirm Delete' }}</h3>
       
       <div *ngIf="deleteErrorPets.length === 0">
         <p>Are you sure you want to delete "{{ locationToDelete?.name }}"?</p>

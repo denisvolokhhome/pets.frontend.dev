@@ -1,11 +1,5 @@
 import { Directive, ElementRef, EventEmitter, Input, NgZone, OnDestroy, Output } from '@angular/core';
-
-/** Elements that can take keyboard focus inside a dialog. */
-const FOCUSABLE = [
-  'a[href]', 'area[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])', 'textarea:not([disabled])', 'iframe', '[contenteditable="true"]',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
+import { focusablesIn, wrapTab } from '../utils/modal-focus-trap';
 
 /**
  * Shared modal behaviour for any element with role="dialog".
@@ -121,15 +115,10 @@ export class DialogDirective implements OnDestroy {
     }
   }
 
-  private focusables(): HTMLElement[] {
-    return (Array.from(this.host.querySelectorAll(FOCUSABLE)) as HTMLElement[])
-      .filter(el => !el.closest('[inert]') && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0));
-  }
-
   focusInitial(): void {
     if (this.host.contains(document.activeElement)) return;
     const preferred = this.host.querySelector<HTMLElement>('[data-dialog-initial], [autofocus]');
-    const target = preferred ?? this.focusables()[0] ?? this.host;
+    const target = preferred ?? focusablesIn(this.host)[0] ?? this.host;
     if (target === this.host && !this.host.hasAttribute('tabindex')) this.host.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
   }
@@ -145,22 +134,6 @@ export class DialogDirective implements OnDestroy {
       this.zone.run(() => this.dialogClose.emit());
       return;
     }
-    if (e.key !== 'Tab') return;
-    const items = this.focusables();
-    if (items.length === 0) {
-      e.preventDefault();
-      this.host.focus();
-      return;
-    }
-    const first = items[0];
-    const last = items[items.length - 1];
-    const current = document.activeElement as HTMLElement | null;
-    if (e.shiftKey && (current === first || !this.host.contains(current))) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && (current === last || !this.host.contains(current))) {
-      e.preventDefault();
-      first.focus();
-    }
+    if (e.key === 'Tab') wrapTab(this.host, e);
   }
 }

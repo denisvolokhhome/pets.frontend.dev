@@ -2306,8 +2306,16 @@ select.ui-input {
   background-position: right 0.75rem center;
   background-size: 16px;
 }
-input[type="date"].ui-input { min-width: 0; -webkit-appearance: none; }
-input[type="date"].ui-input::-webkit-date-and-time-value { text-align: left; }
+/* Date fields, .ui-input or not: WebKit (iOS Safari) draws the value in an inner box that
+   sticks to the top of a fixed-height field. As a flex row the field centres that box. */
+input[type="date"] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: left; }
 
 /* Input with a trailing unit or icon */
 .ui-input-wrap { position: relative; }

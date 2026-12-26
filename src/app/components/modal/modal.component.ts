@@ -1,6 +1,7 @@
 import { ModalService } from './../../services/modal.service';
 import { Component, Input, OnInit, OnDestroy, HostListener, ElementRef, HostBinding } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { focusablesIn } from '../../utils/modal-focus-trap';
 import { ConfirmService } from '../../services/confirm.service';
 
 @Component({
@@ -21,7 +22,6 @@ export class ModalComponent implements OnInit, OnDestroy {
   @HostBinding('class.visible') isVisible = false;
 
   private previousActiveElement: HTMLElement | null = null;
-  private focusableElements: HTMLElement[] = [];
   private subscription: Subscription;
 
   constructor(
@@ -39,11 +39,8 @@ export class ModalComponent implements OnInit, OnDestroy {
         // Store the element that had focus before modal opened
         this.previousActiveElement = document.activeElement as HTMLElement;
         
-        // Set up focus trap after modal is rendered
-        setTimeout(() => {
-          this.setupFocusTrap();
-          this.focusFirstElement();
-        }, 100);
+        // Move focus in once the modal is rendered; trapTabInModal keeps it there
+        setTimeout(() => focusablesIn(this.elementRef.nativeElement)[0]?.focus(), 100);
       } else {
         // Restore focus to the element that opened the modal
         if (this.previousActiveElement && typeof this.previousActiveElement.focus === 'function') {
@@ -85,55 +82,5 @@ export class ModalComponent implements OnInit, OnDestroy {
 
   closeModal(): void {
     this.ModalService.close(this.modalId);
-  }
-
-  private setupFocusTrap(): void {
-    const modalElement = this.elementRef.nativeElement;
-    
-    // Get all focusable elements within the modal
-    const focusableSelectors = [
-      'a[href]',
-      'button:not([disabled])',
-      'textarea:not([disabled])',
-      'input:not([disabled])',
-      'select:not([disabled])',
-      '[tabindex]:not([tabindex="-1"])'
-    ];
-
-    this.focusableElements = Array.from(
-      modalElement.querySelectorAll(focusableSelectors.join(','))
-    ) as HTMLElement[];
-  }
-
-  private focusFirstElement(): void {
-    if (this.focusableElements.length > 0) {
-      this.focusableElements[0].focus();
-    }
-  }
-
-  @HostListener('keydown.tab', ['$event'])
-  handleTabKey(event: KeyboardEvent): void {
-    if (!this.isVisible) return;
-    // Buttons appear, disappear and get enabled while the modal is open
-    this.setupFocusTrap();
-    if (this.focusableElements.length === 0) return;
-
-    const firstElement = this.focusableElements[0];
-    const lastElement = this.focusableElements[this.focusableElements.length - 1];
-    const activeElement = document.activeElement as HTMLElement;
-
-    if (event.shiftKey) {
-      // Shift + Tab: moving backwards
-      if (activeElement === firstElement) {
-        event.preventDefault();
-        lastElement.focus();
-      }
-    } else {
-      // Tab: moving forwards
-      if (activeElement === lastElement) {
-        event.preventDefault();
-        firstElement.focus();
-      }
-    }
   }
 }

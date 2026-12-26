@@ -68,8 +68,14 @@ async function expectCentred(form: Locator) {
   });
   expect(style.align).toBe('center');
   expect(style.left).toBe(style.right);
-  const input = (await form.locator('#weight').boundingBox())!;
-  const unit = (await unitOf(form).boundingBox())!;
+  // Both boxes at once: the dialog may still be sliding in
+  const { input, unit } = await form.locator('app-pet-weight-input').evaluate(el => {
+    const box = (selector: string) => {
+      const { y, width, height } = el.querySelector(selector)!.getBoundingClientRect();
+      return { y, width, height };
+    };
+    return { input: box('input'), unit: box('select') };
+  });
   expect(unit.width).toBeLessThanOrEqual(parseFloat(style.right) + 2);
   expect(Math.abs(unit.y + unit.height / 2 - (input.y + input.height / 2))).toBeLessThanOrEqual(1);
   expect(unit.height).toBeGreaterThanOrEqual(43);
