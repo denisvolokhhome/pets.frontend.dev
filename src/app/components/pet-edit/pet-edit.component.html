@@ -112,7 +112,7 @@
             kind="pet"
             [targetId]="pet.id"
             [subjectName]="pet.name"
-            [photoIds]="storedPhotoIds"
+            [storedIds]="storedPhotoIds"
             [max]="MAX_PHOTOS - imageFiles.length"
             (refresh)="syncStoredPhotos()"
           ></app-phone-photo-button>

@@ -7,9 +7,9 @@ describe('PhonePhotoButtonComponent', () => {
   let refreshes: number;
 
   const setIds = (ids: number[]) => {
-    const prev = c.photoIds;
-    c.photoIds = ids;
-    c.ngOnChanges({ photoIds: new SimpleChange(prev, ids, false) });
+    const prev = c.storedIds;
+    c.storedIds = ids;
+    c.ngOnChanges({ storedIds: new SimpleChange(prev, ids, false) });
   };
 
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('PhonePhotoButtonComponent', () => {
     c.targetId = 'p-1';
     c.subjectName = 'Luna';
     c.max = 5;
-    c.photoIds = [1];
+    c.storedIds = [1];
     refreshes = 0;
     c.refresh.subscribe(() => refreshes++);
   });
@@ -55,6 +55,14 @@ describe('PhonePhotoButtonComponent', () => {
     expect(c.limitReached).toBeFalse();
   }));
 
+  it('does not count photos the form uploaded itself', fakeAsync(() => {
+    c.open();
+    c.exclude(2);
+    setIds([1, 2, 3]);
+    expect(c.received).toBe(1);
+    discardPeriodicTasks();
+  }));
+
   it('counts photos picked in the form but not saved against the limit', fakeAsync(() => {
     c.open();
     c.max = 2;  // 5 minus 3 unsaved files
@@ -65,7 +73,7 @@ describe('PhonePhotoButtonComponent', () => {
   }));
 
   it('does nothing when the record is full', () => {
-    c.photoIds = [1, 2, 3, 4, 5];
+    c.storedIds = [1, 2, 3, 4, 5];
     c.open();
     expect(c.dialogOpen).toBeFalse();
     expect(c.waiting).toBeFalse();
@@ -87,4 +95,23 @@ describe('PhonePhotoButtonComponent', () => {
     expect(c.waiting).toBeFalse();
     expect(c.dialogOpen).toBeFalse();
   }));
+
+  it('documents: own page, own words', () => {
+    c.kind = 'pet-document';
+    expect(c.targetPath).toBe('/pets/p-1/documents/capture');
+    expect(c.copy.button).toBe('Scan with phone');
+  });
+
+  it('a record that is not saved yet asks the form to save instead of opening a code', () => {
+    let asked = 0;
+    c.saveFirst.subscribe(() => asked++);
+    c.targetId = undefined as any;
+    c.onClick();
+    expect(asked).toBe(1);
+    expect(c.dialogOpen).toBeFalse();
+    c.targetId = 'p-2';
+    c.onClick();
+    expect(asked).toBe(1);
+    expect(c.dialogOpen).toBeTrue();
+  });
 });

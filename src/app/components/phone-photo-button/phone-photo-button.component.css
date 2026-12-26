@@ -6,6 +6,7 @@
 .ppb { display: flex; align-items: center; gap: 0.5rem 0.75rem; flex-wrap: wrap; min-height: 2.25rem; }
 .ppb-btn { gap: 0.375rem; }
 .ppb-btn i { font-size: 1rem; }
+.ppb-problem { font-size: 0.8125rem; font-weight: 500; color: var(--error); }
 .ppb-aside { font-size: 0.8125rem; color: var(--stone); }
 
 .ppb--waiting, .ppb--done {

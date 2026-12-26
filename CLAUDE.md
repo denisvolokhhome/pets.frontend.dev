@@ -32,7 +32,8 @@ npx playwright test e2e/import-wizard.spec.ts           # one file
 npx playwright test -g "test name" --project=chromium   # one test, one project
 ```
 
-- Most e2e specs mock the API with `page.route(...)`, so no backend is needed. `e2e/messaging-e2e.spec.ts` is the exception: it hits the real API at `http://localhost:8000/api` (`E2E_API_URL`) and needs the test accounts from the backend's `scripts/seed_test_data.py` (`start-mac.sh --seed` runs it); it runs in the chromium project only.
+- Most e2e specs mock the API with `page.route(...)`, so no backend is needed. The exceptions are `e2e/add-pet-phone-live.spec.ts` (below) and `e2e/messaging-e2e.spec.ts`: it hits the real API at `http://localhost:8000/api` (`E2E_API_URL`) and needs the test accounts from the backend's `scripts/seed_test_data.py` (`start-mac.sh --seed` runs it); it runs in the chromium project only.
+- `e2e/add-pet-phone-live.spec.ts` runs Add Pet + "Upload from phone" against a real backend (same seed accounts, the app's origin in `ALLOWED_ORIGINS`); it is skipped unless `E2E_LIVE=1`.
 - `playwright.config.ts` starts every test with `localStorage.cookies_accepted` set, so the cookie notice is dismissed; `e2e/cookie-banner.spec.ts` opts out to test the notice.
 - Feature-flagged specs read the flags of the served build through `e2e/support/flags.ts`: service-provider tests are skipped while `enableServiceProviders` is off (`E2E_SERVICE_PROVIDERS=1` against a flag-on build), and the import wizard's plan-limit tests (tagged `@billing`) while `enableBilling` is off (`E2E_BILLING=1`).
 - `e2e/waitlist.spec.ts` needs a flag-on build. Run `npx ng serve --configuration waitlist --port 4300`, then run the tests with `WAITLIST_BASE_URL=http://localhost:4300`. Without that, the flow test is skipped and only the flag-off smoke runs.

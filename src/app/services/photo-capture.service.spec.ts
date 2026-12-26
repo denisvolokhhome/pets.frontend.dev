@@ -9,6 +9,7 @@ import { MAX_PET_PHOTOS, petImageUrl, petPhotosInOrder } from '../utils/pet-phot
 describe('photo capture', () => {
   it('builds the phone page path for a record', () => {
     expect(photoCapturePath('pet', 'abc-1')).toBe('/pets/abc-1/photos/capture');
+    expect(photoCapturePath('pet-document', 'abc-1')).toBe('/pets/abc-1/documents/capture');
     expect(photoCapturePath('pet', 'a/b')).toBe('/pets/a%2Fb/photos/capture');
   });
 
@@ -57,6 +58,31 @@ describe('photo capture', () => {
       expect(req.request.reportProgress).toBeTrue();
       req.flush({});
       expect(events.some(e => e.type === HttpEventType.Response)).toBeTrue();
+    });
+
+    it('documents: loads the pet name and its documents, uploads to the documents endpoint', () => {
+      const target = service.target('pet-document')!;
+      expect(target.max).toBe(10);
+      expect(target.itemNoun).toBe('document');
+      let subject: any;
+      target.load('p-1').subscribe(s => subject = s);
+      http.expectOne(`${environment.API_URL}/pets/p-1`).flush({ name: 'Luna' });
+      http.expectOne(`${environment.API_URL}/pets/p-1/documents`).flush([
+        { id: 1, file_name: 'vet.pdf', file_type: 'application/pdf', file_url: '/api/documents/download/1?sig=a' },
+        { id: 2, file_name: 'scan.jpg', file_type: 'image/jpeg', file_url: '/api/documents/download/2?sig=b' },
+      ]);
+      expect(subject).toEqual({
+        name: 'Luna',
+        photos: [
+          { id: 1, name: 'vet.pdf', url: null },
+          { id: 2, name: 'scan.jpg', url: `${environment.API_HOST}/api/documents/download/2?sig=b` },
+        ],
+      });
+
+      target.upload('p-1', new File(['x'], 'a.jpg', { type: 'image/jpeg' })).subscribe();
+      const req = http.expectOne({ method: 'POST', url: `${environment.API_URL}/pets/p-1/documents` });
+      expect((req.request.body as FormData).get('file')).toEqual(jasmine.any(File));
+      req.flush({});
     });
   });
 });

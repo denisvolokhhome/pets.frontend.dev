@@ -113,9 +113,10 @@ export class ModalComponent implements OnInit, OnDestroy {
 
   @HostListener('keydown.tab', ['$event'])
   handleTabKey(event: KeyboardEvent): void {
-    if (!this.isVisible || this.focusableElements.length === 0) {
-      return;
-    }
+    if (!this.isVisible) return;
+    // Buttons appear, disappear and get enabled while the modal is open
+    this.setupFocusTrap();
+    if (this.focusableElements.length === 0) return;
 
     const firstElement = this.focusableElements[0];
     const lastElement = this.focusableElements[this.focusableElements.length - 1];

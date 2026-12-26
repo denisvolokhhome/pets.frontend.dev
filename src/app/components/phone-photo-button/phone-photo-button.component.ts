@@ -11,14 +11,44 @@ export const PHONE_PHOTO_POLL_MS = 3_000;
 /** Stop waiting after this long without a new photo. */
 export const PHONE_PHOTO_IDLE_MS = 10 * 60_000;
 
+interface PhoneCopy {
+  button: string;
+  heading: string;
+  one: string;
+  many: string;
+  used: string;
+  already: string;
+}
+
+const PHOTOS: PhoneCopy = {
+  button: 'Upload from phone',
+  heading: 'Add photos from your phone',
+  one: 'photo', many: 'photos',
+  used: 'Take photos on your phone — they appear here as they upload.',
+  already: 'Your phone opened the camera. Photos you take appear here as they upload.',
+};
+
+const DOCUMENTS: PhoneCopy = {
+  button: 'Scan with phone',
+  heading: 'Scan with your phone',
+  one: 'document', many: 'documents',
+  used: 'Take a photo of each page — the pages appear here as they upload.',
+  already: 'Your phone opened the camera. Pages you photograph appear here as they upload.',
+};
+
+const COPY: Record<PhotoCaptureKind, PhoneCopy> = { 'pet': PHOTOS, 'pet-document': DOCUMENTS };
+
 /**
- * "Upload from phone" for a photo form of a saved record.
+ * "Upload from phone" (photos) or "Scan with phone" (documents) for a form.
  *
  * Opens a QR code that signs the phone in on the record's camera page
  * (photoCapturePath). From then on it waits: every few seconds it emits
  * `refresh`, and the form reloads its stored photos and passes their ids back
- * through `photoIds`. It counts the new ones, and stops when the limit is
+ * through `storedIds`. It counts the new ones, and stops when the limit is
  * reached, after 10 idle minutes, on Stop, or when it's destroyed.
+ *
+ * The phone needs a saved record. In a form for a new one (no `targetId` yet) a
+ * click emits `saveFirst`; the form saves, passes the id and calls open().
  *
  * Pointer devices only: on a phone you can take photos in the form itself.
  */
@@ -34,12 +64,19 @@ export class PhonePhotoButtonComponent implements OnChanges, OnDestroy {
   @Input() targetId: string | number;
   /** Record name for the dialog copy ("the camera opens for Luna"). */
   @Input() subjectName = '';
-  /** Ids of the photos stored on the server now. */
-  @Input() photoIds: (string | number)[] = [];
+  /** Ids of the photos (or documents) stored on the server now. */
+  @Input() storedIds: (string | number)[] = [];
   /** Photos the record may still get: the limit minus photos picked in the form but not saved yet. */
   @Input() max = 5;
+  /** Disables the button while the form saves. */
+  @Input() busy = false;
+  /** Why the record can't be saved yet, next to the button. */
+  @Input() problem = '';
   /** Time to reload the stored photos (and pass the new ids back). */
   @Output() refresh = new EventEmitter<void>();
+
+  /** Clicked, but the record isn't saved yet. */
+  @Output() saveFirst = new EventEmitter<void>();
 
   @ViewChild('trigger') trigger?: ElementRef<HTMLButtonElement>;
 
@@ -56,17 +93,25 @@ export class PhonePhotoButtonComponent implements OnChanges, OnDestroy {
 
   constructor(private cdr: ChangeDetectorRef, private zone: NgZone) {}
 
+  get copy(): PhoneCopy {
+    return COPY[this.kind];
+  }
+
+  get hasTarget(): boolean {
+    return this.targetId !== undefined && this.targetId !== null && this.targetId !== '';
+  }
+
   get targetPath(): string {
     return photoCapturePath(this.kind, this.targetId);
   }
 
   get remaining(): number {
-    return Math.max(0, this.max - (this.photoIds?.length ?? 0));
+    return Math.max(0, this.max - (this.storedIds?.length ?? 0));
   }
 
   /** Photos that arrived since waiting started. */
   get received(): number {
-    return (this.photoIds ?? []).filter(id => !this.startIds.has(id)).length;
+    return (this.storedIds ?? []).filter(id => !this.startIds.has(id)).length;
   }
 
   get continueText(): string {
@@ -81,7 +126,7 @@ export class PhonePhotoButtonComponent implements OnChanges, OnDestroy {
       this.limitReached = false;
       this.idleStopped = false;
     }
-    const countChanged = !!(changes['photoIds'] || changes['max']);
+    const countChanged = !!(changes['storedIds'] || changes['max']);
     if (countChanged && this.waiting) {
       this.lastChange = Date.now();
       if (this.remaining === 0) {
@@ -92,8 +137,13 @@ export class PhonePhotoButtonComponent implements OnChanges, OnDestroy {
     if (countChanged && this.remaining > 0) this.limitReached = false;
   }
 
+  onClick(): void {
+    if (this.hasTarget) this.open();
+    else this.saveFirst.emit();
+  }
+
   open(): void {
-    if (this.remaining === 0 || this.targetId === undefined || this.targetId === null) return;
+    if (this.remaining === 0 || !this.hasTarget) return;
     this.dialogOpen = true;
     this.limitReached = false;
     this.start();
@@ -109,9 +159,14 @@ export class PhonePhotoButtonComponent implements OnChanges, OnDestroy {
     if (this.waiting) return;
     this.waiting = true;
     this.idleStopped = false;
-    this.startIds = new Set(this.photoIds ?? []);
+    this.startIds = new Set(this.storedIds ?? []);
     this.lastChange = Date.now();
     this.timer = setInterval(() => this.zone.run(() => this.onTick()), PHONE_PHOTO_POLL_MS);
+  }
+
+  /** The form itself uploaded this one while waiting: it didn't come from the phone. */
+  exclude(id: string | number): void {
+    this.startIds.add(id);
   }
 
   stop(): void {

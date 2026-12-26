@@ -14,7 +14,7 @@ General expectations on every screen:
 | 2 | Sign up | All fields stack one per row; validation messages readable; **Create Account** full width. | |
 | 3 | Dashboards | Breeder: stats cards, quick actions, bottom tabs **Home · Pets · Breedings · Offsprings · Messages · Settings**. Pet seeker: tabs **Home · Search · Favorites · Messages · Settings**. | |
 | 4 | Pets | Compact top bar (search, filters, +). Card view readable; the card toolbar (edit, breeding, documents, delete) is **always visible** on touch (no hover needed). Filters open as a drawer from the left. | |
-| 5 | Add Pet dialog | Opens full-screen/bottom sheet, all sections reachable by scrolling, Save visible. Photo upload works from the camera roll. | |
+| 5 | Add Pet dialog | Opens full-screen/bottom sheet, all sections reachable by scrolling, Save visible. Photo upload works from the camera roll. **Documents** has **Scan a page** (opens the rear camera) and **Choose file**; there are no "from phone" QR buttons. | |
 | 6 | Offsprings | Name and actions visible; the rest of the table scrolls **inside** its box. | |
 | 7 | Breeding detail | Offspring table readable; **Add Offspring** reachable. | |
 | 8 | Public offspring page (as pet seeker) | **Add to Favorites** and **Contact / Apply** are both fully visible, full width, stacked under the name. | |
