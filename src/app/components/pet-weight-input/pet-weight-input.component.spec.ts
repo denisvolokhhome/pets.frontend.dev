@@ -75,6 +75,14 @@ describe('PetWeightInputComponent', () => {
     expect(fixture.nativeElement.querySelector('#a-error').textContent).toBe('');
   });
 
+  it('a form reset clears the text and the error', () => {
+    type('a', 'x');
+    host.a.reset();
+    fixture.detectChanges();
+    expect(input('a').value).toBe('');
+    expect(fixture.nativeElement.querySelector('#a-error').textContent).toBe('');
+  });
+
   it('a number too heavy in kg is read again after switching to lb', () => {
     pick('kg');
     type('a', '200');

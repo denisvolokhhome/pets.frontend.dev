@@ -148,8 +148,8 @@
             <span id="import-weight-unit-label">Weights in this file are in</span>
             <div class="ui-segmented" role="radiogroup" aria-labelledby="import-weight-unit-label">
               <button *ngFor="let u of weightUnits" type="button" role="radio" class="ui-segmented__option"
-                      [class.is-selected]="weightUnit.petUnit() === u" [attr.aria-checked]="weightUnit.petUnit() === u"
-                      [disabled]="isImporting" (click)="weightUnit.setForPets(u)">{{ u }}</button>
+                      [class.is-selected]="weightUnit === u" [attr.aria-checked]="weightUnit === u"
+                      [disabled]="isImporting" (click)="weightUnit = u">{{ u }}</button>
             </div>
           </div>
           <div class="table-wrapper">
@@ -161,7 +161,7 @@
                   <th>Breed</th>
                   <th>Gender</th>
                   <th>DOB</th>
-                  <th>Weight ({{ weightUnit.petUnit() }})</th>
+                  <th>Weight ({{ weightUnit }})</th>
                   <th>Location</th>
                   <th>Status</th>
                 </tr>

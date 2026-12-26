@@ -495,7 +495,7 @@ test.describe('Feature: csv-pet-import, Property 9: Template contains breeder re
         fc.array(breedArb, { minLength: 1, maxLength: 10 }),
         fc.array(locationArb, { minLength: 1, maxLength: 10 }),
         (breeds, locations) => {
-          const template = service.generateTemplate(breeds as any[], locations as any[]);
+          const template = service.generateTemplate(breeds as any[], locations as any[], 'lb');
 
           // Every breed name should appear in the template
           for (const breed of breeds) {

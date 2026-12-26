@@ -127,7 +127,7 @@ test('add a pet, scan and shoot from the phone, against the real API', async ({ 
     await expect(form).toBeHidden();
 
     const saved = await (await request.get(`${API}/pets/${petId}`, { headers: auth })).json();
-    expect(saved).toMatchObject({ name, weight: 11.566605,  /* 25.5 lb */ gender: 'Female', date_of_birth: '2024-03-02' });
+    expect(saved).toMatchObject({ name, weight: 11.566605 /* 25.5 lb */, gender: 'Female', date_of_birth: '2024-03-02' });
     expect(saved.images.map((i: { is_primary: boolean }) => i.is_primary)).toEqual([true]);
     const docs = await (await request.get(`${API}/pets/${petId}/documents`, { headers: auth })).json();
     expect(docs.length).toBe(1);

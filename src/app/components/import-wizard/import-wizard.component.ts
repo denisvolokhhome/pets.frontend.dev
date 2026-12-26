@@ -14,7 +14,7 @@ import { PetImportService } from 'src/app/services/pet-import.service';
 import { BillingService } from 'src/app/services/billing.service';
 import { environment } from 'src/environments/environment';
 import { WeightUnitService } from 'src/app/services/weight-unit.service';
-import { PET_WEIGHT_UNITS, petWeightToKg } from 'src/app/utils/pet-weight';
+import { PET_WEIGHT_UNITS, PetWeightUnit, petWeightToKg } from 'src/app/utils/pet-weight';
 import { ToastService } from 'src/app/services/toast.service';
 import { IBreed } from 'src/app/models/breed';
 import { ILocation } from 'src/app/models/location';
@@ -69,7 +69,7 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
     private billingService: BillingService,
     private toastr: ToastService,
     private cdr: ChangeDetectorRef,
-    readonly weightUnit: WeightUnitService
+    private weightUnitService: WeightUnitService
   ) {}
 
   @HostListener('document:keydown.escape')
@@ -105,7 +105,7 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
   // ── Step 1: Template ─────────────────────────────────────────
 
   downloadTemplate(): void {
-    const csv = this.csvParser.generateTemplate(this.breeds, this.locations, this.weightUnit.petUnit());
+    const csv = this.csvParser.generateTemplate(this.breeds, this.locations, this.weightUnitService.petUnit());
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -278,6 +278,8 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
   }
 
   readonly weightUnits = PET_WEIGHT_UNITS;
+  /** Unit of the weights in this file. Starts as the breeder's unit; changing it here is about the file only. */
+  weightUnit: PetWeightUnit = this.weightUnitService.petUnit();
 
   /** The CSV has bare numbers, so the breeder confirms their unit when there are any. */
   get hasWeights(): boolean {
@@ -324,14 +326,13 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
     const rowsToImport = this.parsedRows.filter((r) => r.willBeImported);
     if (rowsToImport.length === 0) return;
 
-    const unit = this.weightUnit.petUnit();
     const payload: PetImportRow[] = rowsToImport.map((r) => ({
       row_number: r.rowNumber,
       name: r.name,
       breed: r.breed,
       gender: r.gender,
       date_of_birth: r.dateOfBirth,
-      weight: r.weight === undefined ? undefined : petWeightToKg(r.weight, unit),
+      weight: r.weight === undefined ? undefined : petWeightToKg(r.weight, this.weightUnit),
       description: r.description,
       location: r.location,
       microchip: r.microchip,
@@ -384,6 +385,7 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
   private resetWizard(): void {
     this.currentStep = 1;
     this.parsedRows = [];
+    this.weightUnit = this.weightUnitService.petUnit();
     this.parseErrors = [];
     this.isDragOver = false;
     this.isParsing = false;

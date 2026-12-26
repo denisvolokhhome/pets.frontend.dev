@@ -134,29 +134,33 @@ test('the unit is remembered: kg in the dialog, after a reload and in the pets t
   await expect(form.locator('#weight')).toHaveValue('25.5');
 });
 
-test('CSV import: weights are pounds unless the breeder says kg', async ({ page, isMobile }) => {
+for (const [unit, kg] of [['lb', 24.94758], ['kg', 55]] as const) test(`CSV import: weights in ${unit} are stored as kilograms`, async ({ page, isMobile }) => {
   const writes = await mockApi(page);
   await page.goto('/pets');
-  await page.waitForSelector('app-import-wizard', { state: 'attached' });
-  await page.evaluate(() => {
-    const c = (window as any).ng.getComponent(document.querySelector('app-import-wizard'));
-    c.modalService.open('importWizardModal');
-  });
+  // Phones have no Import CSV button: open the wizard in a wide window, then narrow it
+  const size = page.viewportSize()!;
+  if (isMobile) await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'More actions' }).locator('visible=true').first().click();
+  await page.getByRole('menuitem', { name: 'Import CSV' }).click();
+  await page.setViewportSize(size);
   const wizard = page.locator('app-import-wizard .modal-overlay');
   await wizard.getByRole('button', { name: 'Next' }).click();
   await wizard.locator('input[type="file"]').setInputFiles({
     name: 'pets.csv', mimeType: 'text/csv', buffer: Buffer.from(
       'name,breed,gender,date_of_birth,weight,description,location,microchip,vaccination,health_certificate,deworming,birth_certificate\n'
-      + 'Max,Afghan Hound,Male,2023-01-15,55,Friendly,Main location,,,,,\n'),
+      + 'Max,Afghan Hound,Male,2023-01-15,55,Friendly,Main location,,,,,\n'
+      + 'Rex,Afghan Hound,Male,2023-01-15,25.5 kg,Friendly,Main location,,,,,\n'),
   });
   await expect(wizard.getByRole('columnheader', { name: 'Weight (lb)' })).toBeVisible();
   await wizard.locator('.weight-unit').scrollIntoViewIfNeeded();
   await shot(page, isMobile, '4-import');
-  await wizard.getByRole('radio', { name: 'kg' }).click();
-  await expect(wizard.getByRole('columnheader', { name: 'Weight (kg)' })).toBeVisible();
-  await wizard.getByRole('radio', { name: 'lb' }).click();
+  await expect(wizard.getByText('Weight must be a non-negative number without a unit')).toBeVisible();  // "25.5 kg"
+  await wizard.getByRole('radio', { name: unit }).click();
+  await expect(wizard.getByRole('columnheader', { name: `Weight (${unit})` })).toBeVisible();
   await wizard.getByRole('button', { name: /import 1 pet/i }).click();
   await expect(wizard.getByText('Pet created')).toBeVisible();
   const rows = writes.find(w => w.path === '/api/pets/import')!.body;
-  expect(JSON.stringify(rows)).toContain('"weight":24.94758');
+  expect(JSON.stringify(rows)).toContain(`"weight":${kg},`);
+  // The file's unit is not the breeder's preference
+  expect(await page.evaluate(() => localStorage.getItem('weight_log_unit'))).toBeNull();
 });
