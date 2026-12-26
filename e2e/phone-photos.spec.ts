@@ -28,7 +28,7 @@ function makePet(count: number) {
   const images = Array.from({ length: count }, (_, i) => img(101 + i, i + 1, i === 0));
   return {
     id: 'p-1', name: 'Luna', breed_id: 1, breed_name: 'Afghan Hound', pet_dob: '2024-03-02', date_of_birth: '2024-03-02',
-    gender: 'Female', weight: '24', location_name: 'Main location', description: 'Calm.',
+    gender: 'Female', weight: 24, location_name: 'Main location', description: 'Calm.',
     image_path: images[0]?.image_path ?? null, image_url: images[0]?.image_url ?? null, images,
     is_puppy: 0, has_microchip: 0, has_vaccination: 1, has_healthcertificate: 0, has_dewormed: 0, has_birthcertificate: 0,
   };

@@ -219,7 +219,7 @@ test.describe('from the phone: desktop dialog', () => {
     await expect(form).toBeHidden();
     expect(m.creates.length).toBe(1);
     expect(m.updates.length).toBe(1);
-    expect(m.updates[0]).toMatchObject({ weight: 25.5, breed_id: 1, location_id: 1 });
+    expect(m.updates[0]).toMatchObject({ weight: 11.566605,  /* 25.5 lb */ breed_id: 1, location_id: 1 });
     expect(m.unexpected).toEqual([]);
 
     // The next Add Pet starts empty

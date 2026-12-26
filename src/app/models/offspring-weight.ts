@@ -7,7 +7,7 @@ export type WeightUnit = 'g' | 'kg' | 'oz' | 'lb';
 
 export const WEIGHT_UNITS: WeightUnit[] = ['g', 'kg', 'oz', 'lb'];
 
-/** localStorage key of the unit the breeder last weighed in (shared by the log and the offspring card). */
+/** localStorage key of the unit the breeder last picked (read and written by WeightUnitService). */
 export const WEIGHT_UNIT_STORAGE_KEY = 'weight_log_unit';
 
 /** Unit used until the breeder picks another one (a US app: pounds). */
@@ -143,6 +143,11 @@ export function weightInputError(raw: string | number | null | undefined, unit: 
   return null;
 }
 
+/** Rounded to the decimals that make sense in this unit. */
+export function roundForUnit(value: number, unit: WeightUnit): number {
+  return round(value, DECIMALS[unit]);
+}
+
 function round(value: number, decimals: number): number {
   const f = 10 ** decimals;
   return Math.round(value * f) / f;
@@ -151,14 +156,14 @@ function round(value: number, decimals: number): number {
 /** "450 g", "1.25 lb": a gram value shown in the chosen unit. */
 export function formatWeight(grams: number | null | undefined, unit: WeightUnit): string {
   if (grams === null || grams === undefined) return '—';
-  const value = round(fromGrams(grams, unit), DECIMALS[unit]);
+  const value = roundForUnit(fromGrams(grams, unit), unit);
   return `${value.toLocaleString('en-US', { maximumFractionDigits: DECIMALS[unit] })} ${unit}`;
 }
 
 /** "+50 g", "−19 g", "±0 g". */
 export function formatWeightDelta(deltaGrams: number | null | undefined, unit: WeightUnit): string {
   if (deltaGrams === null || deltaGrams === undefined) return '—';
-  const value = round(fromGrams(deltaGrams, unit), DECIMALS[unit]);
+  const value = roundForUnit(fromGrams(deltaGrams, unit), unit);
   if (value === 0) {
     // A real change too small for the unit's decimals: don't call it zero next to a gain/loss colour
     if (deltaTone(deltaGrams) === 'flat') return `±0 ${unit}`;

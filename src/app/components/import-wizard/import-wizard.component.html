@@ -43,6 +43,7 @@
           <ol>
             <li>Download the CSV template below</li>
             <li>Fill in your pet data — one row per pet. Only <strong>name</strong> is required.</li>
+            <li>Enter weights as plain numbers, all in pounds or all in kilograms. You confirm the unit after the upload.</li>
             <li>Use the breed and location names listed below as reference values</li>
             <li>Save the file and upload it in the next step</li>
           </ol>
@@ -143,6 +144,14 @@
         <!-- Preview table -->
         <div *ngIf="parsedRows.length > 0" class="preview-section">
           <h4>Preview ({{ parsedRows.length }} rows)</h4>
+          <div *ngIf="hasWeights" class="weight-unit">
+            <span id="import-weight-unit-label">Weights in this file are in</span>
+            <div class="ui-segmented" role="radiogroup" aria-labelledby="import-weight-unit-label">
+              <button *ngFor="let u of weightUnits" type="button" role="radio" class="ui-segmented__option"
+                      [class.is-selected]="weightUnit.petUnit() === u" [attr.aria-checked]="weightUnit.petUnit() === u"
+                      [disabled]="isImporting" (click)="weightUnit.setForPets(u)">{{ u }}</button>
+            </div>
+          </div>
           <div class="table-wrapper">
             <table class="ui-table preview-table">
               <thead>
@@ -152,7 +161,7 @@
                   <th>Breed</th>
                   <th>Gender</th>
                   <th>DOB</th>
-                  <th>Weight</th>
+                  <th>Weight ({{ weightUnit.petUnit() }})</th>
                   <th>Location</th>
                   <th>Status</th>
                 </tr>

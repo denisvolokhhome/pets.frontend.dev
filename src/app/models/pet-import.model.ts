@@ -9,6 +9,7 @@ export interface ParsedPetRow {
   breed?: string;
   gender?: string;
   dateOfBirth?: string;
+  /** As typed in the file, in the unit picked in the wizard */
   weight?: number;
   description?: string;
   location?: string;
@@ -29,6 +30,7 @@ export interface PetImportRow {
   breed?: string;
   gender?: string;
   date_of_birth?: string;
+  /** Kilograms */
   weight?: number;
   description?: string;
   location?: string;

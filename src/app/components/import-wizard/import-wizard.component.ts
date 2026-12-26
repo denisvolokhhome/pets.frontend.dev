@@ -13,6 +13,8 @@ import { CsvParserService } from 'src/app/services/csv-parser.service';
 import { PetImportService } from 'src/app/services/pet-import.service';
 import { BillingService } from 'src/app/services/billing.service';
 import { environment } from 'src/environments/environment';
+import { WeightUnitService } from 'src/app/services/weight-unit.service';
+import { PET_WEIGHT_UNITS, petWeightToKg } from 'src/app/utils/pet-weight';
 import { ToastService } from 'src/app/services/toast.service';
 import { IBreed } from 'src/app/models/breed';
 import { ILocation } from 'src/app/models/location';
@@ -66,7 +68,8 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
     private petImportService: PetImportService,
     private billingService: BillingService,
     private toastr: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    readonly weightUnit: WeightUnitService
   ) {}
 
   @HostListener('document:keydown.escape')
@@ -102,7 +105,7 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
   // ── Step 1: Template ─────────────────────────────────────────
 
   downloadTemplate(): void {
-    const csv = this.csvParser.generateTemplate(this.breeds, this.locations);
+    const csv = this.csvParser.generateTemplate(this.breeds, this.locations, this.weightUnit.petUnit());
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -274,6 +277,13 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
     });
   }
 
+  readonly weightUnits = PET_WEIGHT_UNITS;
+
+  /** The CSV has bare numbers, so the breeder confirms their unit when there are any. */
+  get hasWeights(): boolean {
+    return this.parsedRows.some((r) => r.weight !== undefined);
+  }
+
   get validRowCount(): number {
     return this.parsedRows.filter((r) => r.isValid).length;
   }
@@ -314,13 +324,14 @@ export class ImportWizardComponent implements OnInit, OnDestroy {
     const rowsToImport = this.parsedRows.filter((r) => r.willBeImported);
     if (rowsToImport.length === 0) return;
 
+    const unit = this.weightUnit.petUnit();
     const payload: PetImportRow[] = rowsToImport.map((r) => ({
       row_number: r.rowNumber,
       name: r.name,
       breed: r.breed,
       gender: r.gender,
       date_of_birth: r.dateOfBirth,
-      weight: r.weight,
+      weight: r.weight === undefined ? undefined : petWeightToKg(r.weight, unit),
       description: r.description,
       location: r.location,
       microchip: r.microchip,

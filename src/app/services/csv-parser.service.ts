@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import * as Papa from 'papaparse';
 import { IBreed } from '../models/breed';
 import { ILocation } from '../models/location';
+import { PetWeightUnit } from '../utils/pet-weight';
 import { ParsedPetRow } from '../models/pet-import.model';
 
 /** Expected CSV column headers in order. */
@@ -37,9 +38,10 @@ export class CsvParserService {
    * Generate a CSV template string with headers, an example row,
    * and reference comments listing available breeds and locations.
    */
-  generateTemplate(breeds: IBreed[], locations: ILocation[]): string {
+  generateTemplate(breeds: IBreed[], locations: ILocation[], weightUnit: PetWeightUnit = 'lb'): string {
     const headers = CSV_HEADERS.join(',');
-    const exampleRow = 'Max,Golden Retriever,Male,2023-01-15,25.5,Friendly dog,Main Location,123456789012345,Up to date,Valid,Completed,Available';
+    const exampleWeight = weightUnit === 'lb' ? '65' : '29.5';
+    const exampleRow = `Max,Golden Retriever,Male,2023-01-15,${exampleWeight},Friendly dog,Main Location,123456789012345,Up to date,Valid,Completed,Available`;
 
     const breedNames = breeds.map(b => b.name).join(', ');
     const locationNames = locations.map(l => l.name).join(', ');

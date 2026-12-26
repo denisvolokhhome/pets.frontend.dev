@@ -320,7 +320,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
     this.form.patchValue({
       name: this.pet.name || '',
       pet_desc: this.pet.description || '',
-      weight: this.pet.weight?.toString() || '',
+      weight: this.pet.weight ?? null,
       location_name: this.pet.location_name || '',
       has_vaccination: !!(this.pet.has_vaccination),
       has_microchip: !!(this.pet.has_microchip),
@@ -385,7 +385,8 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
         Validators.minLength(0),
         Validators.maxLength(200),
       ]),
-      weight: new FormControl('', [
+      /** Kilograms, whatever unit the field shows */
+      weight: new FormControl<number | null>(null, [
         Validators.required
       ]),
       location_name: new FormControl('', [
@@ -435,7 +436,7 @@ export class PetEditComponent implements OnInit, OnChanges, OnDestroy {
         description: this.form.value.pet_desc as string,
         date_of_birth: this.pet.date_of_birth, // Use existing date
         gender: this.pet.gender, // Use existing gender
-        weight: parseFloat(this.form.value.weight as string),
+        weight: this.form.value.weight,
         location_id: locationId,
         is_puppy: this.pet.is_puppy, // Use existing is_puppy value
         has_microchip: !!this.form.value.has_microchip,

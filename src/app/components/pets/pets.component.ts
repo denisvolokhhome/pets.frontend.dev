@@ -13,6 +13,8 @@ import { PageHeaderConfig } from '../page-header/page-header.component';
 import { environment } from 'src/environments/environment';
 import { ImportWizardComponent, IMPORT_WIZARD_MODAL_ID } from '../import-wizard/import-wizard.component';
 import { formatDisplayDate } from 'src/app/utils/format-utils';
+import { formatPetWeight } from 'src/app/utils/pet-weight';
+import { WeightUnitService } from 'src/app/services/weight-unit.service';
 import { calculatePetAge } from 'src/app/utils/pet-utils';
 import { HeatHistoryComponent } from '../heat-history/heat-history.component';
 
@@ -57,7 +59,8 @@ export class PetsComponent implements OnInit {
     private router: Router,
     private authService: AuthService,
     private route: ActivatedRoute,
-    private confirmService: ConfirmService
+    private confirmService: ConfirmService,
+    private weightUnit: WeightUnitService
   ){}
 
   /** `/pets?new=1` (from Add Offspring): open Add Pet once locations are known. */
@@ -360,6 +363,10 @@ export class PetsComponent implements OnInit {
 
   formatDate(value: string): string {
     return formatDisplayDate(value);
+  }
+
+  formatWeight(kg: number): string {
+    return formatPetWeight(kg, this.weightUnit.petUnit());
   }
 
   getAge(dateOfBirth: string): string {
