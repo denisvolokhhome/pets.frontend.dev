@@ -134,6 +134,7 @@ export class DialogDirective implements OnDestroy {
       this.zone.run(() => this.dialogClose.emit());
       return;
     }
+    // trapTabInModal does this for aria-modal dialogs; here also for panels without it
     if (e.key === 'Tab') wrapTab(this.host, e);
   }
 }

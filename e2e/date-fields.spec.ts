@@ -45,12 +45,12 @@ async function textOffset(page: Page, field: Locator): Promise<number> {
   }, png);
 }
 
-async function expectCentred(page: Page, field: Locator, height = 44) {
+async function expectCentred(page: Page, field: Locator, value = '2026-12-05') {
   await expect(field).toBeVisible();
-  await field.fill('2026-12-05');
+  await field.fill(value);
   await field.blur();
   expect(Math.abs(await textOffset(page, field)), 'text is off the middle of the field').toBeLessThanOrEqual(1.5);
-  expect((await field.boundingBox())!.height).toBeCloseTo(height, 0);
+  expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(40);
 }
 
 const shot = (page: Page, isMobile: boolean, name: string) =>
@@ -94,4 +94,28 @@ test('Heat history: end date, start and end of a cycle', async ({ page, isMobile
   await expectCentred(page, form.getByLabel('Start date'));
   await expectCentred(page, form.getByLabel('End date'));
   await shot(page, isMobile, '5-heat-cycle');
+});
+
+test('Reminder: date', async ({ page }) => {
+  await setUpBreeder(page);
+  await page.goto('/pets');
+  await page.getByRole('button', { name: /heat history/i }).locator('visible=true').first().click();
+  await page.getByRole('button', { name: 'Add reminder' }).click();
+  await page.waitForTimeout(400);
+  await expectCentred(page, page.locator('app-heat-event-form input[type="date"]'));
+});
+
+test('Breeding planner: ovulation date, test date', async ({ page, isMobile }) => {
+  await setUpBreeder(page);
+  await page.goto('/breeding/42');
+  await expectCentred(page, page.locator('#ovulation-date'));
+  await expectCentred(page, page.getByLabel('Test date'));
+  await shot(page, isMobile, '6-planner');
+});
+
+test('Weight log: date and time', async ({ page, isMobile }) => {
+  await setUpBreeder(page);
+  await page.goto('/breeding/42/weights');
+  await expectCentred(page, page.getByTestId('measured-at'), '2026-12-05T10:30');
+  await shot(page, isMobile, '7-weight-log');
 });

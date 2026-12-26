@@ -20,17 +20,19 @@ export function wrapTab(host: HTMLElement, e: KeyboardEvent): void {
     host.focus();
     return;
   }
-  const first = items[0];
-  const last = items[items.length - 1];
-  const current = document.activeElement;
-  const outside = !host.contains(current);
-  if (e.shiftKey && (outside || current === first || current === host)) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && (outside || current === last)) {
-    e.preventDefault();
-    first.focus();
-  }
+  const active = document.activeElement;
+  const inside = host.contains(active);
+  // After a click on plain text focus is on the page around the dialog, but the caret is where the click was
+  const caret = active?.contains(host) ? document.getSelection()?.anchorNode : null;
+  const from = inside ? active : caret && host.contains(caret) ? caret : null;
+
+  // Compared by position, not "is it the last one": focus may be on a heading (tabindex="-1") past the ends
+  const side = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+  const ahead = from ? items.filter(el => el !== from && from.compareDocumentPosition(el) & side) : [];
+  if (inside && ahead.length > 0) return;  // the browser moves on by itself
+  const targets = ahead.length > 0 ? ahead : items;
+  e.preventDefault();
+  targets[e.shiftKey ? targets.length - 1 : 0].focus();
 }
 
 /**

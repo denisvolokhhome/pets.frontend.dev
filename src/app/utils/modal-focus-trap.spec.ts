@@ -30,6 +30,26 @@ describe('trapTabInModal', () => {
     expect(tab('page', true)).toEqual(['c', true]);
   });
 
+  it('wraps from a focused heading before the first control, and from text after the last one', () => {
+    root.innerHTML = `<div aria-modal="true" style="${box('20px')}"><h2 id="title" tabindex="-1">T</h2>
+      <button id="a">A</button><button id="b">B</button><p id="end" tabindex="-1">End</p></div>`;
+    expect(tab('title', true)).toEqual(['b', true]);
+    expect(tab('title')).toEqual(['title', false]);  // the browser goes on to A
+    expect(tab('end')).toEqual(['a', true]);
+  });
+
+  it('after a click on plain text, Tab goes on from there', () => {
+    root.innerHTML = `<div aria-modal="true" style="${box('20px')}">
+      <button id="a">A</button><p id="text">Text</p><button id="b">B</button></div>`;
+    el('a').focus();
+    el('a').blur();
+    document.getSelection()!.collapse(el('text').firstChild, 1);
+    const e = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+    trapTabInModal(e);
+    expect(document.activeElement!.id).toBe('b');
+    document.getSelection()!.removeAllRanges();
+  });
+
   it('works on the modal on top, also when it is nested in the one below', () => {
     root.innerHTML = `<div id="below" aria-modal="true" style="${box('20px')}"><button id="a">A</button>
       <div id="above" aria-modal="true" style="${box('20px', 5)}"><button id="x">X</button><button id="y">Y</button></div></div>`;

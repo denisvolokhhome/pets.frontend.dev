@@ -6,6 +6,7 @@ Run on a real phone (iPhone Safari **and** Android Chrome) or in the browser's d
 General expectations on every screen:
 - No sideways scrolling of the page; nothing cut off at the right edge.
 - Tap targets are comfortably large (≥ 44 px); inputs don't zoom the page when focused (iOS).
+- Values sit in the vertical middle of every field, **dates included** (Add Pet, Add Offspring, heat cycle, planner, weight log).
 - Bottom tab bar is visible on app pages; dialogs open above everything (nothing overlaps them).
 
 | # | Screen | Check | Pass |

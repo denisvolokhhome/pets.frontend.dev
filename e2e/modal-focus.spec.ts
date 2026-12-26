@@ -38,6 +38,29 @@ test('Add Pet: Shift+Tab from the first control goes to the last', async ({ page
   await expectTrapped(page, dialog);
 });
 
+test('phone QR code over Edit Pet: focus starts on its title, Shift+Tab does not leave', async ({ page }) => {
+  await setUpBreeder(page);
+  await page.goto('/pets');
+  await page.locator('button[aria-label="Edit pet"]:visible').first().click();
+  await page.locator('app-pet-edit form').getByRole('button', { name: 'Upload from phone' }).click();
+  const qr = page.getByRole('dialog', { name: 'Add photos from your phone' });
+  await expect(qr.locator('#ms-title')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  expect(await isFocusIn(qr)).toBe(true);
+  await expectTrapped(page, qr);
+});
+
+test('after a click on plain text, Tab goes on from there', async ({ page }) => {
+  await setUpBreeder(page);
+  await page.goto('/pets');
+  await page.getByRole('button', { name: /add pet$/i }).locator('visible=true').first().click();
+  const form = page.locator('app-pet-add form');
+  await page.waitForTimeout(500);
+  await form.getByText('About & health').click();
+  await page.keyboard.press('Tab');
+  await expect(form.locator('textarea')).toBeFocused();
+});
+
 test('Edit Pet', async ({ page }) => {
   await setUpBreeder(page);
   await page.goto('/pets');
