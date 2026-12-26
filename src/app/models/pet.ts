@@ -18,7 +18,8 @@ export interface IPet {
   pet_dob: string;
   date_of_birth?: string;
   gender: string;
-  weight: string;
+  /** Kilograms; show it with formatPetWeight() */
+  weight: number | null;
   location_name: string;
   description: string;
   image?: File;

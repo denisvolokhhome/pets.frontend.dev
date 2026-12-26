@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import * as Papa from 'papaparse';
 import { IBreed } from '../models/breed';
 import { ILocation } from '../models/location';
+import { parseWeightInput } from '../models/offspring-weight';
+import { PetWeightUnit } from '../utils/pet-weight';
 import { ParsedPetRow } from '../models/pet-import.model';
 
 /** Expected CSV column headers in order. */
@@ -37,9 +39,10 @@ export class CsvParserService {
    * Generate a CSV template string with headers, an example row,
    * and reference comments listing available breeds and locations.
    */
-  generateTemplate(breeds: IBreed[], locations: ILocation[]): string {
+  generateTemplate(breeds: IBreed[], locations: ILocation[], weightUnit: PetWeightUnit): string {
     const headers = CSV_HEADERS.join(',');
-    const exampleRow = 'Max,Golden Retriever,Male,2023-01-15,25.5,Friendly dog,Main Location,123456789012345,Up to date,Valid,Completed,Available';
+    const exampleWeight = weightUnit === 'lb' ? '65' : '29.5';
+    const exampleRow = `Max,Golden Retriever,Male,2023-01-15,${exampleWeight},Friendly dog,Main Location,123456789012345,Up to date,Valid,Completed,Available`;
 
     const breedNames = breeds.map(b => b.name).join(', ');
     const locationNames = locations.map(l => l.name).join(', ');
@@ -111,9 +114,7 @@ export class CsvParserService {
               breed: rawRow['breed'] ? this.sanitizeField(rawRow['breed']).trim() : undefined,
               gender: rawRow['gender'] ? this.sanitizeField(rawRow['gender']).trim() : undefined,
               dateOfBirth: rawRow['date_of_birth'] ? this.sanitizeField(rawRow['date_of_birth']).trim() : undefined,
-              weight: rawRow['weight'] && rawRow['weight'].trim() !== ''
-                ? parseFloat(rawRow['weight'].trim())
-                : undefined,
+              weight: parseWeightInput(rawRow['weight']) ?? undefined,
               description: rawRow['description'] ? this.sanitizeField(rawRow['description']).trim() : undefined,
               location: rawRow['location'] ? this.sanitizeField(rawRow['location']).trim() : undefined,
               microchip: rawRow['microchip'] ? this.sanitizeField(rawRow['microchip']).trim() : undefined,
@@ -173,9 +174,9 @@ export class CsvParserService {
     // weight: must be a non-negative number if provided
     const weightStr = (row['weight'] || '').trim();
     if (weightStr) {
-      const weight = parseFloat(weightStr);
-      if (isNaN(weight) || weight < 0) {
-        errors.push(`Row ${rowIndex}: Weight must be a non-negative number`);
+      // "25.5 kg" is refused, not read as 25.5 of whatever unit the wizard is set to
+      if (!Number.isFinite(parseWeightInput(weightStr))) {
+        errors.push(`Row ${rowIndex}: Weight must be a non-negative number without a unit`);
       }
     }
 

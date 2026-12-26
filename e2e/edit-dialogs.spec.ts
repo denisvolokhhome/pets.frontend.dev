@@ -20,7 +20,7 @@ const petImg = (id: number, n: number, primary: boolean) => ({
 
 const PET = {
   id: 'p-1', name: 'Luna', breed_id: 1, breed_name: 'Afghan Hound', pet_dob: '2024-03-02', date_of_birth: '2024-03-02',
-  gender: 'Female', weight: '24', location_name: 'Main location', description: 'Calm.',
+  gender: 'Female', weight: 25.5, location_name: 'Main location', description: 'Calm.',
   image_path: 'app/p1.png', image_url: '/storage/app/p1.png',
   images: [petImg(101, 1, true), petImg(102, 2, false), petImg(103, 3, false)],
   is_puppy: 0, has_microchip: 0, has_vaccination: 1, has_healthcertificate: 0, has_dewormed: 0, has_birthcertificate: 0,

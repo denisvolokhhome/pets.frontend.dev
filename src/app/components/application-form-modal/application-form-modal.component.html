@@ -1,7 +1,7 @@
 <div class="modal-overlay" (click)="onCancel()">
-  <div class="form-modal" (click)="$event.stopPropagation()">
+  <div class="form-modal" role="dialog" aria-modal="true" aria-labelledby="application-form-title" (click)="$event.stopPropagation()">
     <div class="form-modal-header">
-      <h3>{{ headerText }}</h3>
+      <h3 id="application-form-title">{{ headerText }}</h3>
       <button type="button" class="ui-icon-btn" (click)="onCancel()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
     </div>
 

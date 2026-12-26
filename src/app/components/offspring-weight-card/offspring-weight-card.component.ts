@@ -3,11 +3,10 @@ import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 
+import { WeightUnitService } from '../../services/weight-unit.service';
 import { OffspringWeightService } from '../../services/offspring-weight.service';
 import { WeightChartComponent } from '../weight-log/weight-chart.component';
 import {
-  WEIGHT_UNIT_STORAGE_KEY,
-  DEFAULT_WEIGHT_UNIT,
   WeightEntry,
   WeightPoint,
   WeightUnit,
@@ -16,7 +15,6 @@ import {
   formatPercent,
   formatWeight,
   formatWeightDelta,
-  isWeightUnit,
 } from '../../models/offspring-weight';
 
 /** Offspring page (breeder view): latest weight, its change and a link to the litter's weight log. */
@@ -76,12 +74,9 @@ export class OffspringWeightCardComponent implements OnChanges, OnDestroy {
   }
   private request?: Subscription;
   loading = true;
-  unit: WeightUnit = DEFAULT_WEIGHT_UNIT;
+  get unit(): WeightUnit { return this.weightUnit.unit(); }
 
-  constructor(private weights: OffspringWeightService, private cdr: ChangeDetectorRef) {
-    const saved = localStorage.getItem(WEIGHT_UNIT_STORAGE_KEY);
-    if (isWeightUnit(saved)) this.unit = saved;
-  }
+  constructor(private weights: OffspringWeightService, private cdr: ChangeDetectorRef, private weightUnit: WeightUnitService) {}
 
   ngOnChanges(): void {
     if (!this.offspringId) return;

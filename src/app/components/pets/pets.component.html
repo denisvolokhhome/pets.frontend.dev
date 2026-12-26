@@ -264,7 +264,7 @@
                 </ng-container>
               </td>
               <td class="whitespace-nowrap">
-                <span *ngIf="pet.weight; else noValue">{{ pet.weight }} kg</span>
+                <span *ngIf="pet.weight; else noValue">{{ formatWeight(pet.weight) }}</span>
               </td>
               <td>
                 <span *ngIf="pet.location_name; else noValue" class="ui-truncate" [title]="pet.location_name">

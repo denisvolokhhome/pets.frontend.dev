@@ -50,7 +50,7 @@ export class DataService {
       location_id: locationId,
       date_of_birth: pet.pet_dob,
       gender: pet.gender,
-      weight: parseFloat(pet.weight as string),
+      weight: pet.weight,
       description: pet.description || null,
       is_puppy: pet.is_puppy === 1,
       has_microchip: pet.has_microchip === 1,

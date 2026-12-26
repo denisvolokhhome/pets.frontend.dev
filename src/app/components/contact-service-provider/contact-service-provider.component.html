@@ -1,5 +1,5 @@
 <div class="modal-overlay" *ngIf="visible" [class.closing]="isClosing" (click)="close()">
-  <div class="modal-dialog"
+  <div class="modal-dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Contact ' + providerName"
        [class.closing]="isClosing"
        [class.dragging]="dragOffsetY > 0"
        [style.transform]="dragOffsetY > 0 ? 'translateY(' + dragOffsetY + 'px)' : ''"

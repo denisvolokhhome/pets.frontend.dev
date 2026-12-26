@@ -7,6 +7,7 @@ import { takeUntil } from 'rxjs/operators';
 
 import { PageHeaderComponent } from '../page-header/page-header.component';
 import { WeightChartComponent } from './weight-chart.component';
+import { WeightUnitService } from '../../services/weight-unit.service';
 import { OffspringWeightService } from '../../services/offspring-weight.service';
 import { DataService } from '../../services/data.service';
 import { ToastService } from '../../services/toast.service';
@@ -20,8 +21,6 @@ import {
   WeightEntry,
   WeightUnit,
   WEIGHT_UNITS,
-  WEIGHT_UNIT_STORAGE_KEY,
-  DEFAULT_WEIGHT_UNIT,
   INACTIVE_OFFSPRING_STATUSES,
   MAX_ENTRIES_PER_WEIGHING,
   WeightPoint,
@@ -34,7 +33,6 @@ import {
   formatWeight,
   formatWeightDelta,
   fromDateTimeLocal,
-  isWeightUnit,
   parseWeightInput,
   toDateTimeLocal,
   toGrams,
@@ -42,7 +40,6 @@ import {
   weightInputError,
 } from '../../models/offspring-weight';
 
-const UNIT_STORAGE_KEY = WEIGHT_UNIT_STORAGE_KEY;
 const INACTIVE_STATUSES = INACTIVE_OFFSPRING_STATUSES;
 
 interface EntryDraft {
@@ -78,7 +75,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   isLoading = true;
   loadError: string | null = null;
 
-  unit: WeightUnit = DEFAULT_WEIGHT_UNIT;
+  get unit(): WeightUnit { return this.weightUnit.unit(); }
   measuredAt = toDateTimeLocal(new Date());
   private measuredAtDefault = this.measuredAt;
   values: Record<string, string> = {};
@@ -117,10 +114,8 @@ export class WeightLogComponent implements OnInit, OnDestroy {
     private confirm: ConfirmService,
     private cdr: ChangeDetectorRef,
     private host: ElementRef<HTMLElement>,
-  ) {
-    const saved = localStorage.getItem(UNIT_STORAGE_KEY);
-    if (isWeightUnit(saved)) this.unit = saved;
-  }
+    private weightUnit: WeightUnitService,
+  ) {}
 
   ngOnInit(): void {
     this.subs.add(
@@ -314,8 +309,7 @@ export class WeightLogComponent implements OnInit, OnDestroy {
   }
 
   setUnit(unit: WeightUnit): void {
-    this.unit = unit;
-    localStorage.setItem(UNIT_STORAGE_KEY, unit);
+    this.weightUnit.set(unit);
   }
 
   // ── Save ────────────────────────────────────────────────

@@ -435,10 +435,10 @@
 
 <!-- Convert to Pet Confirmation -->
 <div *ngIf="showConvertConfirm" class="modal-overlay" (click)="cancelConvert()">
-  <div class="convert-modal" (click)="$event.stopPropagation()">
+  <div class="convert-modal" role="dialog" aria-modal="true" aria-labelledby="convert-title" (click)="$event.stopPropagation()">
     <div class="convert-modal-header">
       <i class="pi pi-arrow-up" style="color: #8b5cf6;"></i>
-      <h3>Convert to Pet</h3>
+      <h3 id="convert-title">Convert to Pet</h3>
       <button type="button" class="ui-icon-btn" (click)="cancelConvert()" aria-label="Close"><i class="bi bi-x-lg"></i></button>
     </div>
     <div class="convert-modal-body">

@@ -335,6 +335,17 @@
   margin: 0 0 0.75rem 0;
 }
 
+.weight-unit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.weight-unit .ui-segmented { width: 8rem; }
+
 .table-wrapper {
   overflow-x: auto;
   border: 1px solid var(--n-200);

@@ -92,7 +92,7 @@ describe('PetAddComponent submit', () => {
     let opened: string[];
 
     const fill = () => component.form.patchValue({
-      name: 'Rex', breed_name: 'Beagle', pet_dob: '2024-03-02', gender: 'Male', weight: '12', location_name: 'Home',
+      name: 'Rex', breed_name: 'Beagle', pet_dob: '2024-03-02', gender: 'Male', weight: 12, location_name: 'Home',
     });
 
     beforeEach(() => {
@@ -160,7 +160,7 @@ describe('PetAddComponent submit', () => {
     it('edits after the early save are sent on Done; a failed update keeps the form open', () => {
       fill();
       component.saveForPhone('pet');
-      component.form.patchValue({ weight: '13.5' });
+      component.form.patchValue({ weight: 13.5 });
       dataService.updatePet.and.returnValue(throwError(() => ({ message: 'Server error' })));
       component.submit();
       expect(modalOpen.value).toBeTrue();

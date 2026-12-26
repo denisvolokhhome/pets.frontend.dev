@@ -3,6 +3,7 @@ import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 
 import * as Sentry from '@sentry/angular';
 import { AppModule } from './app/app.module';
+import { trapTabInModal } from './app/utils/modal-focus-trap';
 import { environment } from './environments/environment';
 
 if (environment.sentryDsn) {
@@ -33,6 +34,9 @@ if (environment.sentryDsn) {
 if (environment.production) {
   enableProdMode();
 }
+
+// Before Angular starts, so a Tab press doesn't run change detection
+document.addEventListener('keydown', trapTabInModal);
 
 platformBrowserDynamic().bootstrapModule(AppModule)
   .catch(err => {

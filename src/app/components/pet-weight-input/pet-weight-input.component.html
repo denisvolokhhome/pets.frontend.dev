@@ -1,0 +1,25 @@
+<div class="ui-input-wrap">
+  <input
+    #field
+    type="text"
+    class="ui-input"
+    inputmode="decimal"
+    autocomplete="off"
+    maxlength="10"
+    [id]="inputId"
+    [placeholder]="unit() === 'lb' ? '55' : '25'"
+    [value]="text"
+    (input)="onInput(field.value)"
+    (blur)="onTouched()"
+    [class.is-invalid]="error"
+    [attr.aria-invalid]="!!error"
+    [attr.aria-describedby]="inputId + '-unit-text ' + inputId + '-error'"
+  />
+  <span class="sr-only" [id]="inputId + '-unit-text'">in {{ unit() === 'lb' ? 'pounds' : 'kilograms' }}</span>
+  <select #unitSelect class="pwi-unit" aria-label="Weight unit" [value]="unit()" (change)="setUnit(unitSelect.value)">
+    @for (u of units; track u) {
+      <option [value]="u" [selected]="u === unit()">{{ u }}</option>
+    }
+  </select>
+</div>
+<p class="ui-error" [id]="inputId + '-error'" aria-live="polite">{{ error }}</p>

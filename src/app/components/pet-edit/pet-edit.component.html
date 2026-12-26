@@ -65,18 +65,7 @@
             <label for="weight" class="ui-label">
               <span>Weight<span class="ui-req" aria-hidden="true">*</span></span>
             </label>
-            <div class="ui-input-wrap">
-              <input
-                type="text"
-                id="weight"
-                class="ui-input"
-                placeholder="25.5"
-                inputmode="decimal"
-                formControlName="weight"
-                aria-describedby="edit-weight-unit"
-              />
-              <span id="edit-weight-unit" class="ui-input-wrap__suffix">kg</span>
-            </div>
+            <app-pet-weight-input inputId="weight" formControlName="weight"></app-pet-weight-input>
           </div>
 
           <div class="ui-field pet-edit-location">
