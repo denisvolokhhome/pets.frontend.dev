@@ -196,6 +196,19 @@ test.describe('from the phone: desktop dialog', () => {
     await docs.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${SHOTS}/desktop-6-received.png` });
 
+    // A file added on the computer meanwhile isn't counted as received from the phone
+    await docs.locator('.pdp-input--file').setInputFiles(pdf('vet-certificate.pdf'));
+    await expect(docs.locator('.pdp-count')).toHaveText('3/10');
+    await expect(docs).toContainText('2 documents received');
+    await docs.getByRole('button', { name: 'Delete vet-certificate.pdf' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+    await expect(docs.locator('.pdp-count')).toHaveText('2/10');
+
+    // Tab stays in the dialog although Cancel is gone
+    await form.getByRole('button', { name: 'Done' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(form.getByRole('button', { name: 'Close' })).toBeFocused();
+
     // A bad scan can be deleted right here
     await docs.getByRole('button', { name: 'Delete Scan 2026-12-25 14.05.50.jpg' }).click();
     await page.getByRole('button', { name: 'Delete', exact: true }).last().click();

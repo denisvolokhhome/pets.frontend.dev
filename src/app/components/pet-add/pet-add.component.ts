@@ -125,6 +125,7 @@ export class PetAddComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.modalSub?.unsubscribe();
+    this.modalOpen = false;  // a save still running must not open a code or wait for the phone
     this.photoSync?.unsubscribe();
     this.documentSync?.unsubscribe();
   }
@@ -251,8 +252,12 @@ export class PetAddComponent implements OnInit, OnDestroy {
     this.save(() => {
       if (!this.stayOpen()) return;  // nobody is waiting for a code
       this.cdr.detectChanges();  // the button gets the new pet's id
-      this.phoneButtons.find(button => button.kind === kind)?.open();
+      this.phoneButton(kind)?.open();
     });
+  }
+
+  private phoneButton(kind: PhotoCaptureKind): PhonePhotoButtonComponent | undefined {
+    return this.phoneButtons?.find(button => button.kind === kind);
   }
 
   /** Why the phone button can't work yet; updates as the fields are filled in. */
@@ -366,6 +371,8 @@ export class PetAddComponent implements OnInit, OnDestroy {
         this.DataService.uploadPetImage(petId, photo).subscribe({
           next: pet => {
             this.imageFiles = this.imageFiles.filter(f => f !== photo);
+            // The answer lists every photo; the newest one is this upload
+            this.phoneButton('pet')?.exclude(Math.max(...(pet.images ?? []).map(img => img.id)));
             this.mergePhotos(pet);
             next();
           },
@@ -375,6 +382,7 @@ export class PetAddComponent implements OnInit, OnDestroy {
         this.DataService.uploadPetDocument(petId, file).subscribe({
           next: (doc: PetDocument) => {
             this.documentFiles = this.documentFiles.filter(f => f !== file);
+            this.phoneButton('pet-document')?.exclude(doc.id);
             this.storedDocuments = [...this.storedDocuments, doc];
             next();
           },
@@ -508,7 +516,9 @@ export class PetAddComponent implements OnInit, OnDestroy {
       error: () => {
         if (this.savedPet?.id !== petId) return;  // the dialog has moved on
         this.photosBusy = false;
-        this.storedPhotos = previous;
+        // Photos uploaded while the request ran stay, after the old order
+        const before = new Set(previous.map(photo => photo.id));
+        this.storedPhotos = [...previous, ...this.storedPhotos.filter(photo => !before.has(photo.id))];
         this.toastService.error('Failed to reorder photos. Please try again.');
         this.syncPhotos();  // a photo from the phone may have landed since the last refresh
       },

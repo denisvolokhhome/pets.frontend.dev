@@ -70,6 +70,17 @@ describe('PetDocumentPickerComponent', () => {
     expect(emitted).toEqual([]);
   });
 
+  it('keeps reporting until every batch picked in parallel is converted', async () => {
+    const states: boolean[] = [];
+    c.preparing.subscribe(v => states.push(v));
+    const slow = c.addFiles([pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf')]);
+    await c.addFiles([pdf('d.pdf')]);
+    expect(states).not.toContain(false);
+    await slow;
+    expect(states.at(-1)).toBeFalse();
+    expect(c.files.length).toBe(4);
+  });
+
   it('takes nothing while disabled', async () => {
     c.disabled = true;
     await c.addFiles([pdf('a.pdf')]);

@@ -97,7 +97,7 @@ describe('PetAddComponent submit', () => {
 
     beforeEach(() => {
       opened = [];
-      const button = (kind: string) => ({ kind, open: () => opened.push(kind) });
+      const button = (kind: string) => ({ kind, open: () => opened.push(kind), exclude() {} });
       component.phoneButtons = [button('pet'), button('pet-document')] as any;
       dataService.createPet.and.returnValue(of({ id: 'p1', name: 'Rex' }));
       dataService.updatePet.and.callFake((_: string, body: any) => of({ id: 'p1', ...body }));
@@ -283,6 +283,45 @@ describe('PetAddComponent submit', () => {
       component.submit();
       late.next({ images: [image(1)] });
       expect(component.storedPhotos).toEqual([]);
+    });
+
+    it('files added on the computer are not counted as received from the phone', () => {
+      fill();
+      component.saveForPhone('pet');
+      const own: unknown[] = [];
+      const button = (kind: string) => ({ kind, open() {}, exclude: (id: number) => own.push([kind, id]) });
+      component.phoneButtons = [button('pet'), button('pet-document')] as any;
+      dataService.uploadPetImage.and.returnValue(of({ images: [image(1), image(2)] }));
+      component.onPhotosPicked([photo('b.jpg')]);
+      component.onDocumentsPicked([pdf('late.pdf')]);
+      expect(own).toEqual([['pet', 2], ['pet-document', 7]]);
+    });
+
+    it('a failed reorder keeps a photo that was uploaded meanwhile', () => {
+      fill();
+      component.saveForPhone('pet');
+      component.storedPhotos = [1, 2].map(id => ({ id, url: '', is_primary: id === 1 }));
+      const reorder = new Subject<any>();
+      dataService.reorderPetImages.and.returnValue(reorder);
+      dataService.getPet.and.returnValue(new Subject<any>());
+      component.reorderStoredPhotos([component.storedPhotos[1], component.storedPhotos[0]]);
+      dataService.uploadPetImage.and.returnValue(of({ images: [image(1), image(2), image(3)] }));
+      component.onPhotosPicked([photo('c.jpg')]);
+      reorder.error(new Error('no'));
+      expect(component.storedPhotoIds).toEqual([1, 2, 3]);
+    });
+
+    it('leaving the page while saving for the phone opens no code', () => {
+      fill();
+      const created = new Subject<any>();
+      dataService.createPet.and.returnValue(created);
+      const open = jasmine.createSpy('open');
+      component.phoneButtons = [{ kind: 'pet', open, exclude() {} }] as any;
+      component.ngOnInit();
+      component.saveForPhone('pet');
+      component.ngOnDestroy();
+      created.next({ id: 'p1', name: 'Rex' });
+      expect(open).not.toHaveBeenCalled();
     });
   });
 });

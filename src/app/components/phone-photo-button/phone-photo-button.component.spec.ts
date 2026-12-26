@@ -55,6 +55,14 @@ describe('PhonePhotoButtonComponent', () => {
     expect(c.limitReached).toBeFalse();
   }));
 
+  it('does not count photos the form uploaded itself', fakeAsync(() => {
+    c.open();
+    c.exclude(2);
+    setIds([1, 2, 3]);
+    expect(c.received).toBe(1);
+    discardPeriodicTasks();
+  }));
+
   it('counts photos picked in the form but not saved against the limit', fakeAsync(() => {
     c.open();
     c.max = 2;  // 5 minus 3 unsaved files

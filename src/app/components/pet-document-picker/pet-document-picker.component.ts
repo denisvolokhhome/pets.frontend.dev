@@ -48,6 +48,8 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
   private dragDepth = 0;
   /** Bumped by cancel(), so a conversion still running is thrown away. */
   private session = 0;
+  /** Batches still being converted; a second one can be picked while the first runs. */
+  private converting = 0;
 
   constructor(private cdr: ChangeDetectorRef) {}
 
@@ -78,6 +80,7 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
   /** The form was closed or emptied: files still being converted aren't wanted any more. */
   cancel(): void {
     this.session++;
+    this.converting = 0;
     this.preparing.emit(false);
   }
 
@@ -109,6 +112,7 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
   async addFiles(incoming: File[], fromCamera = false): Promise<void> {
     if (!incoming.length || this.disabled) return;
     const session = this.session;
+    this.converting++;
     this.preparing.emit(true);
     const shotAt = new Date();
     const ready: File[] = [];
@@ -122,7 +126,8 @@ export class PetDocumentPickerComponent implements OnChanges, OnDestroy {
       }
     }
     if (session !== this.session) return;
-    this.preparing.emit(false);
+    this.converting--;
+    if (this.converting === 0) this.preparing.emit(false);
     const accepted = ready.slice(0, this.remaining);
     const over = ready.length - accepted.length;
     if (over > 0) problems.push(`${over} skipped, the limit is ${this.max} documents.`);

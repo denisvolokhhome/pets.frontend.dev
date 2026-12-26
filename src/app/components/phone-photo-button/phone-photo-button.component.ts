@@ -164,6 +164,11 @@ export class PhonePhotoButtonComponent implements OnChanges, OnDestroy {
     this.timer = setInterval(() => this.zone.run(() => this.onTick()), PHONE_PHOTO_POLL_MS);
   }
 
+  /** The form itself uploaded this one while waiting: it didn't come from the phone. */
+  exclude(id: string | number): void {
+    this.startIds.add(id);
+  }
+
   stop(): void {
     this.waiting = false;
     if (this.timer) clearInterval(this.timer);
