@@ -98,7 +98,14 @@ Use a desktop browser signed in as Ellie (breeder) and a real phone (or a second
 
 ## Contact support
 
+Ellie writes to support; a support agent (an account listed in the backend's `SUPPORT_AGENT_EMAILS`) answers in Browser B.
+
 | # | Action | Expected result | Pass |
 |---|--------|-----------------|------|
-| 39 | Signed in, on **Pets**, click the **lifebuoy icon** (tooltip "Contact support") right of the map icon. | A new email to support@breedly.us opens, subject "Breedly support request"; the text ends with your account email and the page address. | |
-| 40 | Sign out, open the home page and click the same icon in the header. | The same email, with the page address only. | |
+| 39 | Signed out, on the home page, click the **lifebuoy icon** (tooltip "Contact support") in the header. | Popup asks to **Sign in** or **Create account**, and shows support@breedly.us for those who can't sign in. | |
+| 40 | Sign in as Ellie, click the icon (right of the map icon), press **Submit** with an empty message. | "Please write at least 10 characters." Nothing is sent. | |
+| 41 | Type a message, close the popup with ✕, open it again. | The text is still there. | |
+| 42 | Submit it. | "We got your request #BR-…" and **Open conversation**, which opens a conversation with **Breedly Support** (lifebuoy avatar, status **Open**). A confirmation email arrives. | |
+| 43 | As the agent, open **Messages → Support**. | Every request with the user's name and ID, last message, status and time; **Open** and **Closed** have counters. | |
+| 44 | Open Ellie's request, reply, then **Close request**. | The reply is on the agent's side. Ellie sees it from **Breedly Support**, never the agent's name; the status becomes **Closed**. | |
+| 45 | As Ellie, send another message in it. | The request is **Open** again for both. | |

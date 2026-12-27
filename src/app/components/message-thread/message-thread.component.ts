@@ -6,7 +6,8 @@ import { Textarea } from 'primeng/textarea';
 import { CardModule } from 'primeng/card';
 import { AvatarModule } from 'primeng/avatar';
 import { BadgeModule } from 'primeng/badge';
-import { MessageService } from '../../services/message.service';
+import { MessageService, ThreadMessage, ThreadResponse } from '../../services/message.service';
+import { SupportRequestBrief } from '../../services/support.service';
 import { NotificationService } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
@@ -16,17 +17,6 @@ import { DocumentsCard, parseDocumentsCard, SharedDocumentsCardComponent } from 
 import { Subject, takeUntil, interval } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { formatPrice } from 'src/app/utils/format-utils';
-
-export interface ThreadMessage {
-  id: string;
-  sender_id: string;
-  sender_name: string;
-  sender_is_breeder: boolean;
-  sender_profile_image_url?: string;
-  message: string;
-  is_read: boolean;
-  created_at: string;
-}
 
 export interface LocationData {
   __type: 'location';
@@ -75,6 +65,10 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
   @Input() breederId!: string;
   @Input() breederName: string = 'Breeder';
   @Input() initialMessage?: string;
+  /** Id of the "Breedly Support" account; its messages get the support avatar. */
+  @Input() supportUserId: string | null = null;
+  /** Emits the conversation every time it is loaded, polling included. */
+  @Output() threadLoaded = new EventEmitter<ThreadResponse>();
   /** Emits the thread id after a message is sent (lets the conversation list refresh). */
   @Output() messageSent = new EventEmitter<string>();
   readonly formatPrice = formatPrice;
@@ -82,6 +76,8 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
   @ViewChild('messageList') messageList?: ElementRef<HTMLElement>;
 
   messages: ThreadMessage[] = [];
+  /** Set in a conversation with Breedly Support. */
+  supportRequest?: SupportRequestBrief;
   replyForm: FormGroup;
   isSubmitting = false;
   isLoading = false;
@@ -190,6 +186,8 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
             }
           }
           
+          this.supportRequest = response.support_request ?? undefined;
+          this.threadLoaded.emit(response);
           this.isLoading = false;
           this.refreshDocumentLinks();
           this.cdr.detectChanges();
@@ -254,6 +252,7 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
           const newMessage: ThreadMessage = {
             id: response.id,
             sender_id: this.currentUserId!,
+            is_mine: true,
             sender_name: this.authService.currentUser?.name || 'You',
             sender_is_breeder: this.authService.currentUser?.is_breeder || false,
             message: messageData.message,
@@ -264,9 +263,9 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
           this.messages.push(newMessage);
           this.cdr.detectChanges();
           this.scrollToBottom();
-          if (isFirstMessage) {
-            // The server may have continued an existing conversation with this person:
-            // load its history now instead of waiting for the next poll.
+          if (isFirstMessage || this.supportRequest) {
+            // The server may have continued an existing conversation with this person, or
+            // reopened a closed support request: load it now instead of waiting for the next poll.
             this.loadThreadMessages(true);
           }
           if (this.threadId) {
@@ -299,7 +298,12 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
   }
 
   isSentByCurrentUser(message: ThreadMessage): boolean {
-    return message.sender_id === this.currentUserId;
+    return message.is_mine;
+  }
+
+  /** The user (not a support agent) is looking at their closed request. */
+  get replyReopensRequest(): boolean {
+    return this.supportRequest?.status === 'closed' && !!this.messages[0]?.is_mine;
   }
 
   /**
@@ -446,6 +450,7 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
           this.messages.push({
             id: message.id,
             sender_id: this.currentUserId!,
+            is_mine: true,
             sender_name: this.authService.currentUser?.name || 'You',
             sender_is_breeder: true,
             message: message.content,
@@ -478,6 +483,7 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
           const newMessage: ThreadMessage = {
             id: response.id,
             sender_id: this.currentUserId!,
+            is_mine: true,
             sender_name: this.authService.currentUser?.name || 'You',
             sender_is_breeder: true,
             message: response.content,

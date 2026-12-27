@@ -1,0 +1,22 @@
+<div class="sd-overlay" (click)="closed.emit()">
+  <div class="sd-dialog" role="dialog" aria-modal="true" aria-labelledby="support-dialog-title"
+       appDialog (dialogClose)="closed.emit()" (click)="$event.stopPropagation()">
+    <div class="sd-head">
+      <h2 id="support-dialog-title"><i class="bi bi-life-preserver" aria-hidden="true"></i> Contact support</h2>
+      <button type="button" class="ui-icon-btn" aria-label="Close" title="Close" (click)="closed.emit()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <app-support-form *ngIf="signedIn; else signedOut" (conversationOpened)="closed.emit()"></app-support-form>
+
+    <ng-template #signedOut>
+      <p class="sd-text">Support messages are for registered users. Sign in or create an account to write to us and get the reply in Messages.</p>
+      <div class="sd-actions">
+        <a class="ui-btn ui-btn--primary" routerLink="/login" [queryParams]="authParams" (click)="closed.emit()">Sign in</a>
+        <a class="ui-btn ui-btn--secondary" routerLink="/register" [queryParams]="authParams" (click)="closed.emit()">Create account</a>
+      </div>
+      <p class="sd-text sd-text--small">Can't sign in? Email <a class="ui-link" [href]="'mailto:' + supportEmail">{{ supportEmail }}</a>.</p>
+    </ng-template>
+  </div>
+</div>

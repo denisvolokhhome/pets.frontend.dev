@@ -1,0 +1,42 @@
+<div class="ui-segmented sr-filter" role="group" aria-label="Request status">
+  <button *ngFor="let option of statuses" type="button" class="ui-segmented__option" [class.is-selected]="status === option.value"
+          [attr.aria-pressed]="status === option.value" (click)="show(option.value)">
+    {{ option.label }} <span class="ui-count" *ngIf="totals">{{ totals[option.value] }}</span>
+  </button>
+</div>
+
+<p *ngIf="loading" class="sr-note" role="status">Loading requests…</p>
+<div *ngIf="failed" class="sr-note" role="alert">
+  Requests couldn't be loaded.
+  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" (click)="load()">Try again</button>
+</div>
+<p *ngIf="!loading && !failed && !requests.length" class="sr-note">No {{ status }} requests.</p>
+
+<ul *ngIf="!loading && !failed && requests.length" class="sr-list">
+  <li *ngFor="let request of requests">
+    <a class="sr-item" [class.sr-item--unread]="request.unread_count" routerLink="/messages/new" [queryParams]="{ threadId: request.conversation_id }">
+      <span class="sr-user">
+        <span class="sr-name">{{ request.user_name }}</span>
+        <span class="sr-id">ID {{ request.user_id }}</span>
+      </span>
+      <span class="sr-text">
+        <span class="sr-subject">#{{ request.request_number }}<ng-container *ngIf="request.subject"> · {{ request.subject }}</ng-container></span>
+        <span class="sr-last"><ng-container *ngIf="request.last_message_from_support">Breedly Support: </ng-container>{{ request.last_message }}</span>
+      </span>
+      <span class="sr-meta">
+        <span class="ui-count" *ngIf="request.unread_count" [attr.aria-label]="request.unread_count + ' unread'">{{ request.unread_count }}</span>
+        <app-support-status-badge [status]="request.status"></app-support-status-badge>
+        <time class="sr-time" [attr.datetime]="request.updated_at" [title]="request.updated_at | date: 'medium'">{{ formatAge(request.updated_at) }}</time>
+      </span>
+    </a>
+  </li>
+</ul>
+
+<div class="sr-pages" *ngIf="!loading && !failed && (page > 0 || hasNext)">
+  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="page === 0" (click)="goTo(page - 1)">
+    <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
+  </button>
+  <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" [disabled]="!hasNext" (click)="goTo(page + 1)">
+    Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  </button>
+</div>

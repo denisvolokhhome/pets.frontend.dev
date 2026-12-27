@@ -9,6 +9,7 @@
         <div class="lg:hidden flex items-center gap-1">
           <app-mobile-switch *ngIf="checkToken"></app-mobile-switch>
         <button
+          #menuButton
           class="header-icon-btn"
           type="button"
           (click)="toggleMobileMenu()"
@@ -193,14 +194,16 @@
 
 <!-- Contact support, the same for guests and signed-in users: header icon and mobile menu item -->
 <ng-template #supportIcon>
-  <a [href]="supportHref" class="header-icon-btn support-nav-btn" title="Contact support" aria-label="Contact support">
+  <button #supportButton type="button" class="header-icon-btn support-nav-btn" title="Contact support" aria-label="Contact support" aria-haspopup="dialog" (click)="openSupport(supportButton)">
     <i class="bi bi-life-preserver" aria-hidden="true"></i>
-  </a>
+  </button>
 </ng-template>
 <ng-template #supportItem>
   <li>
-    <a [href]="supportHref" class="block px-3 py-2 text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors">
+    <button type="button" (click)="openSupport(menuButton)" aria-haspopup="dialog" class="block w-full text-left px-3 py-2 bg-transparent border-none cursor-pointer text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors">
       <i class="bi bi-life-preserver mr-2" aria-hidden="true"></i>Contact support
-    </a>
+    </button>
   </li>
 </ng-template>
+
+<app-support-dialog *ngIf="isSupportOpen" [signedIn]="isLoggedIn" (closed)="isSupportOpen = false"></app-support-dialog>

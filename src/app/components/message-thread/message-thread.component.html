@@ -51,6 +51,10 @@
                [class.flex-row-reverse]="isSentByCurrentUser(message)">
             
             <!-- User Avatar -->
+            <div *ngIf="supportUserId && message.sender_id === supportUserId; else personAvatar" class="support-avatar w-7 h-7" title="Breedly Support">
+              <i class="bi bi-life-preserver text-xs" aria-hidden="true"></i>
+            </div>
+            <ng-template #personAvatar>
             <div class="flex-shrink-0 w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-gray-200">
               <img 
                 *ngIf="message.sender_profile_image_url"
@@ -64,6 +68,7 @@
                 class="pi pi-user text-xs text-gray-500">
               </i>
             </div>
+            </ng-template>
             
             <!-- Message Bubble -->
             <div class="flex flex-col"
@@ -151,8 +156,9 @@
 
     <!-- Reply Input (Fixed at bottom) -->
     <div class="flex-shrink-0 p-4 bg-white border-t border-gray-200">
-      <!-- Share Location Button (breeder only, when thread exists) -->
-      <div *ngIf="isBreeder && threadId" class="mb-2">
+      <p *ngIf="replyReopensRequest" class="ui-hint mb-2">This request is closed. Send a message to reopen it.</p>
+      <!-- Share Location Button (breeder only, when thread exists; not in a support conversation) -->
+      <div *ngIf="isBreeder && threadId && !isLoading && !supportRequest" class="mb-2">
         <!-- Confirmation prompt -->
         <div *ngIf="showShareLocationConfirm" 
              class="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm">

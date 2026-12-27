@@ -1,0 +1,46 @@
+<div *ngIf="created as request; else formView" class="sf-done" role="status">
+  <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+  <p class="sf-done__title">We got your request <span class="sf-done__number">#{{ request.request_number }}</span></p>
+  <p class="sf-done__text">We'll reply in Messages.</p>
+  <div class="sf-done__actions">
+    <a class="ui-btn ui-btn--primary" routerLink="/messages/new" [queryParams]="{ threadId: request.conversation_id }"
+       (click)="conversationOpened.emit()">
+      <i class="bi bi-chat-dots" aria-hidden="true"></i> Open conversation
+    </a>
+    <button type="button" class="ui-btn ui-btn--secondary" (click)="startNew()">New request</button>
+  </div>
+</div>
+
+<ng-template #formView>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="ui-form-grid" novalidate>
+    <div class="ui-field" *ngIf="categories.length">
+      <label class="ui-label" for="support-category">Category <span class="ui-label__aside">Optional</span></label>
+      <select id="support-category" class="ui-input" formControlName="category">
+        <option value="">Choose a category</option>
+        <option *ngFor="let category of categories" [value]="category.value">{{ category.label }}</option>
+      </select>
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="support-subject">Subject <span class="ui-label__aside">Optional</span></label>
+      <input id="support-subject" type="text" class="ui-input" formControlName="subject" maxlength="200" autocomplete="off">
+    </div>
+
+    <div class="ui-field">
+      <label class="ui-label" for="support-message">
+        <span>Message<span class="ui-req" aria-hidden="true">*</span></span>
+        <span class="ui-label__aside" data-testid="support-counter">{{ form.controls.message.value.length }} / {{ messageMax }}</span>
+      </label>
+      <textarea id="support-message" class="ui-input" formControlName="message" rows="5" [attr.maxlength]="messageMax"
+                required placeholder="What happened, and on which page?"
+                [appFieldError]="showMessageError ? 'support-message-error' : null"></textarea>
+      <small class="ui-error" id="support-message-error" *ngIf="showMessageError">Please write at least 10 characters.</small>
+    </div>
+
+    <p class="ui-error sf-error" role="alert" *ngIf="error">{{ error }}</p>
+
+    <button type="submit" class="ui-btn ui-btn--primary sf-submit" [disabled]="submitting">
+      <i class="bi bi-send" aria-hidden="true"></i> {{ submitting ? 'Sending…' : 'Submit' }}
+    </button>
+  </form>
+</ng-template>

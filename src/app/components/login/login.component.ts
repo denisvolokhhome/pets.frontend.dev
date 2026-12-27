@@ -180,9 +180,9 @@ export class LoginComponent {
           setTimeout(() => {
             // Check if it's a bad credentials error
             if (err.status === 403) {
-              this.loginError = 'Your account has been suspended. If you believe this is a mistake, please contact Breedly support at support@breedly.com for clarification and to request reactivation.';
+              this.loginError = 'Your account has been suspended. If you believe this is a mistake, please contact Breedly support at support@breedly.us for clarification and to request reactivation.';
               this.toastr.error(
-                'Your account has been suspended. Please contact support@breedly.com for assistance.',
+                'Your account has been suspended. Please contact support@breedly.us for assistance.',
                 'Account Suspended',
                 {
                   timeOut: 12000,
