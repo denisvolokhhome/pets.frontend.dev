@@ -95,3 +95,10 @@ Use a desktop browser signed in as Ellie (breeder) and a real phone (or a second
 | 36 | With the phone already signed in as Ellie, scan a new code. | The phone goes straight to the page (no Continue screen); the desktop shows **Already signed in on your phone**. | |
 | 37 | With the phone signed in as Sam (pet seeker), scan Ellie's code. | "This phone is signed in as Sam. Continuing will switch accounts." Continue switches the phone to Ellie. | |
 | 38 | Log out on the phone. | Only the phone is signed out; the desktop stays signed in. | |
+
+## Contact support
+
+| # | Action | Expected result | Pass |
+|---|--------|-----------------|------|
+| 39 | Signed in, on **Pets**, click the **lifebuoy icon** (tooltip "Contact support") right of the map icon. | A new email to support@breedly.us opens, subject "Breedly support request"; the text ends with your account email and the page address. | |
+| 40 | Sign out, open the home page and click the same icon in the header. | The same email, with the page address only. | |

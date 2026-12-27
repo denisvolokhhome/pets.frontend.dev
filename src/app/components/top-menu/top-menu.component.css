@@ -102,7 +102,8 @@ app-profile-menu {
 }
 
 
-/* Map icon size; shared header-icon-btn owns the circular target. */
-.map-nav-btn {
+/* Map and support icon size; shared header-icon-btn owns the circular target. */
+.map-nav-btn,
+.support-nav-btn {
   font-size: 1.125rem;
 }
