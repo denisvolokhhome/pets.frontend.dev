@@ -9,6 +9,7 @@
         <div class="lg:hidden flex items-center gap-1">
           <app-mobile-switch *ngIf="checkToken"></app-mobile-switch>
         <button
+          #menuButton
           class="header-icon-btn"
           type="button"
           (click)="toggleMobileMenu()"
@@ -29,7 +30,8 @@
           <div class="flex-1"></div>
           
           <!-- Auth links (not logged in) -->
-          <div class="flex items-center" *ngIf="!checkToken">
+          <div class="flex items-center gap-3" *ngIf="!checkToken">
+            <ng-container *ngTemplateOutlet="supportIcon"></ng-container>
             <ul class="flex items-center space-x-2">
               <!-- Guests can always get back to the map search -->
               <li *ngIf="!this.route?.startsWith('/search-pets')">
@@ -90,6 +92,7 @@
             <a href="/search-pets" class="header-icon-btn map-nav-btn" title="Search Breeders Map" aria-label="Open breeder search map">
               <i class="bi bi-map"></i>
             </a>
+            <ng-container *ngTemplateOutlet="supportIcon"></ng-container>
             <app-breeder-help-widget></app-breeder-help-widget>
             <app-notification-dropdown></app-notification-dropdown>
             <ul class="flex">
@@ -139,6 +142,7 @@
                   <i class="bi bi-briefcase mr-2"></i>I’m a service provider
                 </a>
               </li>
+              <ng-container *ngTemplateOutlet="supportItem"></ng-container>
             </ul>
           </div>
           
@@ -175,6 +179,7 @@
                   <i class="bi bi-gear mr-2"></i>Settings
                 </a>
               </li>
+              <ng-container *ngTemplateOutlet="supportItem"></ng-container>
             </ul>
             <!-- Inline account block: the desktop dropdown would be clipped by this panel -->
             <div class="mt-2 pt-2 border-t border-gray-200">
@@ -186,3 +191,19 @@
     </div>
   </nav>
 </header>
+
+<!-- Contact support, the same for guests and signed-in users: header icon and mobile menu item -->
+<ng-template #supportIcon>
+  <button #supportButton type="button" class="header-icon-btn support-nav-btn" title="Contact support" aria-label="Contact support" aria-haspopup="dialog" (click)="openSupport(supportButton)">
+    <i class="bi bi-life-preserver" aria-hidden="true"></i>
+  </button>
+</ng-template>
+<ng-template #supportItem>
+  <li>
+    <button type="button" (click)="openSupport(menuButton)" aria-haspopup="dialog" class="block w-full text-left px-3 py-2 bg-transparent border-none cursor-pointer text-gray-600 hover:text-gray-900 hover:bg-linen rounded-lg transition-colors">
+      <i class="bi bi-life-preserver mr-2" aria-hidden="true"></i>Contact support
+    </button>
+  </li>
+</ng-template>
+
+<app-support-dialog *ngIf="isSupportOpen" [signedIn]="isLoggedIn" (closed)="isSupportOpen = false"></app-support-dialog>

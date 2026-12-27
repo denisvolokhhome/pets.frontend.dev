@@ -1,0 +1,21 @@
+.sd-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center; padding: 1rem;
+  background: rgba(31, 26, 20, 0.45);
+}
+.sd-dialog {
+  max-width: 480px; overflow: hidden;
+  border-radius: 16px; box-shadow: var(--shadow-lg);
+}
+.sd-title { display: flex; align-items: center; gap: 0.5rem; }
+.sd-title > i { font-size: 1.0625rem; color: var(--clay); }
+.sd-text { margin: 0 0 1rem; color: var(--stone); font-size: 0.9375rem; line-height: 1.5; }
+.sd-text--small { margin: 1rem 0 0; font-size: 0.875rem; }
+.sd-actions { display: flex; gap: 0.5rem; }
+.sd-actions > .ui-btn { flex: 1; }
+
+/* Phones: a sheet at the bottom, full width */
+@media (max-width: 767px) {
+  .sd-overlay { align-items: flex-end; padding: 0; }
+  .sd-dialog { max-width: none; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}

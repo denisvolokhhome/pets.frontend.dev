@@ -1,28 +1,22 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageThreadComponent, OffspringContext } from '../message-thread/message-thread.component';
-import { MessageService, MessageListItem } from '../../services/message.service';
+import { MessageService, MessageListItem, ThreadResponse } from '../../services/message.service';
+import { NO_SUPPORT_ROLE, SupportRequestBrief, SupportStatus } from '../../models/support';
+import { SupportService } from '../../services/support.service';
+import { SupportStatusBadgeComponent } from '../support-status-badge/support-status-badge.component';
+import { MessageThread } from '../../models/message-thread';
+import { groupIntoThreads, isOfficialSupport } from '../../utils/message-threads';
+import { formatShortAge } from '../../utils/format-utils';
 import { OffspringService } from 'src/app/services/offspring.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { ToastService } from 'src/app/services/toast.service';
 
-interface MessageThread {
-  thread_id: string | null;
-  latest_message: MessageListItem;
-  participant_name: string;
-  participant_email: string;
-  participant_id: string;
-  offspring_id?: string;
-  message_count: number;
-  unread_count: number;
-  last_activity: string;
-}
-
 @Component({
   selector: 'app-message-new',
   standalone: true,
-  imports: [CommonModule, RouterLink, MessageThreadComponent],
+  imports: [CommonModule, RouterLink, MessageThreadComponent, SupportStatusBadgeComponent],
   templateUrl: './message-new.component.html',
   styleUrls: ['./message-new.component.css']
 })
@@ -39,6 +33,20 @@ export class MessageNewComponent implements OnInit {
   threads: MessageThread[] = [];
   isLoadingThreads: boolean = false;
 
+  // Conversation with Breedly Support
+  supportRole = NO_SUPPORT_ROLE;
+  supportStatuses = new Map<string, SupportStatus>();
+  /** Set while the open conversation is a support request. */
+  support?: {
+    request: SupportRequestBrief;
+    /** Seen from the user's side, not from a support agent's. */
+    talkingToSupport: boolean;
+    requesterName: string;
+  };
+  isUpdatingSupportStatus = false;
+  readonly isOfficialSupport = isOfficialSupport;
+  @ViewChild(MessageThreadComponent) private openThread?: MessageThreadComponent;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -47,11 +55,14 @@ export class MessageNewComponent implements OnInit {
     private offspringService: OffspringService,
     private authService: AuthService,
     private toastr: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private supportService: SupportService
   ) {}
 
   /** Who this conversation is with (shown in the header). */
   get conversationName(): string {
+    // Known from the conversation itself, unlike the name in the URL
+    if (this.support) return this.support.talkingToSupport ? 'Breedly Support' : this.support.requesterName;
     if (this.breederName && this.breederName !== 'Breeder') return this.breederName;
     return this.currentThread?.participant_name || 'Breeder';
   }
@@ -62,7 +73,8 @@ export class MessageNewComponent implements OnInit {
 
   /** Seekers get a link to the breeder's offspring; breeders writing to seekers don't. */
   get canViewPartnerOffspring(): boolean {
-    return !this.authService.isBreeder && !!this.conversationPartnerId;
+    return !this.authService.isBreeder && !!this.conversationPartnerId
+      && !this.support && !this.currentThread?.support_request_id;
   }
 
   private get currentThread(): MessageThread | undefined {
@@ -76,6 +88,10 @@ export class MessageNewComponent implements OnInit {
   ngOnInit(): void {
     // Load threads first
     this.loadThreads();
+    this.supportService.getRole().subscribe(role => {
+      this.supportRole = role;
+      this.cdr.detectChanges();
+    });
     
     // Then load specific thread if provided in query params
     this.route.queryParams.subscribe(params => {
@@ -96,8 +112,11 @@ export class MessageNewComponent implements OnInit {
       if (requested === this.lastRequested) {
         return;
       }
+      // Moved to another conversation by a link while this page was open: it may be new in the list
+      if (this.lastRequested !== undefined) this.loadThreads();
       this.lastRequested = requested;
       this.conversationKey++;
+      this.support = undefined;
 
       this.breederId = params['breederId'];
       if (params['breederName']) {
@@ -156,6 +175,44 @@ export class MessageNewComponent implements OnInit {
     this.loadThreads();
   }
 
+  /** The open conversation was loaded or polled. */
+  onThreadLoaded(thread: ThreadResponse): void {
+    const request = thread.support_request;
+    // The first message of a support conversation is always the requester's
+    const [first] = thread.messages;
+    this.support = request ? { request, talkingToSupport: first.is_mine, requesterName: first.sender_name } : undefined;
+    if (request) this.supportStatuses.set(request.id, request.status);
+  }
+
+  toggleSupportStatus(): void {
+    const request = this.support?.request;
+    if (!request || this.isUpdatingSupportStatus) return;
+    this.isUpdatingSupportStatus = true;
+    this.supportService.setStatus(request.id, request.status === 'open' ? 'closed' : 'open').subscribe({
+      next: updated => {
+        this.isUpdatingSupportStatus = false;
+        this.supportStatuses.set(updated.id, updated.status);
+        if (this.support?.request.id === updated.id) {
+          this.support = { ...this.support, request: updated };
+          this.openThread?.reload(); // also drops a poll that still has the old status
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isUpdatingSupportStatus = false;
+        this.toastr.error("The request's status wasn't changed. Please try again.", 'Error');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  private loadSupportStatuses(): void {
+    this.supportService.getStatuses(this.threads).subscribe(statuses => {
+      this.supportStatuses = statuses;
+      this.cdr.detectChanges();
+    });
+  }
+
   private loadThreads(): void {
     this.isLoadingThreads = true;
     
@@ -163,6 +220,7 @@ export class MessageNewComponent implements OnInit {
       .subscribe({
         next: (response) => {
           this.groupMessagesIntoThreads(response.messages);
+          this.loadSupportStatuses();
           this.isLoadingThreads = false;
           this.cdr.detectChanges();
         },
@@ -179,59 +237,7 @@ export class MessageNewComponent implements OnInit {
    * Group messages into conversation threads
    */
   private groupMessagesIntoThreads(messages: MessageListItem[]): void {
-    const threadMap = new Map<string, MessageThread>();
-    const currentUser = this.authService.currentUser;
-
-    if (!currentUser) {
-      return;
-    }
-
-    for (const message of messages) {
-      // Use thread_id if available, otherwise create unique key per conversation
-      const threadKey = message.thread_id || `${message.sender_id}-${message.receiver_id}`;
-
-      // Determine the other participant
-      const isCurrentUserSender = message.sender_id === currentUser.id;
-      const participantId = isCurrentUserSender ? message.receiver_id : message.sender_id;
-      const participantName = isCurrentUserSender ? 
-        (message.receiver_name || 'Unknown') : 
-        message.sender_name;
-      const participantEmail = message.sender_email || '';
-
-      if (!threadMap.has(threadKey)) {
-        // Create new thread
-        threadMap.set(threadKey, {
-          thread_id: message.thread_id || null,
-          latest_message: message,
-          participant_name: participantName,
-          participant_email: participantEmail,
-          participant_id: participantId,
-          offspring_id: message.context_type === 'offspring' ? message.context_id : undefined,
-          message_count: 1,
-          unread_count: !message.is_read && !isCurrentUserSender ? 1 : 0,
-          last_activity: message.created_at
-        });
-      } else {
-        // Update existing thread
-        const thread = threadMap.get(threadKey)!;
-        thread.message_count++;
-        
-        if (!message.is_read && !isCurrentUserSender) {
-          thread.unread_count++;
-        }
-
-        // Update latest message if this one is newer
-        if (new Date(message.created_at) > new Date(thread.last_activity)) {
-          thread.latest_message = message;
-          thread.last_activity = message.created_at;
-        }
-      }
-    }
-
-    // Convert map to array and sort by last activity
-    this.threads = Array.from(threadMap.values()).sort((a, b) => {
-      return new Date(b.last_activity).getTime() - new Date(a.last_activity).getTime();
-    });
+    this.threads = groupIntoThreads(messages);
 
     // Opened via a link (not by clicking the sidebar): take the partner's name from the list
     const open = this.threads.find(t => t.thread_id === this.threadId);
@@ -247,6 +253,7 @@ export class MessageNewComponent implements OnInit {
   closeConversation(): void {
     this.router.navigate([], { queryParams: {}, replaceUrl: false });
     this.conversationKey++;
+    this.support = undefined;
     this.lastRequested = '||';
     this.breederId = '';
     this.threadId = undefined;
@@ -258,6 +265,7 @@ export class MessageNewComponent implements OnInit {
 
   selectThread(thread: MessageThread): void {
     this.conversationKey++;
+    this.support = undefined;
     // A prefill belongs to the conversation it was opened for, not the next one.
     this.initialMessage = undefined;
     this.breederId = thread.participant_id;
@@ -275,29 +283,7 @@ export class MessageNewComponent implements OnInit {
     }
   }
 
-  /**
-   * Format date to relative time
-   */
-  formatDate(dateString: string): string {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) {
-      return 'Just now';
-    } else if (diffMins < 60) {
-      return `${diffMins}m`;
-    } else if (diffHours < 24) {
-      return `${diffHours}h`;
-    } else if (diffDays < 7) {
-      return `${diffDays}d`;
-    } else {
-      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    }
-  }
+  readonly formatDate = formatShortAge;
 
   /**
    * Load offspring context for the message thread

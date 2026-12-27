@@ -114,3 +114,14 @@ export function takePostSignupRedirect(): string | null {
     return null;
   }
 }
+
+/** Short age for lists: "Just now", "5m", "3h", "2d", then "Dec 27". */
+export function formatShortAge(value: string): string {
+  const date = new Date(value);
+  const mins = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m`;
+  if (mins < 24 * 60) return `${Math.floor(mins / 60)}h`;
+  if (mins < 7 * 24 * 60) return `${Math.floor(mins / (24 * 60))}d`;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}

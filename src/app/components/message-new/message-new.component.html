@@ -29,9 +29,14 @@
         (click)="selectThread(thread)">
         <div class="flex items-start gap-2">
           <div class="flex-shrink-0">
-            <div class="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-semibold text-sm">
-              {{ thread.participant_name.charAt(0).toUpperCase() }}
+            <div *ngIf="isOfficialSupport(thread, supportRole); else initial" class="support-avatar w-9 h-9" title="Official Breedly Support">
+              <i class="bi bi-life-preserver" aria-hidden="true"></i>
             </div>
+            <ng-template #initial>
+              <div class="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-semibold text-sm">
+                {{ thread.participant_name.charAt(0).toUpperCase() }}
+              </div>
+            </ng-template>
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between mb-0.5">
@@ -39,9 +44,12 @@
               <span class="text-xs text-gray-500 flex-shrink-0 ml-1">{{ formatDate(thread.last_activity) }}</span>
             </div>
             <p class="text-xs text-gray-600 truncate">{{ thread.latest_message.content_preview }}</p>
-            <span *ngIf="thread.unread_count > 0" class="inline-block mt-1 px-1.5 py-0.5 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">
-              {{ thread.unread_count }}
-            </span>
+            <div class="flex items-center gap-1.5 mt-1" *ngIf="thread.unread_count > 0 || thread.support_request_id">
+              <span *ngIf="thread.unread_count > 0" class="ui-count">{{ thread.unread_count }}</span>
+              <ng-container *ngIf="thread.support_request_id as requestId">
+                <app-support-status-badge *ngIf="supportStatuses.get(requestId) as status" [status]="status"></app-support-status-badge>
+              </ng-container>
+            </div>
           </div>
         </div>
       </div>
@@ -70,11 +78,22 @@
          (it reads threadId/breederId once, and polls the thread it started with). -->
     @if (!isLoading && (threadId || breederId)) {
       <header class="conversation-header" data-testid="conversation-header">
-        <span class="conversation-avatar" aria-hidden="true">{{ conversationName.charAt(0).toUpperCase() }}</span>
+        <span *ngIf="support?.talkingToSupport; else partnerInitial" class="support-avatar w-10 h-10" aria-hidden="true"><i class="bi bi-life-preserver"></i></span>
+        <ng-template #partnerInitial>
+          <span class="conversation-avatar" aria-hidden="true">{{ conversationName.charAt(0).toUpperCase() }}</span>
+        </ng-template>
         <div class="conversation-title">
           <span class="conversation-eyebrow">{{ threadId ? 'Conversation with' : 'New message to' }}</span>
           <h2 class="conversation-name">{{ conversationName }}</h2>
+          <span *ngIf="support?.request as request" class="conversation-request" [title]="request.subject || ''">#{{ request.request_number }}<ng-container *ngIf="request.subject"> · {{ request.subject }}</ng-container></span>
         </div>
+        <ng-container *ngIf="support?.request as request">
+          <app-support-status-badge [status]="request.status"></app-support-status-badge>
+          <button *ngIf="supportRole.is_support_agent" type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
+                  [disabled]="isUpdatingSupportStatus" (click)="toggleSupportStatus()">
+            {{ request.status === 'open' ? 'Close request' : 'Reopen' }}
+          </button>
+        </ng-container>
         <a *ngIf="canViewPartnerOffspring" class="ui-btn ui-btn--ghost ui-btn--sm"
            [routerLink]="['/breeder', conversationPartnerId, 'offsprings']">
           <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> View their offspring
@@ -88,6 +107,8 @@
           [threadId]="threadId"
           [offspringContext]="offspringContext"
           [initialMessage]="initialMessage"
+          [supportUserId]="supportRole.support_user_id"
+          (threadLoaded)="onThreadLoaded($event)"
           (messageSent)="onMessageSent($event)">
         </app-message-thread>
       }

@@ -95,3 +95,17 @@ Use a desktop browser signed in as Ellie (breeder) and a real phone (or a second
 | 36 | With the phone already signed in as Ellie, scan a new code. | The phone goes straight to the page (no Continue screen); the desktop shows **Already signed in on your phone**. | |
 | 37 | With the phone signed in as Sam (pet seeker), scan Ellie's code. | "This phone is signed in as Sam. Continuing will switch accounts." Continue switches the phone to Ellie. | |
 | 38 | Log out on the phone. | Only the phone is signed out; the desktop stays signed in. | |
+
+## Contact support
+
+Ellie writes to support; a support agent (an account listed in the backend's `SUPPORT_AGENT_EMAILS`) answers in Browser B.
+
+| # | Action | Expected result | Pass |
+|---|--------|-----------------|------|
+| 39 | Signed out, on the home page, click the **lifebuoy icon** (tooltip "Contact support") in the header. | Popup asks to **Sign in** or **Create account**, and shows support@breedly.us for those who can't sign in. | |
+| 40 | Sign in as Ellie, click the icon (right of the map icon), press **Submit** with an empty message. | "Please write at least 10 characters." Nothing is sent. | |
+| 41 | Type a message, close the popup with ✕, open it again. | The text is still there. | |
+| 42 | Submit it. | "We got your request #BR-…" and **Open conversation**, which opens a conversation with **Breedly Support** (lifebuoy avatar, status **Open**). A confirmation email arrives. | |
+| 43 | As the agent, open **Messages → Support**. | Every request with the user's name and ID, last message, status and time; **Open** and **Closed** have counters. | |
+| 44 | Open Ellie's request, reply, then **Close request**. | The reply is on the agent's side. Ellie sees it from **Breedly Support**, never the agent's name; the status becomes **Closed**. | |
+| 45 | As Ellie, send another message in it. | The request is **Open** again for both. | |

@@ -68,6 +68,10 @@ import { BreederySettingsComponent } from './components/settings/breedery-settin
 import { NotificationSettingsComponent } from './components/settings/notification-settings/notification-settings.component';
 import { SubscriptionSettingsComponent } from './components/settings/subscription-settings/subscription-settings.component';
 import { PricingSectionComponent } from './components/pricing-section/pricing-section.component';
+import { SupportDialogComponent } from './components/support-dialog/support-dialog.component';
+import { SupportFormComponent } from './components/support-form/support-form.component';
+import { SupportRequestsComponent } from './components/support-requests/support-requests.component';
+import { SupportStatusBadgeComponent } from './components/support-status-badge/support-status-badge.component';
 import { SupportSettingsComponent } from './components/settings/support-settings/support-settings.component';
 import { ExportSettingsComponent } from './components/settings/export-settings/export-settings.component';
 import { QuickBreedingAddComponent } from './components/quick-breeding-add/quick-breeding-add.component';
@@ -255,6 +259,10 @@ import { LeafletModule } from '@bluehalo/ngx-leaflet';
     SearchAlertCtaComponent,
     ReviewFormComponent,
     ReviewPromptComponent,
+    SupportDialogComponent,
+    SupportFormComponent,
+    SupportRequestsComponent,
+    SupportStatusBadgeComponent,
   ],
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),

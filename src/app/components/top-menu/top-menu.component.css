@@ -19,6 +19,12 @@ app-profile-menu {
   align-items: center;
 }
 
+/* Account block of the mobile menu: as a flex item it grew with a long name or email
+   and gave the menu a horizontal scrollbar */
+app-profile-menu[variant="inline"] {
+  display: block;
+}
+
 /* Get Started Dropdown */
 .get-started-dropdown {
   position: relative;
@@ -102,7 +108,8 @@ app-profile-menu {
 }
 
 
-/* Map icon size; shared header-icon-btn owns the circular target. */
-.map-nav-btn {
+/* Map and support icon size; shared header-icon-btn owns the circular target. */
+.map-nav-btn,
+.support-nav-btn {
   font-size: 1.125rem;
 }

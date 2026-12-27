@@ -24,3 +24,4 @@ General expectations on every screen:
 | 11 | Map search | Map + list tabs work; filters drawer; breeder **Profile** opens as a bottom sheet (drag down to close). | |
 | 12 | Settings | Section navigation reachable; forms full width; Save buttons visible. | |
 | 13 | Confirm dialogs (delete a document) | Dialog centered, both buttons visible, **Cancel** is the default. | |
+| 14 | Hamburger menu (signed out, breeder, pet seeker) | **Contact support** is in the list and opens the support form as a sheet at the bottom. The menu doesn't scroll sideways, also with a long email address. | |

@@ -4,6 +4,7 @@ import { MessageNewComponent } from './message-new.component';
 describe('MessageNewComponent conversation handling', () => {
   let params$: BehaviorSubject<any>;
   let messageService: jasmine.SpyObj<any>;
+  let supportService: jasmine.SpyObj<any>;
   let cmp: MessageNewComponent;
 
   function create(initial: any) {
@@ -13,10 +14,13 @@ describe('MessageNewComponent conversation handling', () => {
     const offspringService = jasmine.createSpyObj('OffspringService', ['getPublicOffspring']);
     offspringService.getPublicOffspring.and.returnValue(of({ id: 'o1', name: 'Pup', gender: 'Male' }));
     const router = jasmine.createSpyObj('Router', ['navigate']);
+    supportService = jasmine.createSpyObj('SupportService', ['getRole', 'getStatuses', 'setStatus']);
+    supportService.getStatuses.and.returnValue(of(new Map()));
+    supportService.getRole.and.returnValue(of({ is_support_agent: false, support_user_id: 'support' }));
     const cdr = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
     cmp = new MessageNewComponent(
       { queryParams: params$ } as any, router, {} as any, messageService, offspringService,
-      { currentUser: { id: 'me' } } as any, jasmine.createSpyObj('ToastService', ['error']), cdr
+      { currentUser: { id: 'me' } } as any, jasmine.createSpyObj('ToastService', ['error']), cdr, supportService
     );
     return { offspringService };
   }
@@ -77,5 +81,33 @@ describe('MessageNewComponent conversation handling', () => {
     params$.next({ breederId: 'b1' }); // same conversation, prefill removed from URL
     expect(cmp.conversationKey).toBe(before);
     expect(cmp.threadId).toBe('t-new');
+  });
+
+  const supportThread = (requesterIsMe: boolean) => ({
+    support_request: { id: 'r1', request_number: 'BR-1', subject: null, category: null, status: 'open' },
+    messages: [{ is_mine: requesterIsMe, sender_name: 'Alex' }, { is_mine: !requesterIsMe, sender_name: 'Breedly Support' }],
+  }) as any;
+
+  it('names Breedly Support for the user and the user for a support agent', () => {
+    create({ threadId: 't1', breederName: 'Somebody' });
+    cmp.ngOnInit();
+    cmp.onThreadLoaded(supportThread(true));
+    expect(cmp.conversationName).toBe('Breedly Support');
+    expect(cmp.canViewPartnerOffspring).toBeFalse();
+    cmp.onThreadLoaded(supportThread(false));
+    expect(cmp.conversationName).toBe('Alex');
+  });
+
+  it('closes the open request and drops it when another conversation is selected', () => {
+    create({ threadId: 't1' });
+    cmp.ngOnInit();
+    cmp.onThreadLoaded(supportThread(false));
+    supportService.setStatus.and.returnValue(of({ id: 'r1', status: 'closed' }));
+    cmp.toggleSupportStatus();
+    expect(supportService.setStatus).toHaveBeenCalledWith('r1', 'closed');
+    expect(cmp.support?.request.status).toBe('closed');
+    cmp.selectThread({ participant_id: 'b2', participant_name: 'B2', thread_id: 't2' } as any);
+    expect(cmp.support).toBeUndefined(); // name, avatar and status all go with it
+    expect(cmp.conversationName).toBe('B2');
   });
 });

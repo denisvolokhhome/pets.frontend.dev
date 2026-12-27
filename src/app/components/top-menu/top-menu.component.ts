@@ -29,6 +29,18 @@ export class TopMenuComponent implements OnInit, OnDestroy {
     return this.service.isPetSeeker;
   }
 
+  isSupportOpen = false;
+
+  /**
+   * @param returnFocusTo gets the focus back when the dialog closes: the ☰ button for the menu item
+   * (hidden by then), and the icon itself, as Safari doesn't focus a clicked button.
+   */
+  openSupport(returnFocusTo: HTMLElement): void {
+    this.isMobileMenuOpen = false;
+    returnFocusTo.focus();
+    this.isSupportOpen = true;
+  }
+
   /** Sign-up pages (path may carry ?type=…) hide the Get Started menu. */
   get isOnRegister(): boolean {
     return (this.route || '').split('?')[0].startsWith('/register');

@@ -16,7 +16,8 @@
 
   <!-- ===== MOBILE compact bar ===== -->
   <div class="mobile-bar" *ngIf="!embedded">
-    <div class="mobile-bar__search ui-search">
+    <h1 *ngIf="showSupportView" class="mobile-bar__title">Support requests</h1>
+    <div *ngIf="!showSupportView" class="mobile-bar__search ui-search">
       <i class="bi bi-search ui-search__icon" aria-hidden="true"></i>
       <input type="search" class="ui-search__input" placeholder="Search messages…"
         [(ngModel)]="searchTerm" (ngModelChange)="onSearchTermChange($event)" aria-label="Search messages"/>
@@ -26,6 +27,22 @@
     </button>
   </div>
 
+  <div class="view-area" *ngIf="supportRole.is_support_agent && !embedded">
+  <!-- Support agents: own inbox or every support request -->
+  <div class="ui-segmented view-switch" role="group" aria-label="Messages view">
+    <button type="button" class="ui-segmented__option" [class.is-selected]="!showSupportView" [attr.aria-pressed]="!showSupportView" (click)="openView('inbox')">
+      <i class="bi bi-inbox" aria-hidden="true"></i> Inbox
+    </button>
+    <button type="button" class="ui-segmented__option" [class.is-selected]="showSupportView" [attr.aria-pressed]="showSupportView" (click)="openView('support')">
+      <i class="bi bi-life-preserver" aria-hidden="true"></i> Support
+      <span class="ui-count" *ngIf="openSupportRequests" [attr.aria-label]="openSupportRequests + ' open'">{{ openSupportRequests }}</span>
+    </button>
+  </div>
+
+  <app-support-requests *ngIf="showSupportView" class="support-view" (openTotal)="openSupportRequests = $event"></app-support-requests>
+  </div>
+
+  <ng-container *ngIf="!showSupportView">
   <!-- ===== MOBILE status filter pills ===== -->
   <div class="mobile-status-pills" *ngIf="!embedded">
     <button class="status-pill" [class.active]="statusFilter === 'all'" (click)="onFilterChange('all')">All</button>
@@ -75,19 +92,27 @@
           <!-- Message Status Indicator -->
           <div class="message-indicator" [class]="getThreadStatusClass(thread)"></div>
 
+          <div *ngIf="isOfficialSupport(thread, supportRole)" class="support-avatar thread-avatar" title="Official Breedly Support">
+            <i class="bi bi-life-preserver" aria-hidden="true"></i>
+          </div>
+
           <!-- Message Content -->
           <div class="message-content">
             <!-- Sender Info -->
             <div class="message-header">
               <div class="sender-info">
-                <span class="sender-name">{{ thread.participant_name }}</span>
-                <span class="sender-email">{{ thread.participant_email }}</span>
+                <span class="sender-name">{{ thread.participant_name }}
+                  <span *ngIf="isOfficialSupport(thread, supportRole)" class="ui-badge ui-badge--success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Official</span>
+                </span>
                 <span *ngIf="thread.message_count > 1" class="message-count">
                   ({{ thread.message_count }} messages)
                 </span>
               </div>
               <div class="message-meta">
                 <span class="message-time">{{ formatDate(thread.last_activity) }}</span>
+                <ng-container *ngIf="thread.support_request_id as requestId">
+                  <app-support-status-badge *ngIf="supportStatuses.get(requestId) as status" [status]="status"></app-support-status-badge>
+                </ng-container>
                 <span class="message-status-badge" [class]="getThreadStatusClass(thread)">
                   {{ getThreadStatusText(thread) }}
                 </span>
@@ -147,4 +172,5 @@
       </div>
     </section>
   </div>
+  </ng-container>
 </div>
