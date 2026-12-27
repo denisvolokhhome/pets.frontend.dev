@@ -92,7 +92,7 @@
           <!-- Message Status Indicator -->
           <div class="message-indicator" [class]="getThreadStatusClass(thread)"></div>
 
-          <div *ngIf="isOfficialSupport(thread)" class="support-avatar thread-avatar" title="Official Breedly Support">
+          <div *ngIf="isOfficialSupport(thread, supportRole)" class="support-avatar thread-avatar" title="Official Breedly Support">
             <i class="bi bi-life-preserver" aria-hidden="true"></i>
           </div>
 
@@ -102,9 +102,8 @@
             <div class="message-header">
               <div class="sender-info">
                 <span class="sender-name">{{ thread.participant_name }}
-                  <span *ngIf="isOfficialSupport(thread)" class="ui-badge ui-badge--success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Official</span>
+                  <span *ngIf="isOfficialSupport(thread, supportRole)" class="ui-badge ui-badge--success"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Official</span>
                 </span>
-                <span class="sender-email">{{ thread.participant_email }}</span>
                 <span *ngIf="thread.message_count > 1" class="message-count">
                   ({{ thread.message_count }} messages)
                 </span>

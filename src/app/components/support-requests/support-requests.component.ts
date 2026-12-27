@@ -2,7 +2,8 @@ import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Subscription, finalize, forkJoin } from 'rxjs';
-import { SupportRequest, SupportService, SupportStatus } from '../../services/support.service';
+import { SupportRequest, SupportStatus } from '../../models/support';
+import { SupportService } from '../../services/support.service';
 import { formatShortAge } from '../../utils/format-utils';
 import { SupportStatusBadgeComponent } from '../support-status-badge/support-status-badge.component';
 

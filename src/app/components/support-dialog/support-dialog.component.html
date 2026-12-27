@@ -1,13 +1,14 @@
 <div class="sd-overlay" (click)="closed.emit()">
-  <div class="sd-dialog" role="dialog" aria-modal="true" aria-labelledby="support-dialog-title"
+  <div class="sd-dialog ui-form-modal" role="dialog" aria-modal="true" aria-labelledby="support-dialog-title"
        appDialog (dialogClose)="closed.emit()" (click)="$event.stopPropagation()">
-    <div class="sd-head">
-      <h2 id="support-dialog-title"><i class="bi bi-life-preserver" aria-hidden="true"></i> Contact support</h2>
+    <div class="ui-form-modal__header">
+      <h2 id="support-dialog-title" class="ui-form-modal__title sd-title"><i class="bi bi-life-preserver" aria-hidden="true"></i> Contact support</h2>
       <button type="button" class="ui-icon-btn" aria-label="Close" title="Close" (click)="closed.emit()">
         <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
     </div>
 
+    <div class="ui-form-modal__body">
     <app-support-form *ngIf="signedIn; else signedOut" (conversationOpened)="closed.emit()"></app-support-form>
 
     <ng-template #signedOut>
@@ -18,5 +19,6 @@
       </div>
       <p class="sd-text sd-text--small">Can't sign in? Email <a class="ui-link" [href]="'mailto:' + supportEmail">{{ supportEmail }}</a>.</p>
     </ng-template>
+    </div>
   </div>
 </div>

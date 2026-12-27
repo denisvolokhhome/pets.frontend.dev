@@ -1,11 +1,13 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageThreadComponent, OffspringContext } from '../message-thread/message-thread.component';
 import { MessageService, MessageListItem, ThreadResponse } from '../../services/message.service';
-import { SupportRequestBrief, SupportRole, SupportService, SupportStatus } from '../../services/support.service';
+import { NO_SUPPORT_ROLE, SupportRequestBrief, SupportStatus } from '../../models/support';
+import { SupportService } from '../../services/support.service';
 import { SupportStatusBadgeComponent } from '../support-status-badge/support-status-badge.component';
-import { MessageThread, groupIntoThreads } from '../../utils/message-threads';
+import { MessageThread } from '../../models/message-thread';
+import { groupIntoThreads, isOfficialSupport } from '../../utils/message-threads';
 import { formatShortAge } from '../../utils/format-utils';
 import { OffspringService } from 'src/app/services/offspring.service';
 import { AuthService } from 'src/app/services/auth.service';
@@ -32,14 +34,18 @@ export class MessageNewComponent implements OnInit {
   isLoadingThreads: boolean = false;
 
   // Conversation with Breedly Support
-  supportRole: SupportRole = { is_support_agent: false, support_user_id: null };
-  supportRequest?: SupportRequestBrief;
+  supportRole = NO_SUPPORT_ROLE;
   supportStatuses = new Map<string, SupportStatus>();
+  /** Set while the open conversation is a support request. */
+  support?: {
+    request: SupportRequestBrief;
+    /** Seen from the user's side, not from a support agent's. */
+    talkingToSupport: boolean;
+    requesterName: string;
+  };
   isUpdatingSupportStatus = false;
-  /** Name of the user who opened the open support request (its first message is always theirs). */
-  private requesterName = '';
-  /** The open support conversation is seen from the user's side, not from a support agent's. */
-  talkingToSupport = false;
+  readonly isOfficialSupport = isOfficialSupport;
+  @ViewChild(MessageThreadComponent) private openThread?: MessageThreadComponent;
 
   constructor(
     private route: ActivatedRoute,
@@ -56,7 +62,7 @@ export class MessageNewComponent implements OnInit {
   /** Who this conversation is with (shown in the header). */
   get conversationName(): string {
     // Known from the conversation itself, unlike the name in the URL
-    if (this.supportRequest) return this.talkingToSupport ? 'Breedly Support' : this.requesterName;
+    if (this.support) return this.support.talkingToSupport ? 'Breedly Support' : this.support.requesterName;
     if (this.breederName && this.breederName !== 'Breeder') return this.breederName;
     return this.currentThread?.participant_name || 'Breeder';
   }
@@ -68,7 +74,7 @@ export class MessageNewComponent implements OnInit {
   /** Seekers get a link to the breeder's offspring; breeders writing to seekers don't. */
   get canViewPartnerOffspring(): boolean {
     return !this.authService.isBreeder && !!this.conversationPartnerId
-      && !this.supportRequest && !this.currentThread?.support_request_id;
+      && !this.support && !this.currentThread?.support_request_id;
   }
 
   private get currentThread(): MessageThread | undefined {
@@ -110,7 +116,7 @@ export class MessageNewComponent implements OnInit {
       if (this.lastRequested !== undefined) this.loadThreads();
       this.lastRequested = requested;
       this.conversationKey++;
-      this.supportRequest = undefined;
+      this.support = undefined;
 
       this.breederId = params['breederId'];
       if (params['breederName']) {
@@ -171,27 +177,25 @@ export class MessageNewComponent implements OnInit {
 
   /** The open conversation was loaded or polled. */
   onThreadLoaded(thread: ThreadResponse): void {
-    this.supportRequest = thread.support_request ?? undefined;
-    if (!this.supportRequest) return;
-    this.talkingToSupport = thread.messages[0].is_mine;
-    this.requesterName = thread.messages[0].sender_name;
-    this.supportStatuses.set(this.supportRequest.id, this.supportRequest.status);
-  }
-
-  /** The other side of this conversation is the official support account (not just someone named so). */
-  isOfficialSupport(thread: MessageThread): boolean {
-    return !!thread.support_request_id && thread.participant_id === this.supportRole.support_user_id;
+    const request = thread.support_request;
+    // The first message of a support conversation is always the requester's
+    const [first] = thread.messages;
+    this.support = request ? { request, talkingToSupport: first.is_mine, requesterName: first.sender_name } : undefined;
+    if (request) this.supportStatuses.set(request.id, request.status);
   }
 
   toggleSupportStatus(): void {
-    const request = this.supportRequest;
+    const request = this.support?.request;
     if (!request || this.isUpdatingSupportStatus) return;
     this.isUpdatingSupportStatus = true;
     this.supportService.setStatus(request.id, request.status === 'open' ? 'closed' : 'open').subscribe({
       next: updated => {
         this.isUpdatingSupportStatus = false;
         this.supportStatuses.set(updated.id, updated.status);
-        if (this.supportRequest?.id === updated.id) this.supportRequest = updated;
+        if (this.support?.request.id === updated.id) {
+          this.support = { ...this.support, request: updated };
+          this.openThread?.reload(); // also drops a poll that still has the old status
+        }
         this.cdr.detectChanges();
       },
       error: () => {
@@ -203,8 +207,7 @@ export class MessageNewComponent implements OnInit {
   }
 
   private loadSupportStatuses(): void {
-    if (!this.threads.some(t => t.support_request_id)) return;
-    this.supportService.getStatuses().subscribe(statuses => {
+    this.supportService.getStatuses(this.threads).subscribe(statuses => {
       this.supportStatuses = statuses;
       this.cdr.detectChanges();
     });
@@ -250,7 +253,7 @@ export class MessageNewComponent implements OnInit {
   closeConversation(): void {
     this.router.navigate([], { queryParams: {}, replaceUrl: false });
     this.conversationKey++;
-    this.supportRequest = undefined;
+    this.support = undefined;
     this.lastRequested = '||';
     this.breederId = '';
     this.threadId = undefined;
@@ -262,7 +265,7 @@ export class MessageNewComponent implements OnInit {
 
   selectThread(thread: MessageThread): void {
     this.conversationKey++;
-    this.supportRequest = undefined;
+    this.support = undefined;
     // A prefill belongs to the conversation it was opened for, not the next one.
     this.initialMessage = undefined;
     this.breederId = thread.participant_id;

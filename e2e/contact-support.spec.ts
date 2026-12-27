@@ -156,6 +156,41 @@ test('form: validation, draft, rate limit, then success', async ({ page }) => {
   await expect(message).toHaveValue('');
 });
 
+test('closing the popup while sending keeps the text only if sending fails', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setUpVisitor(page, 'breeder');
+  let status = 500;
+  let answer = () => {};
+  await page.route(url => url.pathname === '/api/support/requests', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    await new Promise<void>(resolve => (answer = resolve));
+    return json(route, status === 201 ? REQUEST : {}, status);
+  });
+  await page.goto('/dashboard');
+  const message = dialog(page).getByLabel('Message');
+  const sendAndClose = async () => {
+    const posted = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/support/requests'));
+    await dialog(page).getByRole('button', { name: 'Submit' }).click();
+    await posted;
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    answer();
+  };
+
+  await headerIcon(page).click();
+  await message.fill('Photo upload fails');
+  await sendAndClose();
+  await expect(page.getByText("Your request wasn't sent")).toBeVisible();
+  await headerIcon(page).click();
+  await expect(message).toHaveValue('Photo upload fails');
+
+  status = 201;
+  await sendAndClose();
+  await expect(page.getByText('We got your request #BR-20261227-A1B2C3')).toBeVisible();
+  await headerIcon(page).click();
+  await expect(message).toHaveValue('');
+});
+
 test('only support agents get the Support view', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await setUpVisitor(page, 'pet_seeker');

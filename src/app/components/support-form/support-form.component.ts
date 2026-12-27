@@ -6,7 +6,9 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { FieldErrorDirective } from '../../directives/field-error.directive';
 import { AuthService } from '../../services/auth.service';
-import { SUPPORT_EMAIL, SupportCategory, SupportRequest, SupportService } from '../../services/support.service';
+import { ToastService } from '../../services/toast.service';
+import { SupportCategory, SupportRequest } from '../../models/support';
+import { SUPPORT_EMAIL, SupportService } from '../../services/support.service';
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 5000;
@@ -41,17 +43,29 @@ export class SupportFormComponent implements OnInit, OnDestroy {
   /** The request just created; replaces the form with a confirmation. */
   created: SupportRequest | null = null;
 
-  constructor(private support: SupportService, private auth: AuthService) {}
+  /** Kept from the start: on sign-out the current user is gone before the form is. */
+  private userId?: string;
+  private closed = false;
+
+  constructor(private support: SupportService, private auth: AuthService, private toast: ToastService) {}
 
   ngOnInit(): void {
+    this.userId = this.auth.currentUser?.id;
     const draft = this.support.draft;
-    if (draft && draft.userId === this.auth.currentUser?.id) this.form.patchValue(draft.value);
+    if (draft && draft.userId === this.userId) this.form.patchValue(draft.value);
     // The category is optional: without the list the form just doesn't ask for it
     this.support.getCategories().subscribe({ next: list => (this.categories = list), error: () => {} });
   }
 
   ngOnDestroy(): void {
-    this.support.draft = { userId: this.auth.currentUser?.id, value: this.form.getRawValue() };
+    this.closed = true;
+    // Closed while sending: whether the text is still needed is known when the answer comes
+    if (!this.submitting) this.saveDraft();
+  }
+
+  private saveDraft(): void {
+    const userId = this.userId ?? this.auth.currentUser?.id;
+    this.support.draft = userId ? { userId, value: this.form.getRawValue() } : null;
   }
 
   get showMessageError(): boolean {
@@ -66,6 +80,7 @@ export class SupportFormComponent implements OnInit, OnDestroy {
     }
     const { category, subject, message } = this.form.getRawValue();
     this.submitting = true;
+    this.support.draft = null;
     this.error = '';
     this.support.createRequest({
       message: message.trim(),
@@ -75,8 +90,14 @@ export class SupportFormComponent implements OnInit, OnDestroy {
       next: request => {
         this.created = request;
         this.form.reset();
+        if (this.closed) this.toast.success("We'll reply in Messages.", `We got your request #${request.request_number}`);
       },
-      error: (err: HttpErrorResponse) => (this.error = this.describe(err)),
+      error: (err: HttpErrorResponse) => {
+        this.error = this.describe(err);
+        if (!this.closed) return;
+        this.saveDraft();
+        this.toast.error(this.error, 'Contact support');
+      },
     });
   }
 

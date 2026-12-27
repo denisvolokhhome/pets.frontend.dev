@@ -484,14 +484,6 @@
   white-space: nowrap;
 }
 
-.sender-email {
-  font-size: 0.8125rem;
-  color: var(--n-500);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .message-count {
   font-size: 0.75rem;
   color: var(--clay);
