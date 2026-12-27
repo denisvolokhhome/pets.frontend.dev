@@ -1,4 +1,4 @@
-<div *ngIf="created as request; else formView" class="sf-done" role="status">
+<div *ngIf="created as request; else formView" class="sf-done" role="status" #confirmation tabindex="-1">
   <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
   <p class="sf-done__title">We got your request <span class="sf-done__number">#{{ request.request_number }}</span></p>
   <p class="sf-done__text">We'll reply in Messages.</p>

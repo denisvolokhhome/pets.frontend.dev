@@ -83,6 +83,13 @@ describe('MessageNewComponent conversation handling', () => {
     expect(cmp.threadId).toBe('t-new');
   });
 
+  it('drops the previous name when a link opens a conversation without one', () => {
+    create({ threadId: 't1', breederName: 'John' });
+    cmp.ngOnInit();
+    params$.next({ threadId: 't2' }); // "Open conversation" after contacting support
+    expect(cmp.conversationName).not.toBe('John');
+  });
+
   const supportThread = (requesterIsMe: boolean) => ({
     support_request: { id: 'r1', request_number: 'BR-1', subject: null, category: null, status: 'open' },
     messages: [{ is_mine: requesterIsMe, sender_name: 'Alex' }, { is_mine: !requesterIsMe, sender_name: 'Breedly Support' }],

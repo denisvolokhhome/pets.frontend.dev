@@ -119,9 +119,8 @@ export class MessageNewComponent implements OnInit {
       this.support = undefined;
 
       this.breederId = params['breederId'];
-      if (params['breederName']) {
-        this.breederName = params['breederName'];
-      }
+      // Without a name in the URL, never keep the one of the previous conversation
+      this.breederName = params['breederName'] || 'Breeder';
       this.offspringId = params['offspringId'];
       this.threadId = params['threadId'];
       this.offspringContext = undefined;

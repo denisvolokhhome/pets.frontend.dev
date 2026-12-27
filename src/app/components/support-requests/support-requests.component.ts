@@ -67,6 +67,12 @@ export class SupportRequestsComponent implements OnInit {
       .pipe(finalize(() => (this.loading = false)))
       .subscribe({
         next: lists => {
+          // The page emptied meanwhile (requests were closed or reopened): show the last one that is left
+          if (this.page > 0 && !lists[this.status].requests.length) {
+            const left = Math.ceil(lists[this.status].total / this.pageSize);
+            this.goTo(Math.max(0, Math.min(this.page, left) - 1));
+            return;
+          }
           this.requests = lists[this.status].requests;
           this.totals = { open: lists.open.total, closed: lists.closed.total };
           this.openTotal.emit(lists.open.total);
