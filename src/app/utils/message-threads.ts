@@ -1,18 +1,6 @@
+import { MessageThread } from '../models/message-thread';
+import { SupportRole } from '../models/support';
 import { MessageListItem } from '../services/message.service';
-
-/** Inbox messages of one conversation. */
-export interface MessageThread {
-  thread_id: string | null;
-  latest_message: MessageListItem;
-  participant_id: string;
-  participant_name: string;
-  offspring_id?: string;
-  /** Set for conversations with Breedly Support. */
-  support_request_id?: string;
-  message_count: number;
-  unread_count: number;
-  last_activity: string;
-}
 
 /**
  * Groups inbox messages into conversations, latest activity first.
@@ -49,4 +37,9 @@ export function groupIntoThreads(messages: MessageListItem[]): MessageThread[] {
   }
   return Array.from(threads.values())
     .sort((a, b) => new Date(b.last_activity).getTime() - new Date(a.last_activity).getTime());
+}
+
+/** The other side of this conversation is the official support account (not just someone named so). */
+export function isOfficialSupport(thread: MessageThread, role: SupportRole): boolean {
+  return !!thread.support_request_id && thread.participant_id === role.support_user_id;
 }

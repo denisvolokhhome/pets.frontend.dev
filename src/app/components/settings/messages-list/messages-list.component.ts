@@ -3,8 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService, MessageListItem } from '../../../services/message.service';
 import { AuthService } from '../../../services/auth.service';
-import { SupportRole, SupportService, SupportStatus } from '../../../services/support.service';
-import { MessageThread, groupIntoThreads } from '../../../utils/message-threads';
+import { SupportService } from '../../../services/support.service';
+import { MessageThread } from '../../../models/message-thread';
+import { NO_SUPPORT_ROLE, SupportStatus } from '../../../models/support';
+import { groupIntoThreads, isOfficialSupport } from '../../../utils/message-threads';
 import { SupportRequestsComponent } from '../../support-requests/support-requests.component';
 import { ToastService } from '../../../services/toast.service';
 import { FilterConfig, FilterValues } from '../../shared/filter-widget/filter-widget.component';
@@ -63,7 +65,8 @@ export class MessagesListComponent implements OnInit {
   sortOrder: 'newest' | 'oldest' = 'newest';
 
   // Support conversations
-  supportRole: SupportRole = { is_support_agent: false, support_user_id: null };
+  supportRole = NO_SUPPORT_ROLE;
+  readonly isOfficialSupport = isOfficialSupport;
   supportStatuses = new Map<string, SupportStatus>();
   openSupportRequests: number | null = null;
   /** Support agents: the list of all support requests (/messages?view=support). */
@@ -89,13 +92,6 @@ export class MessagesListComponent implements OnInit {
       { value: 'read', label: this.isBreeder ? 'Read' : 'Responded' }
     ];
     
-    // Arriving from a notification (/messages?messageId=…): open that conversation directly
-    const messageId = this.router.parseUrl(this.router.url).queryParams['messageId'];
-    if (messageId) {
-      this.openConversationForMessage(messageId);
-      return;
-    }
-
     this.supportService.getRole().subscribe(role => {
       this.supportRole = role;
       this.updateHeader();
@@ -106,6 +102,14 @@ export class MessagesListComponent implements OnInit {
       this.supportViewRequested = params.get('view') === 'support';
       this.updateHeader();
     });
+
+    // Arriving from a notification (/messages?messageId=…): open that conversation directly
+    const messageId = this.router.parseUrl(this.router.url).queryParams['messageId'];
+    if (messageId) {
+      this.openConversationForMessage(messageId);
+      return;
+    }
+
     this.loadMessages();
   }
 
@@ -116,11 +120,6 @@ export class MessagesListComponent implements OnInit {
   openView(view: 'inbox' | 'support'): void {
     // In the URL, so Back from a conversation returns to the same list
     this.router.navigate([], { queryParams: { view: view === 'support' ? 'support' : null }, replaceUrl: true });
-  }
-
-  /** The other side of this conversation is the official support account (not just someone named so). */
-  isOfficialSupport(thread: MessageThread): boolean {
-    return !!thread.support_request_id && thread.participant_id === this.supportRole.support_user_id;
   }
 
   private updateHeader(): void {
@@ -138,8 +137,7 @@ export class MessagesListComponent implements OnInit {
   }
 
   private loadSupportStatuses(): void {
-    if (!this.threads.some(t => t.support_request_id)) return;
-    this.supportService.getStatuses().subscribe(statuses => {
+    this.supportService.getStatuses(this.threads).subscribe(statuses => {
       this.supportStatuses = statuses;
       this.cdr.detectChanges();
     });

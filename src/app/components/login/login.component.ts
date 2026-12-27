@@ -3,6 +3,7 @@ import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms'
 import { ToastService } from '../../services/toast.service';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { SUPPORT_EMAIL } from 'src/app/services/support.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TurnstileComponent } from '../turnstile/turnstile.component';
 import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile.interceptor';
@@ -15,6 +16,7 @@ import { CAPTCHA_FAILED_MESSAGE, isCaptchaError } from '../../services/turnstile
 
 })
 export class LoginComponent {
+  readonly supportEmail = SUPPORT_EMAIL;
   @ViewChild('loginCaptcha') loginCaptcha?: TurnstileComponent;
   @ViewChild('forgotCaptcha') forgotCaptcha?: TurnstileComponent;
 
@@ -180,9 +182,9 @@ export class LoginComponent {
           setTimeout(() => {
             // Check if it's a bad credentials error
             if (err.status === 403) {
-              this.loginError = 'Your account has been suspended. If you believe this is a mistake, please contact Breedly support at support@breedly.us for clarification and to request reactivation.';
+              this.loginError = `Your account has been suspended. If you believe this is a mistake, please contact Breedly support at ${SUPPORT_EMAIL} for clarification and to request reactivation.`;
               this.toastr.error(
-                'Your account has been suspended. Please contact support@breedly.us for assistance.',
+                `Your account has been suspended. Please contact ${SUPPORT_EMAIL} for assistance.`,
                 'Account Suspended',
                 {
                   timeOut: 12000,

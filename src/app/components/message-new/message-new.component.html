@@ -29,7 +29,7 @@
         (click)="selectThread(thread)">
         <div class="flex items-start gap-2">
           <div class="flex-shrink-0">
-            <div *ngIf="isOfficialSupport(thread); else initial" class="support-avatar w-9 h-9" title="Official Breedly Support">
+            <div *ngIf="isOfficialSupport(thread, supportRole); else initial" class="support-avatar w-9 h-9" title="Official Breedly Support">
               <i class="bi bi-life-preserver" aria-hidden="true"></i>
             </div>
             <ng-template #initial>
@@ -78,16 +78,16 @@
          (it reads threadId/breederId once, and polls the thread it started with). -->
     @if (!isLoading && (threadId || breederId)) {
       <header class="conversation-header" data-testid="conversation-header">
-        <span *ngIf="talkingToSupport; else partnerInitial" class="support-avatar conversation-avatar" aria-hidden="true"><i class="bi bi-life-preserver"></i></span>
+        <span *ngIf="support?.talkingToSupport; else partnerInitial" class="support-avatar w-10 h-10" aria-hidden="true"><i class="bi bi-life-preserver"></i></span>
         <ng-template #partnerInitial>
           <span class="conversation-avatar" aria-hidden="true">{{ conversationName.charAt(0).toUpperCase() }}</span>
         </ng-template>
         <div class="conversation-title">
           <span class="conversation-eyebrow">{{ threadId ? 'Conversation with' : 'New message to' }}</span>
           <h2 class="conversation-name">{{ conversationName }}</h2>
-          <span *ngIf="supportRequest as request" class="conversation-request" [title]="request.subject || ''">#{{ request.request_number }}<ng-container *ngIf="request.subject"> · {{ request.subject }}</ng-container></span>
+          <span *ngIf="support?.request as request" class="conversation-request" [title]="request.subject || ''">#{{ request.request_number }}<ng-container *ngIf="request.subject"> · {{ request.subject }}</ng-container></span>
         </div>
-        <ng-container *ngIf="supportRequest as request">
+        <ng-container *ngIf="support?.request as request">
           <app-support-status-badge [status]="request.status"></app-support-status-badge>
           <button *ngIf="supportRole.is_support_agent" type="button" class="ui-btn ui-btn--secondary ui-btn--sm"
                   [disabled]="isUpdatingSupportStatus" (click)="toggleSupportStatus()">

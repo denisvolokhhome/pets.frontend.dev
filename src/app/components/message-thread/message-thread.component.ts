@@ -7,14 +7,14 @@ import { CardModule } from 'primeng/card';
 import { AvatarModule } from 'primeng/avatar';
 import { BadgeModule } from 'primeng/badge';
 import { MessageService, ThreadMessage, ThreadResponse } from '../../services/message.service';
-import { SupportRequestBrief } from '../../services/support.service';
+import { SupportRequestBrief } from '../../models/support';
 import { NotificationService } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { DataService } from '../../services/data.service';
 import { ReviewPromptComponent } from '../review-prompt/review-prompt.component';
 import { DocumentsCard, parseDocumentsCard, SharedDocumentsCardComponent } from '../shared-documents-card/shared-documents-card.component';
-import { Subject, takeUntil, interval } from 'rxjs';
+import { Subject, Subscription, takeUntil, interval } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { formatPrice } from 'src/app/utils/format-utils';
 
@@ -148,6 +148,14 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Load the conversation now; an answer still on its way is out of date and ignored. */
+  reload(): void {
+    this.loadSubscription?.unsubscribe();
+    this.loadThreadMessages(true);
+  }
+
+  private loadSubscription?: Subscription;
+
   private loadThreadMessages(silent: boolean = false): void {
     if (!this.threadId) {
       console.log('No thread ID available, skipping message load');
@@ -159,7 +167,7 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
       this.isLoading = true;
     }
     
-    this.messageService.getThreadMessages(this.threadId)
+    this.loadSubscription = this.messageService.getThreadMessages(this.threadId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response) => {
@@ -266,7 +274,7 @@ export class MessageThreadComponent implements OnInit, OnDestroy {
           if (isFirstMessage || this.supportRequest) {
             // The server may have continued an existing conversation with this person, or
             // reopened a closed support request: load it now instead of waiting for the next poll.
-            this.loadThreadMessages(true);
+            this.reload();
           }
           if (this.threadId) {
             this.messageSent.emit(this.threadId);

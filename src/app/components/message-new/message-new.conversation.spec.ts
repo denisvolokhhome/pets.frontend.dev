@@ -15,6 +15,7 @@ describe('MessageNewComponent conversation handling', () => {
     offspringService.getPublicOffspring.and.returnValue(of({ id: 'o1', name: 'Pup', gender: 'Male' }));
     const router = jasmine.createSpyObj('Router', ['navigate']);
     supportService = jasmine.createSpyObj('SupportService', ['getRole', 'getStatuses', 'setStatus']);
+    supportService.getStatuses.and.returnValue(of(new Map()));
     supportService.getRole.and.returnValue(of({ is_support_agent: false, support_user_id: 'support' }));
     const cdr = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges']);
     cmp = new MessageNewComponent(
@@ -104,9 +105,9 @@ describe('MessageNewComponent conversation handling', () => {
     supportService.setStatus.and.returnValue(of({ id: 'r1', status: 'closed' }));
     cmp.toggleSupportStatus();
     expect(supportService.setStatus).toHaveBeenCalledWith('r1', 'closed');
-    expect(cmp.supportRequest?.status).toBe('closed');
+    expect(cmp.support?.request.status).toBe('closed');
     cmp.selectThread({ participant_id: 'b2', participant_name: 'B2', thread_id: 't2' } as any);
-    expect(cmp.supportRequest).toBeUndefined();
+    expect(cmp.support).toBeUndefined(); // name, avatar and status all go with it
     expect(cmp.conversationName).toBe('B2');
   });
 });

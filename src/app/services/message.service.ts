@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http
 import { Observable, Subject, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
-import { SupportRequestBrief } from './support.service';
+import { SupportRequestBrief } from '../models/support';
 
 export interface Message {
   id: string;

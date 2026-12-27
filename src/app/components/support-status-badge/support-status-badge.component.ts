@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { SupportStatus } from '../../services/support.service';
+import { SupportStatus } from '../../models/support';
 
 /** Open / Closed badge of a support request. */
 @Component({

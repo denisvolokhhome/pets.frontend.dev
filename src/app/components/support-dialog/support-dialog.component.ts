@@ -6,7 +6,7 @@ import { SUPPORT_EMAIL } from '../../services/support.service';
 import { SupportFormComponent } from '../support-form/support-form.component';
 
 /** Pages to come back to after signing in; the rest are part of signing in or carry one-time tokens. */
-const NO_RETURN = /^\/($|[?#]|(login|logout|register|reset-password|verify-email|auth|m|search-alerts)(\/|\?|#|$))/;
+const NO_RETURN_PATHS = /^\/($|[?#]|(login|logout|register|reset-password|verify-email|auth|m|search-alerts)(\/|\?|#|$))/;
 
 /** "Contact support" popup, opened from the header. Render it with *ngIf while it should be open. */
 @Component({
@@ -24,6 +24,6 @@ export class SupportDialogComponent {
   readonly authParams: { returnUrl: string } | null;
 
   constructor(router: Router) {
-    this.authParams = NO_RETURN.test(router.url) ? null : { returnUrl: router.url };
+    this.authParams = NO_RETURN_PATHS.test(router.url) ? null : { returnUrl: router.url };
   }
 }
