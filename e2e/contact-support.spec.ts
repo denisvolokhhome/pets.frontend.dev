@@ -11,7 +11,7 @@ const VISITORS: Visitor[] = ['breeder', 'pet_seeker', 'guest'];
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-async function signIn(page: Page, visitor: Visitor) {
+async function setUpVisitor(page: Page, visitor: Visitor) {
   if (visitor !== 'guest') {
     await page.addInitScript(() => localStorage.setItem('id_token', 'fake-jwt-token-for-testing'));
   }
@@ -43,7 +43,7 @@ for (const visitor of VISITORS) {
   for (const width of [1024, 1280]) {
     test(`${visitor}: header icon at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await signIn(page, visitor);
+      await setUpVisitor(page, visitor);
       await page.goto(path);
 
       const icon = page.locator('.top-menu').getByRole('link', { name: 'Contact support' });
@@ -65,10 +65,10 @@ for (const visitor of VISITORS) {
     });
   }
 
-  for (const width of [320, 390]) {
+  for (const width of [320, 390, 768]) {
     test(`${visitor}: mobile menu item at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      await signIn(page, visitor);
+      await setUpVisitor(page, visitor);
       await page.goto(path);
       await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
 
@@ -83,7 +83,7 @@ for (const visitor of VISITORS) {
 
 test('the link follows in-app navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await signIn(page, 'breeder');
+  await setUpVisitor(page, 'breeder');
   await page.goto('/dashboard');
   const icon = page.locator('.top-menu').getByRole('link', { name: 'Contact support' });
   await expectSupportHref(icon, 'breeder', '/dashboard');
@@ -95,7 +95,7 @@ test('the link follows in-app navigation', async ({ page }) => {
 
 test('a password reset token stays out of the email', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await signIn(page, 'guest');
+  await setUpVisitor(page, 'guest');
   await page.goto('/reset-password?token=s3cret');
   await expectSupportHref(page.locator('.top-menu').getByRole('link', { name: 'Contact support' }), 'guest', '/reset-password');
 });
