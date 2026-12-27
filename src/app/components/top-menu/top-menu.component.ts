@@ -61,7 +61,11 @@ export class TopMenuComponent implements OnInit, OnDestroy {
     this.routerSubscription = this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe(() => {
+      const pathOf = (url?: string) => (url || '').split(/[?#]/)[0];
+      const previous = this.route;
       this.route = this.loc.path();
+      // Browser Back with the support dialog open: it belongs to the page that is gone (the text is kept as a draft)
+      if (pathOf(previous) !== pathOf(this.route)) this.isSupportOpen = false;
       // Close mobile menu on route change
       this.isMobileMenuOpen = false;
     });

@@ -98,19 +98,21 @@ export class MessagesListComponent implements OnInit {
       if (role.is_support_agent && !this.embedded) this.loadOpenSupportTotal();
       this.cdr.detectChanges();
     });
+    let loadRequested = false;
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       this.supportViewRequested = params.get('view') === 'support';
       this.updateHeader();
+
+      // A notification (/messages?messageId=…), also one clicked while this page is open:
+      // open that conversation directly
+      const messageId = params.get('messageId');
+      if (messageId) {
+        this.openConversationForMessage(messageId);
+      } else if (!loadRequested) {
+        loadRequested = true;
+        this.loadMessages();
+      }
     });
-
-    // Arriving from a notification (/messages?messageId=…): open that conversation directly
-    const messageId = this.router.parseUrl(this.router.url).queryParams['messageId'];
-    if (messageId) {
-      this.openConversationForMessage(messageId);
-      return;
-    }
-
-    this.loadMessages();
   }
 
   get showSupportView(): boolean {

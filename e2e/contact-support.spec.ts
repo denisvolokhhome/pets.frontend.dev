@@ -36,6 +36,14 @@ async function setUpVisitor(page: Page, visitor: Visitor, { agent = false } = {}
         return json(route, { requests: closed ? [] : [REQUEST], total: closed ? 0 : 1, limit: 20, offset: 0 });
       }
       case '/api/messages/': return json(route, { messages: [], total: 0, unread_count: 0, limit: 20, offset: 0 });
+      case '/api/messages/m1': return json(route, { id: 'm1', thread_id: 't1', context_type: 'support', sender_id: 'alex', receiver_id: 'support' });
+      case '/api/messages/threads/t1': return json(route, {
+        thread_id: 't1', support_request: REQUEST,
+        messages: [{ id: 'm1', sender_id: 'alex', sender_name: 'Alex Johnson', is_mine: !agent, message: 'Photo upload fails', is_read: true, created_at: REQUEST.created_at }],
+      });
+      case '/api/notifications': case '/api/notifications/': return json(route, [
+        { id: 'n1', title: 'New message', message: 'Alex wrote to support', is_read: true, related_id: 'm1', related_type: 'message', created_at: REQUEST.created_at },
+      ]);
       default: return json(route, []);
     }
   });
@@ -150,6 +158,7 @@ test('form: validation, draft, rate limit, then success', async ({ page }) => {
   status = 201;
   await submit.click();
   await expect(dialog(page).getByText('We got your request #BR-20261227-A1B2C3')).toBeVisible();
+  await expect(dialog(page).getByRole('status')).toBeFocused(); // the Submit button is gone
   await expect(dialog(page).getByRole('link', { name: 'Open conversation' })).toHaveAttribute('href', '/messages/new?threadId=t1');
   await page.keyboard.press('Escape');
   await headerIcon(page).click();
@@ -216,3 +225,28 @@ for (const width of [390, 1280]) {
     await expect(page.getByText('No closed requests.')).toBeVisible();
   });
 }
+
+test('browser Back closes the popup', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setUpVisitor(page, 'guest');
+  await page.goto('/terms-of-use');
+  await page.evaluate(() => document.querySelector<HTMLElement>('a[href="/privacy-policy"]')!.click());
+  await expect(page).toHaveURL(/privacy-policy/);
+  await headerIcon(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await page.goBack();
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test('support agent: a notification clicked in the Support view opens its conversation', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setUpVisitor(page, 'breeder', { agent: true });
+  await page.goto('/messages?view=support');
+  await expect(page.getByRole('link', { name: /Alex Johnson/ })).toBeVisible();
+  await page.locator('app-notification-dropdown button').first().click();
+  await page.getByText('Alex wrote to support').click();
+  await expect(page).toHaveURL(/\/messages\/new\?threadId=t1$/);
+  await expect(page.getByTestId('conversation-header')).toContainText('Alex Johnson');
+  await page.goBack();
+  await expect(page).toHaveURL(/view=support/);
+});

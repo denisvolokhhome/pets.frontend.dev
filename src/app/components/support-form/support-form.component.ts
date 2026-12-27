@@ -1,4 +1,4 @@
-import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
@@ -42,6 +42,11 @@ export class SupportFormComponent implements OnInit, OnDestroy {
   error = '';
   /** The request just created; replaces the form with a confirmation. */
   created: SupportRequest | null = null;
+
+  /** The confirmation takes the focus: the Submit button that had it is gone. */
+  @ViewChild('confirmation') set confirmation(el: ElementRef<HTMLElement> | undefined) {
+    el?.nativeElement.focus();
+  }
 
   /** Kept from the start: on sign-out the current user is gone before the form is. */
   private userId?: string;
