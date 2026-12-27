@@ -250,3 +250,15 @@ test('support agent: a notification clicked in the Support view opens its conver
   await page.goBack();
   await expect(page).toHaveURL(/view=support/);
 });
+
+test('support agent on a phone: the name fits next to Close request, Messages is the active tab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await setUpVisitor(page, 'breeder', { agent: true });
+  await page.goto('/messages/new?threadId=t1');
+  await expect(page.getByRole('button', { name: 'Close request' })).toBeVisible();
+  const name = page.getByRole('heading', { name: 'Alex Johnson' });
+  expect(await name.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+  await page.goto('/messages?view=support');
+  await expect(page.locator('a.mobile-nav-item.active')).toHaveText(/Messages/);
+});

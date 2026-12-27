@@ -127,7 +127,7 @@
         [routerLink]="['/messages']"
         routerLinkActive="side-link--active"
         #rlaMessages="routerLinkActive"
-        [routerLinkActiveOptions]="{exact: true}"
+        [routerLinkActiveOptions]="{exact: false}"
         [attr.aria-current]="rlaMessages.isActive ? 'page' : null"
         class="side-link"
         [title]="isCollapsed ? 'Messages' : ''">
@@ -206,7 +206,7 @@
       <span>Favorites</span>
     </a>
   </ng-container>
-  <a [routerLink]="['/messages']" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="mobile-nav-item"
+  <a [routerLink]="['/messages']" routerLinkActive="active" [routerLinkActiveOptions]="{exact:false}" class="mobile-nav-item"
      [attr.aria-label]="unreadMessages ? 'Messages, ' + unreadMessages + ' unread' : 'Messages'">
     <span class="mobile-nav-icon">
       <i class="bi bi-envelope"></i>

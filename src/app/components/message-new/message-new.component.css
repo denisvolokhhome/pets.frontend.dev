@@ -93,3 +93,9 @@
   font-size: 0.75rem; color: var(--stone);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* Phones: the agent's Close request / Reopen gets its own row, or the name has no room */
+@media (max-width: 767px) {
+  .conversation-header:has(> .ui-btn--secondary) { flex-wrap: wrap; row-gap: 0.5rem; }
+  .conversation-header:has(> .ui-btn--secondary) > .conversation-title { flex-basis: calc(100% - 52px); }
+  .conversation-header > .ui-btn--secondary { margin-left: auto; }
+}
