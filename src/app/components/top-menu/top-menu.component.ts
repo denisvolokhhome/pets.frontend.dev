@@ -3,7 +3,6 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementR
 import { Router, NavigationEnd } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { Subscription, filter } from 'rxjs';
-import { supportMailto } from 'src/app/utils/support-email';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -30,9 +29,16 @@ export class TopMenuComponent implements OnInit, OnDestroy {
     return this.service.isPetSeeker;
   }
 
-  /** Email to support about the page the user is on. */
-  get supportHref(): string {
-    return supportMailto(window.location.href, this.service.currentUser?.email);
+  isSupportOpen = false;
+
+  /**
+   * @param returnFocusTo gets the focus back when the dialog closes: the ☰ button for the menu item
+   * (hidden by then), and the icon itself, as Safari doesn't focus a clicked button.
+   */
+  openSupport(returnFocusTo: HTMLElement): void {
+    this.isMobileMenuOpen = false;
+    returnFocusTo.focus();
+    this.isSupportOpen = true;
   }
 
   /** Sign-up pages (path may carry ?type=…) hide the Get Started menu. */

@@ -1,21 +1,14 @@
-import { Component, OnInit, ChangeDetectorRef, Input } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnInit, ChangeDetectorRef, Input, DestroyRef, ViewChild, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService, MessageListItem } from '../../../services/message.service';
 import { AuthService } from '../../../services/auth.service';
+import { SupportRole, SupportService, SupportStatus } from '../../../services/support.service';
+import { MessageThread, groupIntoThreads } from '../../../utils/message-threads';
+import { SupportRequestsComponent } from '../../support-requests/support-requests.component';
 import { ToastService } from '../../../services/toast.service';
 import { FilterConfig, FilterValues } from '../../shared/filter-widget/filter-widget.component';
 import { PageHeaderConfig } from '../../page-header/page-header.component';
-
-interface MessageThread {
-  thread_id: string | null;
-  latest_message: MessageListItem;
-  participant_name: string;
-  participant_email: string;
-  offspring_id?: string;
-  message_count: number;
-  unread_count: number;
-  last_activity: string;
-}
 
 @Component({
   selector: 'app-messages-list',
@@ -69,12 +62,23 @@ export class MessagesListComponent implements OnInit {
   // Sorting
   sortOrder: 'newest' | 'oldest' = 'newest';
 
+  // Support conversations
+  supportRole: SupportRole = { is_support_agent: false, support_user_id: null };
+  supportStatuses = new Map<string, SupportStatus>();
+  openSupportRequests: number | null = null;
+  /** Support agents: the list of all support requests (/messages?view=support). */
+  private supportViewRequested = false;
+  @ViewChild(SupportRequestsComponent) private supportRequests?: SupportRequestsComponent;
+  private destroyRef = inject(DestroyRef);
+
   constructor(
     private messageService: MessageService,
     private authService: AuthService,
     private router: Router,
     private toastr: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private supportService: SupportService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
@@ -92,13 +96,63 @@ export class MessagesListComponent implements OnInit {
       return;
     }
 
+    this.supportService.getRole().subscribe(role => {
+      this.supportRole = role;
+      this.updateHeader();
+      if (role.is_support_agent && !this.embedded) this.loadOpenSupportTotal();
+      this.cdr.detectChanges();
+    });
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.supportViewRequested = params.get('view') === 'support';
+      this.updateHeader();
+    });
     this.loadMessages();
+  }
+
+  get showSupportView(): boolean {
+    return this.supportRole.is_support_agent && this.supportViewRequested && !this.embedded;
+  }
+
+  openView(view: 'inbox' | 'support'): void {
+    // In the URL, so Back from a conversation returns to the same list
+    this.router.navigate([], { queryParams: { view: view === 'support' ? 'support' : null }, replaceUrl: true });
+  }
+
+  /** The other side of this conversation is the official support account (not just someone named so). */
+  isOfficialSupport(thread: MessageThread): boolean {
+    return !!thread.support_request_id && thread.participant_id === this.supportRole.support_user_id;
+  }
+
+  private updateHeader(): void {
+    this.headerConfig = { ...this.headerConfig, showSearch: !this.showSupportView };
+  }
+
+  private loadOpenSupportTotal(): void {
+    this.supportService.listRequests({ status: 'open', limit: 1 }).subscribe({
+      next: list => {
+        this.openSupportRequests = list.total;
+        this.cdr.detectChanges();
+      },
+      error: () => {}, // the tab just has no counter
+    });
+  }
+
+  private loadSupportStatuses(): void {
+    if (!this.threads.some(t => t.support_request_id)) return;
+    this.supportService.getStatuses().subscribe(statuses => {
+      this.supportStatuses = statuses;
+      this.cdr.detectChanges();
+    });
   }
 
   private openConversationForMessage(messageId: string): void {
     const me = this.authService.currentUser?.id;
     this.messageService.getMessage(messageId).subscribe({
       next: (message: any) => {
+        if (message.context_type === 'support') {
+          this.router.navigate(['/messages/new'], { queryParams: { threadId: message.thread_id }, replaceUrl: true });
+          return;
+        }
         const otherParty = message.sender_id === me ? message.receiver_id : message.sender_id;
         const queryParams: any = { breederId: otherParty };
         if (message.thread_id) queryParams.threadId = message.thread_id;
@@ -128,7 +182,8 @@ export class MessagesListComponent implements OnInit {
           this.unreadCount = response.unread_count;
           
           // Group messages into threads
-          this.groupMessagesIntoThreads();
+          this.threads = groupIntoThreads(this.messages);
+          this.loadSupportStatuses();
           
           this.isLoading = false;
           this.cdr.detectChanges(); // Force change detection after data loads
@@ -140,59 +195,6 @@ export class MessagesListComponent implements OnInit {
           this.cdr.detectChanges(); // Force change detection on error
         }
       });
-  }
-
-  /**
-   * Group messages into conversation threads
-   */
-  private groupMessagesIntoThreads(): void {
-    const threadMap = new Map<string, MessageThread>();
-    const me = this.authService.currentUser?.id;
-    // The conversation partner is whoever isn't me; only messages sent TO me can be "new"
-    const partnerName = (m: any) => (m.sender_id === me ? m.receiver_name : m.sender_name) || m.sender_name;
-    const isUnreadForMe = (m: any) => !m.is_read && m.receiver_id === me;
-
-    for (const message of this.messages) {
-      // Use thread_id if available, otherwise create unique key per conversation
-      const threadKey = message.thread_id || `${message.sender_id}-${message.receiver_id}`;
-
-      if (!threadMap.has(threadKey)) {
-        // Create new thread
-        threadMap.set(threadKey, {
-          thread_id: message.thread_id || null,
-          latest_message: message,
-          participant_name: partnerName(message),
-          participant_email: message.sender_id === me ? '' : (message.sender_email || ''),
-          offspring_id: message.context_type === 'offspring' ? message.context_id : undefined,
-          message_count: 1,
-          unread_count: isUnreadForMe(message) ? 1 : 0,
-          last_activity: message.created_at
-        });
-      } else {
-        // Update existing thread
-        const thread = threadMap.get(threadKey)!;
-        thread.message_count++;
-        
-        if (isUnreadForMe(message)) {
-          thread.unread_count++;
-        }
-        // A message I received names the partner reliably
-        if (message.sender_id !== me) {
-          thread.participant_name = message.sender_name;
-        }
-
-        // Update latest message if this one is newer
-        if (new Date(message.created_at) > new Date(thread.last_activity)) {
-          thread.latest_message = message;
-          thread.last_activity = message.created_at;
-        }
-      }
-    }
-
-    // Convert map to array and sort by last activity
-    this.threads = Array.from(threadMap.values()).sort((a, b) => {
-      return new Date(b.last_activity).getTime() - new Date(a.last_activity).getTime();
-    });
   }
 
   /**
@@ -292,31 +294,7 @@ export class MessagesListComponent implements OnInit {
    * View message details - navigate directly to conversation
    */
   viewThread(thread: MessageThread): void {
-    // Navigate directly to the conversation with thread context
-    const message = thread.latest_message;
-    const currentUser = this.authService.currentUser;
-    
-    if (!currentUser) {
-      this.toastr.error('User information not available', 'Error');
-      return;
-    }
-    
-    // Determine who the breeder is
-    // If current user is the sender, the receiver is the breeder
-    // If current user is the receiver, the sender is the breeder
-    let breederId: string;
-    
-    if (message.sender_id === currentUser.id) {
-      // Current user sent the message, so receiver is the other party
-      breederId = message.receiver_id;
-    } else {
-      // Current user received the message, so sender is the other party
-      breederId = message.sender_id;
-    }
-    
-    const queryParams: any = {
-      breederId: breederId
-    };
+    const queryParams: any = { breederId: thread.participant_id };
 
     if (thread.thread_id) {
       queryParams.threadId = thread.thread_id;
@@ -381,6 +359,10 @@ export class MessagesListComponent implements OnInit {
    * Refresh messages
    */
   refresh(): void {
+    if (this.showSupportView) {
+      this.supportRequests?.load();
+      return;
+    }
     this.loadMessages();
   }
   

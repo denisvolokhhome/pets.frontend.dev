@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders, HttpErrorResponse } from '@angular/common/http
 import { Observable, Subject, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
+import { SupportRequestBrief } from './support.service';
 
 export interface Message {
   id: string;
@@ -31,6 +32,9 @@ export interface MessageListItem {
   context_id?: string;
   sender_name: string;
   receiver_name?: string;
+  /** Sent by the viewer's side. Never compare sender_id with the current user: support agents
+      write as the "Breedly Support" account. */
+  is_mine: boolean;
   is_read: boolean;
   created_at: string;
   
@@ -71,6 +75,9 @@ export interface ThreadMessage {
   sender_id: string;
   sender_name: string;
   sender_is_breeder: boolean;
+  sender_profile_image_url?: string;
+  /** Same as MessageListItem.is_mine. */
+  is_mine: boolean;
   message: string;
   is_read: boolean;
   created_at: string;
@@ -91,6 +98,8 @@ export interface ThreadResponse {
     price?: number;
     primary_image_url?: string;
   };
+  /** Set for conversations with Breedly Support. */
+  support_request?: SupportRequestBrief | null;
 }
 
 export interface ThreadDocument {
@@ -207,7 +216,8 @@ export class MessageService {
     // Otherwise use the direct message endpoint (authenticated users only).
     // Pass thread_id so a reply stays in its conversation instead of starting a new one.
     const directPayload: any = {
-      receiver_id: messageData.receiver_id,
+      // In an existing conversation the server ignores it, but still wants a UUID here
+      receiver_id: messageData.receiver_id || messageData.thread_id,
       message: messageData.message,
     };
     if (messageData.thread_id) {
