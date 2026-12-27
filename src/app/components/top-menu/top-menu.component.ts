@@ -3,6 +3,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef, HostListener, ElementR
 import { Router, NavigationEnd } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { Subscription, filter } from 'rxjs';
+import { supportMailto } from 'src/app/utils/support-email';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -27,6 +28,11 @@ export class TopMenuComponent implements OnInit, OnDestroy {
 
   get isPetSeeker(): boolean {
     return this.service.isPetSeeker;
+  }
+
+  /** Email to support about the page the user is on. */
+  get supportHref(): string {
+    return supportMailto(window.location.href, this.service.currentUser?.email);
   }
 
   /** Sign-up pages (path may carry ?type=…) hide the Get Started menu. */
